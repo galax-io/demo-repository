@@ -1,3 +1,12 @@
-.idea/
+/target/
+/.settings
+/.classpath
+/.idea
+/.vscode
+/.project
+/project/project/
+/project/target/
+/report/
+*.log
+/results/
 .DS_Store
-node_modules/

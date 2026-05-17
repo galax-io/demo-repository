@@ -25,14 +25,14 @@
     {
       "datasource": {
         "type": "influxdb",
-        "uid": "graphite-demo-influx"
+        "uid": "gatling-graphite-influx"
       },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "short"
+          "unit": "ms"
         },
         "overrides": []
       },
@@ -56,15 +56,14 @@
       },
       "targets": [
         {
-          "alias": "requests",
           "datasource": {
             "type": "influxdb",
-            "uid": "graphite-demo-influx"
+            "uid": "gatling-graphite-influx"
           },
           "groupBy": [
             {
               "params": [
-                "$__interval"
+                "1s"
               ],
               "type": "time"
             },
@@ -75,7 +74,7 @@
               "type": "fill"
             }
           ],
-          "measurement": "requests",
+          "measurement": "gatling.demo.repository.debug.allRequests.all.mean",
           "orderByTime": "ASC",
           "policy": "default",
           "refId": "A",
@@ -94,29 +93,23 @@
               }
             ]
           ],
-          "tags": [
-            {
-              "key": "host",
-              "operator": "=",
-              "value": "app-1"
-            }
-          ]
+          "tags": []
         }
       ],
-      "title": "Requests",
+      "title": "Mean Response Time",
       "type": "timeseries"
     },
     {
       "datasource": {
         "type": "influxdb",
-        "uid": "graphite-demo-influx"
+        "uid": "gatling-graphite-influx"
       },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "ms"
+          "unit": "short"
         },
         "overrides": []
       },
@@ -140,15 +133,14 @@
       },
       "targets": [
         {
-          "alias": "latency",
           "datasource": {
             "type": "influxdb",
-            "uid": "graphite-demo-influx"
+            "uid": "gatling-graphite-influx"
           },
           "groupBy": [
             {
               "params": [
-                "$__interval"
+                "1s"
               ],
               "type": "time"
             },
@@ -159,7 +151,7 @@
               "type": "fill"
             }
           ],
-          "measurement": "latency",
+          "measurement": "gatling.demo.repository.debug.allRequests.all.count",
           "orderByTime": "ASC",
           "policy": "default",
           "refId": "A",
@@ -178,22 +170,16 @@
               }
             ]
           ],
-          "tags": [
-            {
-              "key": "host",
-              "operator": "=",
-              "value": "app-1"
-            }
-          ]
+          "tags": []
         }
       ],
-      "title": "Latency",
+      "title": "Request Count",
       "type": "timeseries"
     },
     {
       "datasource": {
         "type": "influxdb",
-        "uid": "graphite-demo-influx"
+        "uid": "gatling-graphite-influx"
       },
       "fieldConfig": {
         "defaults": {
@@ -206,7 +192,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 24,
+        "w": 12,
         "x": 0,
         "y": 8
       },
@@ -224,15 +210,14 @@
       },
       "targets": [
         {
-          "alias": "errors",
           "datasource": {
             "type": "influxdb",
-            "uid": "graphite-demo-influx"
+            "uid": "gatling-graphite-influx"
           },
           "groupBy": [
             {
               "params": [
-                "$__interval"
+                "1s"
               ],
               "type": "time"
             },
@@ -243,7 +228,7 @@
               "type": "fill"
             }
           ],
-          "measurement": "errors",
+          "measurement": "gatling.demo.repository.debug.users.allUsers.active",
           "orderByTime": "ASC",
           "policy": "default",
           "refId": "A",
@@ -262,38 +247,109 @@
               }
             ]
           ],
-          "tags": [
-            {
-              "key": "host",
-              "operator": "=",
-              "value": "app-1"
-            }
-          ]
+          "tags": []
         }
       ],
-      "title": "Errors",
+      "title": "Active Users",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "gatling-graphite-influx"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "gatling-graphite-influx"
+          },
+          "groupBy": [
+            {
+              "params": [
+                "1s"
+              ],
+              "type": "time"
+            },
+            {
+              "params": [
+                "null"
+              ],
+              "type": "fill"
+            }
+          ],
+          "measurement": "gatling.demo.repository.debug.POST_/anything/orders/preview.all.mean",
+          "orderByTime": "ASC",
+          "policy": "default",
+          "refId": "A",
+          "resultFormat": "time_series",
+          "select": [
+            [
+              {
+                "params": [
+                  "value"
+                ],
+                "type": "field"
+              },
+              {
+                "params": [],
+                "type": "mean"
+              }
+            ]
+          ],
+          "tags": []
+        }
+      ],
+      "title": "Order Preview Mean Time",
       "type": "timeseries"
     }
   ],
-  "refresh": "10s",
+  "refresh": "5s",
   "schemaVersion": 41,
   "style": "dark",
   "tags": [
-    "demo",
+    "gatling",
     "graphite",
-    "influxdb"
+    "demo"
   ],
   "templating": {
     "list": []
   },
   "time": {
-    "from": "now-30m",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Graphite Demo Overview",
-  "uid": "graphite-demo-overview",
+  "title": "Gatling Debug Overview",
+  "uid": "gatling-debug-overview",
   "version": 1,
   "weekStart": ""
 }
