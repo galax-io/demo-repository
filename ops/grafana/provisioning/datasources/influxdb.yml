@@ -1,14 +1,15 @@
 apiVersion: 1
 
 datasources:
-  - name: InfluxDB Graphite Demo
-    uid: graphite-demo-influx
+  - name: Gatling Graphite Metrics
+    uid: gatling-graphite-influx
     type: influxdb
     access: proxy
     url: http://influxdb:8086
     isDefault: true
     editable: true
     jsonData:
-      dbName: graphite_demo
+      dbName: gatling_graphite
       httpMode: GET
       version: InfluxQL
+      timeInterval: 1s

@@ -1,7 +1,7 @@
 apiVersion: 1
 
 providers:
-  - name: Graphite Demo Dashboards
+  - name: Gatling Demo Dashboards
     orgId: 1
     folder: Demo
     type: file

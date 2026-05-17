@@ -1,62 +1,115 @@
-# Galaxio CLI Demo Repository
+# Gatling HTTP Demo Repository
 
-Минимальный демо-репозиторий на базе проекта, сгенерированного `galaxio cli`.
+Полноценный demo-репозиторий на шаблоне `galaxio template init gatling/scala-sbt`.
 
-В репозитории оставлено только то, что нужно для демонстрации:
+Проект собран как self-contained стенд:
 
-- статическая landing page с описанием демо;
-- `InfluxDB 1.12.4` с включенным приёмом метрик по протоколу Graphite;
-- `Grafana 13.0.1` с автоматически подключенным datasource;
-- скрипт для отправки тестовых метрик в Graphite endpoint.
+- `Gatling + Scala + sbt` для HTTP нагрузочного сценария;
+- `go-httpbin` как локальная тестовая HTTP цель;
+- `InfluxDB 1.12.4` с приёмом метрик Gatling по Graphite;
+- `Grafana 13.0.1` с автоматически подключенным datasource и demo dashboard.
 
-## Стек
+## Структура проекта
 
-- `InfluxDB 1.12.4`
-- `Grafana 13.0.1`
-- `Graphite protocol` поверх TCP и UDP на порту `2003`
+```text
+src/test/scala/org/galaxio/performance/demo/showcase/
+  showcase.scala
+  GatlingRunner.scala
+  Debug.scala
+  Stability.scala
+  MaxPerformance.scala
+  cases/HttpActions.scala
+  feeders/HttpFeeders.scala
+  scenarios/HttpScenario.scala
+src/test/resources/
+  gatling.conf
+  logback.xml
+  simulation.conf
+  data/search-queries.csv
+```
+
+## Что делает сценарий
+
+Сценарий имитирует простой пользовательский flow:
+
+1. читает reference JSON endpoint;
+2. выполняет поисковые GET-запросы с feeder-данными;
+3. проверяет headers endpoint;
+4. отправляет POST на order preview endpoint;
+5. завершает flow health/status проверкой.
+
+Все запросы идут в локальный `go-httpbin` контейнер по адресу `http://localhost:8080`.
 
 ## Быстрый старт
 
+Поднять локальный стенд:
+
 ```bash
 docker compose up -d
-./scripts/send-demo-metrics.sh
 ```
 
-После запуска:
+Запустить debug simulation:
 
+```bash
+sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
+```
+
+Запустить stability simulation:
+
+```bash
+sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Stability"
+```
+
+Запустить max performance simulation:
+
+```bash
+sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.MaxPerformance"
+```
+
+## Runtime параметры
+
+Базовые значения лежат в [src/test/resources/simulation.conf](/Users/i.akhaltsev/IdeaProjects/personal/demo-repository/src/test/resources/simulation.conf).
+Их можно переопределять JVM properties:
+
+```bash
+-DbaseUrl=http://localhost:8080
+-Dintensity="60 rpm"
+-DstagesNumber=3
+-DrampDuration="30 seconds"
+-DstageDuration="2 minutes"
+-DtestDuration="10 minutes"
+-Dpacing="1 second"
+-DscenarioName="HTTP showcase flow"
+```
+
+## Мониторинг
+
+Gatling настроен писать метрики в:
+
+- console
+- file reports
+- Graphite endpoint `localhost:2003`
+
+Локальные сервисы:
+
+- target app: `http://localhost:8080`
 - Grafana: `http://localhost:3000`
 - InfluxDB HTTP API: `http://localhost:8086`
-- Graphite TCP/UDP input: `localhost:2003`
+- Graphite TCP input: `localhost:2003`
 
-Логин в Grafana по умолчанию:
+Логин в Grafana:
 
 - user: `admin`
 - password: `admin`
 
-## Что настроено
-
-- InfluxDB создаёт базу `graphite_demo`
-- InfluxDB принимает Graphite-метрики по TCP и UDP
-- шаблон Graphite преобразует метрики вида `demo.local.app-1.requests.value`
-- Grafana автоматически поднимает datasource `InfluxDB Graphite Demo`
-
-## Пример метрики
-
-```text
-demo.local.app-1.requests.value 120 1715961600
-```
-
-После применения шаблона она сохраняется как:
-
-- measurement: `requests`
-- tag `region=local`
-- tag `host=app-1`
-- field `value=120`
+После первого прогона simulation в Grafana будет доступен dashboard `Gatling Debug Overview`.
 
 ## Полезные команды
 
 ```bash
+docker compose logs -f httpbin
 docker compose logs -f influxdb
 docker compose logs -f grafana
+docker compose down
 docker compose down -v
 ```

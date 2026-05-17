@@ -1,0 +1,5 @@
+requestName,query,page
+landing-search,load testing,1
+comparison-search,gatling graphite,2
+catalog-search,influx grafana,3
+drilldown-search,http scenario,4
