@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: demo-repository
+  description: Self-contained Gatling HTTP load-testing demo stand (Scala/sbt scenarios, go-httpbin target, InfluxDB, Grafana dashboards)
+  annotations:
+    github.com/project-slug: galax-io/demo-repository
+spec:
+  type: tool
+  lifecycle: production
+  owner: galaxio
