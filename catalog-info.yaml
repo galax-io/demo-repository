@@ -11,3 +11,4 @@ spec:
   owner: galaxio
   dependsOn:
     - component:default/templates-gatling
+    - component:default/gatling-picatinny
