@@ -7,7 +7,7 @@ lazy val root = (project in file("."))
     inThisBuild(
       List(
         organization := "org.galaxio.performance.demo",
-        scalaVersion := "2.13.18",
+        scalaVersion := "3.9.0",
         version      := "0.1.0",
       ),
     ),
