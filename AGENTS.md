@@ -8,16 +8,18 @@ A code repository designed to show the best GitHub has to offer.
 
 ## Role
 
-TODO Role — e.g. Principal Engineer: <langs/frameworks>, <domain>
+Maintainer of the demo stand for Galaxio load testing: a Gatling HTTP showcase generated from the `gatling/scala-sbt` template, with a local target, InfluxDB and Grafana. It shows the stack working; keep it small and runnable.
 
 ## Stack
 
-TODO Stack detail — languages, build tool, runtime/target, key libraries, test frameworks
+Scala 2.13 and sbt, Gatling with `gatling-picatinny`, Docker Compose (go-httpbin as the target, InfluxDB 1.12, Grafana), Scala Steward for dependency updates (`scala-steward.yml`).
 
 ## Commands
 
 ```bash
-# TODO format / verify / build-test / integration commands
+# format  sbt scalafmtAll
+# up      docker compose up -d                                   # target, InfluxDB, Grafana
+# run     sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"     # also Stability, MaxPerformance
 ```
 
 ## Structure
@@ -25,15 +27,15 @@ TODO Stack detail — languages, build tool, runtime/target, key libraries, test
 <!-- A LIGHT search index, not a full tree. List only the entry points an agent needs
      to FIND code fast — one terse line per area (`dir/ -> what lives there`). Omit
      anything discoverable by looking; an exhaustive tree is noise and rots fast. -->
-TODO Structure — a light search index: only the few entry points an agent needs to locate code fast (e.g. `api/ -> HTTP handlers`, `core/ -> domain logic`). Keep it short; an exhaustive tree is noise.
+`src/test/scala/org/galaxio/performance/demo/showcase/` -> simulations (`Debug`, `Stability`, `MaxPerformance`), `cases/`, `feeders/`, `scenarios/`; `src/test/resources/` -> `gatling.conf`, `simulation.conf`, data; `docker-compose.yml` and `ops/grafana/` -> the local stand and its dashboard; `build.sbt`, `project/` -> build.
 
 ## Architecture
 
-TODO Architecture — source-of-truth layer, facade/adapters, runtime-sensitive areas to review carefully
+One HTTP scenario (reference JSON, search with feeder data, headers, order preview POST, health check) against a local go-httpbin. Metrics go to InfluxDB over Graphite and are shown in a provisioned Grafana dashboard. Runtime parameters come from `simulation.conf` and system properties; see `README.md`. Keep versions of Gatling and `gatling-picatinny` in step with `templates-gatling`.
 
 ## Test Model
 
-TODO Test Model — authoritative test doc, test-first policy, layers that apply, coverage floor
+There is no unit test suite: the stand is the test. A change is verified by bringing the stand up and running `Debug`, then `Stability` for anything touching load shape. Scenarios must stay green against the local target.
 
 ---
 
@@ -43,7 +45,7 @@ TODO Test Model — authoritative test doc, test-first policy, layers that apply
 
 ## Boundaries
 
-**Always:** format before commit, branch from `main`, keep commits semantic and green, preserve backward compat for published public APIs and any downstream consumers. `TODO dependency manifest` = dependency truth, `.github/workflows/` = CI/release truth.
+**Always:** format before commit, branch from `main`, keep commits semantic and green, preserve backward compat for published public APIs and any downstream consumers. `build.sbt` and `project/` = dependency truth, `.github/workflows/` = CI truth.
 
 **Ask first:** new deps or upgrades, changing public API signatures / observable behavior / serialized formats, editing another repo, release/publish workflow changes.
 
@@ -72,7 +74,7 @@ A feature is an issue in `galax-io/galaxio-sdlc-backlog`. It belongs to exactly 
 ## Commits & PRs
 
 - **Spec-first.** `specs/NNN-*/` artifacts → `docs(speckit): add NNN-<feature> spec/plan/tasks` commit BEFORE any `feat`/`fix`. Never folded into implementation.
-- **1 issue = 1 commit.** Each tracked GitHub issue maps to one semantic commit (`feat(scope): … (#NNN)`), green on its own (`TODO build+test cmd`). Docs, tweaks, and out-of-scope improvements go in separate PRs — never mixed with issue commits.
+- **1 issue = 1 commit.** Each tracked GitHub issue maps to one semantic commit (`feat(scope): … (#NNN)`), green on its own (`sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"` against the running stand). Docs, tweaks, and out-of-scope improvements go in separate PRs — never mixed with issue commits.
 - **Intent, not path.** No add-then-remove within a PR. Squash churn before review.
 - **1 concern per PR.** Feature ≠ docs/README. Stack dependent PRs; update with `--force-with-lease`.
 - **Idiomatic code.** Follow the language's idioms and the conventions already in the codebase; no control-flow-by-exception, no dead/duplicated code.
@@ -110,30 +112,7 @@ Route work by the reasoning it needs, not by habit; parallelize only where agent
 
 ## Release Process (MANDATORY)
 
-Trunk-based with release branches. Trunk is `main`; `release/*` branches are cut from `main` for stabilization. Pushing a `vX.Y.Z` tag on `main` or a `release/*` branch triggers the release workflow (TODO publish mechanism) and creates a GitHub Release (git-cliff).
-
-### Minor/Major release (e.g. 1.2.0, 2.0.0)
-
-1. `git checkout -b release/X.Y.0 main` — cut release branch from `main`
-2. `git push -u origin release/X.Y.0`
-3. `git tag vX.Y.0` on the release branch
-4. `git push origin vX.Y.0` — triggers release workflow
-
-### Patch release (e.g. 1.2.1)
-
-1. Fix lands on `main` first (via PR as usual)
-2. `git cherry-pick <fix-sha>` onto `release/X.Y.0`
-3. `git tag vX.Y.1` on the release branch
-4. `git push origin vX.Y.1` — triggers release workflow
-
-### Rules
-
-- **Every minor version gets its own `release/X.Y.0` branch** — no exceptions
-- **Tags ONLY on `release/*` branches or `main`** — `release.yml` validates this
-- **Branch name must match tag version**: `release/1.2.0` → `v1.2.0`, `v1.2.1`, etc.
-- **Never delete a release tag** after the registry deployment starts — creates stuck deployments
-- **Never reuse a version number** — most package registries reject duplicates permanently
-- **Before tagging**: every PR merged since the previous tag must be assigned to the milestone; every issue in the milestone whose fix is on `main` must be closed
+The demo is not published as an artifact and has no release workflow, `vX.Y.Z` tags or `release/*` branches. Milestones group work; close one when its issues are closed and its PRs are merged. If the demo ever gets a version, add the process here first.
 
 <!-- The issue↔PR↔milestone contract above is enforced mechanically by         -->
 <!-- scripts/check-linkage.sh, run from two places:                             -->
