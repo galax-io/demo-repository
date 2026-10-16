@@ -5,6 +5,10 @@ metadata:
   description: Self-contained Gatling HTTP load-testing demo stand (Scala/sbt scenarios, go-httpbin target, InfluxDB, Grafana dashboards)
   annotations:
     github.com/project-slug: galax-io/demo-repository
+    galaxio.io/uses.templates-gatling: "template: generated from gatling/scala-sbt"
+    galaxio.io/uses.gatling-picatinny: "api: scenarios use the Picatinny DSL"
+    galaxio.io/plans.docker-images: "runtime: the demo stand runs Gatling in the runtime image"
+    galaxio.io/uses.spec-kit-galaxio-bootstrap: "process: created from the template, takes process updates via copier update"
 spec:
   type: tool
   lifecycle: production
@@ -12,3 +16,4 @@ spec:
   dependsOn:
     - component:default/templates-gatling
     - component:default/gatling-picatinny
+    - component:default/spec-kit-galaxio-bootstrap
