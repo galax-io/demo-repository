@@ -8,6 +8,8 @@ A code repository designed to show the best GitHub has to offer.
 
 ## Role
 
+**Constitution:** the principles of this repository are in `.specify/memory/constitution.md`; where they conflict with this file, the constitution wins.
+
 Maintainer of the demo stand for Galaxio load testing: a Gatling HTTP showcase generated from the `gatling/scala-sbt` template, with a local target, InfluxDB and Grafana. It shows the stack working; keep it small and runnable.
 
 ## Stack
