@@ -36,7 +36,8 @@ src/test/resources/
 2. выполняет поисковые GET-запросы с feeder-данными;
 3. проверяет headers endpoint;
 4. отправляет POST на order preview endpoint;
-5. завершает flow health/status проверкой.
+5. выполняет health/status проверку;
+6. запрашивает `GET /delay/1` и проверяет, что цель отвечает статусом 200 не дольше чем за 2 секунды.
 
 Все запросы идут в локальный `go-httpbin` контейнер по адресу `http://localhost:8080`.
 
