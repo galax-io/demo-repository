@@ -65,4 +65,11 @@ object HttpActions {
       .get("/status/200")
       .check(status.is(200)),
   )
+
+  val checkDelayedResponse = exec(
+    http("GET /delay/1")
+      .get("/delay/1")
+      .check(status.is(200))
+      .check(responseTimeInMillis.lte(2000)),
+  )
 }

@@ -27,4 +27,6 @@ class HttpScenario {
     .exec(HttpActions.previewOrder)
     .pause(pacing)
     .exec(HttpActions.checkStatus)
+    .pause(pacing)
+    .exec(HttpActions.checkDelayedResponse)
 }
