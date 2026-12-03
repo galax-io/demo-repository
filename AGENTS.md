@@ -19,6 +19,7 @@ Scala 2.13 and sbt, Gatling with `gatling-picatinny`, Docker Compose (go-httpbin
 ## Commands
 
 ```bash
+# format  scripts/install-hooks.sh once per clone (brew install lefthook sbt shfmt); the hook runs lefthook.yml, CI checks the same
 # format  sbt scalafmtAll
 # up      docker compose up -d                                   # target, InfluxDB, Grafana
 # run     sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"     # also Stability, MaxPerformance
