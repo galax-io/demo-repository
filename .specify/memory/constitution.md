@@ -1,13 +1,10 @@
 <!--
 Sync Impact Report
-- Version change: (template) -> 1.0.0
-- Bump: MAJOR: first ratified constitution
-- Principles added: I. Self-Contained Local Stand; II. The Stand Is the Test; III. Faithful to templates-gatling;
-  IV. Load Shape Through the Picatinny Config; V. One Metrics Pipeline, Changed Together;
-  VI. Pinned, Reproducible Versions; VII. Demo Credentials Stay Local, Secrets Never Committed
-- Sections added: Precedence, Technology and Runtime Constraints, Public Contracts and Compatibility,
-  Release Rules, Development Workflow and Quality Gates, Governance
-- Templates: .specify/templates/* are the shared kit (scripts/check-speckit.sh) and are not edited here
+- Version change: 1.0.0 -> 1.1.0
+- Bump: MINOR: expanded Principle II with non-negotiable TDD rules and added documentation-only comments rule
+- Modified principles: II. The Stand Is the Test -> II. The Stand Is the Test (NON-NEGOTIABLE)
+- Modified sections: Development Workflow and Quality Gates (added Documentation-only comments rule)
+- Templates: .specify/templates/* are the shared kit (scripts/check-speckit.sh) and are not edited here; .specify/memory/tdd-profile.md created
 - Deferred: none
 -->
 
@@ -40,9 +37,29 @@ Grafana, and the simulations run against them with no other system.
 Rationale: the stand exists to show the Galaxio Gatling stack working end to end on one machine; a
 dependency on anything outside the compose file breaks that promise.
 
-### II. The Stand Is the Test
+### II. The Stand Is the Test (NON-NEGOTIABLE)
 
-There is no unit test suite; the scenario's checks against `go-httpbin` are the verification.
+There is no unit test suite; the scenario's checks against `go-httpbin` (and the
+self-contained shell tests under `scripts/` and `.githooks/`) are the verification.
+Every behavior change is driven by a check or test that failed first:
+
+- A test or stand check exists and has been observed failing, for the right reason,
+  before the code that makes it pass. The failure output is recorded in
+  `specs/<feature>/tdd/cycle-log.md`.
+- Test tasks are not optional. `tasks.md` places each behavior's test or check task
+  before its implementation task, and the implementation task is not started until
+  the test or check is red.
+- Tests and checks are never weakened, skipped, deleted, or filtered out to reach
+  green. When a test/check and the code disagree, `spec.md` decides which is wrong.
+- Every acceptance criterion in `spec.md` has at least one acceptance test or
+  scenario check that exercises the real entry point.
+- Refactoring happens only on a green suite/stand, and never changes a test in the
+  same commit as a behavior change.
+- Test strength is verified, not assumed: mutation testing on the changed files
+  where a mutation tool exists, and a deliberate-mutant spot check where it does
+  not.
+
+Stand verification rules:
 
 - Every request in `cases/HttpActions.scala` MUST carry a `status.is(200)` check, and a request whose
   response echoes its input (`/get`, `/anything/...`) MUST also check the echoed values with `jsonPath`.
@@ -166,6 +183,7 @@ local stand or leak the organisation's tokens.
   the template's byte for byte (`scripts/check-speckit.sh`, workflow `speckit`); it changes only through
   `spec-kit-galaxio-bootstrap`.
 - CI runs no Gatling: the gate of Principle II is the local `Debug` run, and the PR states that it was run.
+- **Documentation-only comments:** Code comments MUST be used strictly for documentation (public API docs, docstrings, generated or contract documentation). Comments MUST NEVER be used to explain hacks, workarounds, or unclear code — fix the underlying code or design instead.
 
 ## Governance
 
@@ -175,4 +193,4 @@ MINOR when a principle or section is added, PATCH for wording. Specs and plans t
 are checked against it; a violation is either removed from the plan or justified in the plan's complexity
 tracking and accepted by the maintainer.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-10-20
+**Version**: 1.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-06
