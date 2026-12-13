@@ -1,23 +1,4 @@
-<!--
-Sync Impact Report
-- Version change: 1.0.0 -> 1.1.0
-- Bump: MINOR: expanded Principle II with non-negotiable TDD rules and added documentation-only comments rule
-- Modified principles: II. The Stand Is the Test -> II. The Stand Is the Test (NON-NEGOTIABLE)
-- Modified sections: Development Workflow and Quality Gates (added Documentation-only comments rule)
-- Templates: .specify/templates/* are the shared kit (scripts/check-speckit.sh) and are not edited here; .specify/memory/tdd-profile.md created
-- Deferred: none
--->
-
 # demo-repository Constitution
-
-## Precedence
-
-1. The maintainer's direct instruction.
-2. The ecosystem constitution (`galax-io/galaxio-sdlc-backlog`, `.specify/memory/constitution.md`).
-3. This constitution.
-4. This repository's `AGENTS.md`.
-
-This constitution may tighten the ecosystem principles and add its own; it never contradicts them.
 
 ## Core Principles
 
@@ -33,31 +14,32 @@ Grafana, and the simulations run against them with no other system.
   the sbt dependencies.
 - A change MUST NOT add a service to `docker-compose.yml` that the scenario, the metrics pipeline or the
   dashboard does not use.
+- The scenario is HTTP only; a new protocol is a new demo.
 
 Rationale: the stand exists to show the Galaxio Gatling stack working end to end on one machine; a
 dependency on anything outside the compose file breaks that promise.
 
 ### II. The Stand Is the Test (NON-NEGOTIABLE)
 
+- Every behavior change is driven by a test that failed first, run via the verified commands in
+  `.specify/memory/tdd-profile.md`: a test exists and has been observed failing, for the right
+  reason, before the code that makes it pass; failure output is recorded in
+  `specs/<feature>/tdd/cycle-log.md`.
+- Test tasks are not optional: `tasks.md` places each behavior's test task before its
+  implementation task, and the implementation task is not started until the test is red.
+- Tests are never weakened, skipped, deleted, or filtered out to reach green. When a test
+  and the code disagree, `spec.md` decides which is wrong.
+- Every acceptance criterion in `spec.md` has at least one acceptance test that exercises the
+  real entry point.
+- Refactoring happens only on a green suite while keeping behavior tests intact.
+- Test strength is verified, not assumed: mutation testing on the changed files where a
+  mutation tool exists, and a deliberate-mutant spot check where it does not.
+- A check against the running stand counts as a test in every point above, and a green stand as
+  a green suite.
+- Refactoring never changes a test in the same commit as a behavior change.
+
 There is no unit test suite; the scenario's checks against `go-httpbin` (and the
 self-contained shell tests under `scripts/` and `.githooks/`) are the verification.
-Every behavior change is driven by a check or test that failed first:
-
-- A test or stand check exists and has been observed failing, for the right reason,
-  before the code that makes it pass. The failure output is recorded in
-  `specs/<feature>/tdd/cycle-log.md`.
-- Test tasks are not optional. `tasks.md` places each behavior's test or check task
-  before its implementation task, and the implementation task is not started until
-  the test or check is red.
-- Tests and checks are never weakened, skipped, deleted, or filtered out to reach
-  green. When a test/check and the code disagree, `spec.md` decides which is wrong.
-- Every acceptance criterion in `spec.md` has at least one acceptance test or
-  scenario check that exercises the real entry point.
-- Refactoring happens only on a green suite/stand, and never changes a test in the
-  same commit as a behavior change.
-- Test strength is verified, not assumed: mutation testing on the changed files
-  where a mutation tool exists, and a deliberate-mutant spot check where it does
-  not.
 
 Stand verification rules:
 
@@ -87,6 +69,8 @@ The project was generated from `gatling/scala-sbt` of `templates-gatling` (`cata
   template has not made MUST be recorded in the PR as a deliberate divergence.
 - A pattern the demo shows that the template does not generate MUST be proposed to `templates-gatling`
   first, through a feature in the backlog, rather than introduced here alone.
+- The project is Scala 2.13 built with sbt and `gatling-sbt`; simulations live under `src/test/scala`
+  and run with `Gatling/testOnly`.
 
 Rationale: the stand is the template's showcase; if it drifts, it no longer shows what a user gets from
 `galaxio template init`.
@@ -145,20 +129,11 @@ acceptable only because it is a local, throwaway stand.
   be pointed at a shared or production target by default.
 - A real credential, token or internal host name MUST NOT be committed: not in configuration, feeder data,
   scenarios or workflows.
-- `BACKLOG_READ_TOKEN` MUST be used only by `.github/workflows/linkage.yml`, which runs no build code;
-  a workflow that runs sbt or third-party actions MUST NOT receive it.
 
 Rationale: the repository is a showcase people copy from; it must not teach unsafe defaults beyond the
 local stand or leak the organisation's tokens.
 
-## Technology and Runtime Constraints
-
-- Scala 2.13 with sbt and `gatling-sbt`; simulations live under `src/test/scala` and run with
-  `Gatling/testOnly`.
-- Formatting is `scalafmt` with `.scalafmt.conf`; code is formatted with `sbt scalafmtAll` before commit.
-- The scenario is HTTP only; a new protocol is a new demo and enters through a feature in the backlog.
-
-## Public Contracts and Compatibility
+### VIII. What Users of the Demo Rely On
 
 - `catalog-info.yaml` relations (`dependsOn` templates-gatling, gatling-picatinny,
   spec-kit-galaxio-bootstrap) and `galaxio.io/uses.*` / `galaxio.io/plans.*` annotations MUST describe
@@ -166,31 +141,43 @@ local stand or leak the organisation's tokens.
 - The JVM properties in `README.md`, the commands in `README.md` and `AGENTS.md`, and the local ports
   (`8080`, `2003`, `8086`, `3000`) are what users of the demo rely on; changing one updates the
   documentation in the same change.
+- The Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST stay the
+  template's byte for byte (`scripts/check-speckit.sh`); it changes only through
+  `spec-kit-galaxio-bootstrap`.
 
-## Release Rules
+Rationale: people run the stand by its README and its ports; a change the documentation does not follow
+leaves them with a demo that does not start.
+
+### IX. The Demo Is Not Released
 
 - The demo publishes no artifact and has no tags or release workflow; `version` in `build.sbt` is not a
-  release. Milestones group the work.
-- Introducing versioned releases is a change to this constitution and to `AGENTS.md` "Release Process"
+  release.
+- Introducing versioned releases is a change to this constitution and to `AGENTS.md` "Release"
   first.
 
-## Development Workflow and Quality Gates
+Rationale: a tag or a published version would be a promise of compatibility the stand does not make.
 
-- Work enters through a feature in `galax-io/galaxio-sdlc-backlog`; every PR carries a milestone of this
-  repository and `Part of galax-io/galaxio-sdlc-backlog#N` (`scripts/check-linkage.sh --pr`, workflow
-  `linkage`). Bot PRs (`update/*` from Scala Steward, Dependabot) are exempt from the feature link.
-- The Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/constitution.md`) is
-  the template's byte for byte (`scripts/check-speckit.sh`, workflow `speckit`); it changes only through
-  `spec-kit-galaxio-bootstrap`.
-- CI runs no Gatling: the gate of Principle II is the local `Debug` run, and the PR states that it was run.
-- **Documentation-only comments:** Code comments MUST be used strictly for documentation (public API docs, docstrings, generated or contract documentation). Comments MUST NEVER be used to explain hacks, workarounds, or unclear code — fix the underlying code or design instead.
+### X. Formatted, Documented Code
+
+- Scala is formatted with `scalafmt` as `.scalafmt.conf` configures it; code is formatted with
+  `sbt scalafmtAll` before commit.
+- Comments MUST be used strictly for documentation (public API docs, docstrings, generated or
+  contract documentation), and say why, not what. They MUST NEVER explain hacks, workarounds,
+  or unclear code — fix the underlying code or design instead.
+
+Rationale: people copy from the demo; what they copy reads the same everywhere and hides no
+workaround behind a comment.
 
 ## Governance
 
-This constitution is amended by a PR to this file that states the change and its reason, linked to a
-backlog feature, merged by the maintainer. Versioning: MAJOR when a principle is removed or redefined,
-MINOR when a principle or section is added, PATCH for wording. Specs and plans that touch this repository
-are checked against it; a violation is either removed from the plan or justified in the plan's complexity
-tracking and accepted by the maintainer.
+- This constitution supersedes every other practice document in the repository; `AGENTS.md`
+  MUST agree with it, and where the two conflict this document wins.
+- It is changed by a pull request that the maintainer merges. An amendment states the change and
+  its reason.
+- Versioning: MAJOR — a principle is removed or redefined incompatibly; MINOR — a principle is
+  added or materially expanded; PATCH — wording with no change of meaning.
+- A plan's Constitution Check names only the principles the change touches. A violation is either
+  removed from the plan or justified in the plan's Complexity Tracking and accepted by the
+  maintainer.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-06
+**Version**: 2.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-13
