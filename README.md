@@ -68,7 +68,7 @@ sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.MaxPerformance"
 
 ## Runtime параметры
 
-Базовые значения лежат в [src/test/resources/simulation.conf](/Users/i.akhaltsev/IdeaProjects/personal/demo-repository/src/test/resources/simulation.conf).
+Базовые значения лежат в [src/test/resources/simulation.conf](src/test/resources/simulation.conf).
 Их можно переопределять JVM properties:
 
 ```bash
