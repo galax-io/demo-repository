@@ -47,4 +47,14 @@ The test rules are the constitution's Principle II. There is no unit test suite:
 
 ## Release
 
-The demo publishes no artifact and has no release workflow, `vX.Y.Z` tags or `release/*` branches; `version` in `build.sbt` is not a release.
+The demo publishes no artifact; `version` in `build.sbt` is not a release.
+
+The maintainer releases from `galax-io/galaxio-sdlc-backlog` (BCKLG-1297): `scripts/release-build.sh <milestone>` for the
+release of a business milestone, the next minor `vX.Y.0`, or `scripts/release.sh demo-repository [vX.Y.Z]` for this repository alone;
+a patch is tagged on `release/X.Y.0` after a cherry-pick. Both require the checks of CI green on the commit they tag and
+then push the tag. The pushed `vX.Y.Z` tag starts `release.yml`: it refuses a tag that is not on `main` or `release/X.Y.0`
+and makes the GitHub Release with git-cliff's notes. A tag starts the `release.yml` of the commit it names, so a
+`release/X.Y.0` cut before this workflow had its tag trigger gets `release.yml` and `cliff.toml` cherry-picked first. A
+publication that did not finish is started again by hand: `release.yml` with the existing tag.
+
+What a release publishes: a tag and a GitHub Release; its notes come from `git-cliff`.
