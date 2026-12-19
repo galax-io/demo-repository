@@ -40,12 +40,24 @@ src/test/resources/
 
 Все запросы идут в локальный `go-httpbin` контейнер по адресу `http://localhost:8080`.
 
+## Требования
+
+- Docker с Compose v2 (команда `docker compose`);
+- JDK 17;
+- sbt: нужную версию он берёт из `project/build.properties`.
+
 ## Быстрый старт
 
 Поднять локальный стенд:
 
 ```bash
 docker compose up -d
+```
+
+Проверить, что цель отвечает (ожидается `200`):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/status/200
 ```
 
 Запустить debug simulation:
