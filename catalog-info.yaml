@@ -2,12 +2,17 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: demo-repository
-  description: Self-contained Gatling HTTP load-testing demo stand (Scala/sbt scenarios, go-httpbin target, InfluxDB, Grafana dashboards)
+  description: Self-contained Gatling multi-protocol E2E load-testing demo stand and reference guide (HTTP, JDBC, Kafka, Avro/Schema Registry, AMQP)
   annotations:
     github.com/project-slug: galax-io/demo-repository
-    galaxio.io/uses.templates-gatling: "template: generated from gatling/scala-sbt"
-    galaxio.io/uses.gatling-picatinny: "api: scenarios use the Picatinny DSL"
-    galaxio.io/plans.docker-images: "runtime: the demo stand runs Gatling in the runtime image"
+    galaxio.io/uses.templates-gatling: "template: base layout and versions follow gatling/scala-sbt"
+    galaxio.io/uses.gatling-picatinny: "api: configuration, Faker/GeneratedFeeder, and load banner"
+    galaxio.io/uses.gatling-jdbc-plugin: "api: PostgreSQL JDBC end-to-end delivery scenario"
+    galaxio.io/uses.gatling-kafka-plugin: "api: Kafka plain and Avro request-reply scenarios"
+    galaxio.io/uses.gatling-amqp-plugin: "api: RabbitMQ AMQP request-reply scenario"
+    galaxio.io/uses.sbt-schema-registry-plugin: "build: registers and downloads Avro schemas from Schema Registry"
+    galaxio.io/uses.docker-images: "runtime: runs Gatling simulations inside galaxioteam/gatling-sbt-runtime"
+    galaxio.io/uses.galaxio-cli: "cli: decodes simulation.log with galaxio report gatling"
     galaxio.io/uses.spec-kit-galaxio-bootstrap: "process: created from the template, takes process updates via copier update"
 spec:
   type: tool
@@ -16,4 +21,10 @@ spec:
   dependsOn:
     - component:default/templates-gatling
     - component:default/gatling-picatinny
+    - component:default/gatling-jdbc-plugin
+    - component:default/gatling-kafka-plugin
+    - component:default/gatling-amqp-plugin
+    - component:default/sbt-schema-registry-plugin
+    - component:default/docker-images
+    - component:default/galaxio-cli
     - component:default/spec-kit-galaxio-bootstrap

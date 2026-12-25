@@ -1,16 +1,19 @@
 package org.galaxio.performance.demo.showcase
 
 import io.gatling.core.Predef._
-import org.galaxio.performance.demo.showcase.scenarios.HttpScenario
 
 import scala.concurrent.duration.DurationInt
 
 class Debug extends Simulation {
   org.galaxio.gatling.utils.Utility.diagnostics()
 
+  private val selected = selectedProtocols
+
+  private val checkAssertions = Seq(global.failedRequests.count.lte(0)) ++
+    selected.map(entry => details(entry.checkRequest).successfulRequests.count.gte(1))
+
   setUp(
-    HttpScenario().inject(atOnceUsers(1)),
-  ).protocols(
-    httpProtocol,
+    selected.map(_.debugPopulation()): _*,
   ).maxDuration(1.minute)
+    .assertions(checkAssertions: _*)
 }

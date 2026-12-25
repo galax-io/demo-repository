@@ -1,127 +1,138 @@
-# Gatling HTTP Demo Repository
+# demo-repository
 
-Полноценный demo-репозиторий на шаблоне `galaxio template init gatling/scala-sbt`.
+Self-contained Gatling multi-protocol E2E load-testing demo stand and Diátaxis reference guide for the Galaxio ecosystem. It demonstrates native Gatling scenarios for HTTP, JDBC (PostgreSQL), Kafka (plain JSON and Avro with Confluent Schema Registry), and AMQP (RabbitMQ) against lightweight local Docker Compose services, inspected with Gatling HTML reports and `galaxio report gatling`.
 
-Проект собран как self-contained стенд:
+> **Local-only credentials:** The stand uses fixed demo credentials (`postgres`/`postgres`, `guest`/`guest`) that are acceptable only for local, throwaway runs on `127.0.0.1`. Do not reuse them in shared or production environments.
 
-- `Gatling + Scala + sbt` для HTTP нагрузочного сценария;
-- `go-httpbin` как локальная тестовая HTTP цель;
-- `InfluxDB 1.12.4` с приёмом метрик Gatling по Graphite;
-- `Grafana 13.0.1` с автоматически подключенным datasource и demo dashboard.
+## Prerequisites
 
-## Структура проекта
+- `git`
+- Docker with Compose v2 (`docker compose`)
+- Optional (only for running directly on the host instead of the runtime image): JDK 17, `sbt` (version pinned in `project/build.properties`), and `galaxio` CLI (`0.21.0` or newer; preinstalled in the runtime image)
 
-```text
-src/test/scala/org/galaxio/performance/demo/showcase/
-  showcase.scala
-  GatlingRunner.scala
-  Debug.scala
-  Stability.scala
-  MaxPerformance.scala
-  cases/HttpActions.scala
-  feeders/HttpFeeders.scala
-  scenarios/HttpScenario.scala
-src/test/resources/
-  gatling.conf
-  logback.xml
-  simulation.conf
-  data/search-queries.csv
-```
+## Quick Start in the Runtime Image
 
-## Что делает сценарий
-
-Сценарий имитирует простой пользовательский flow:
-
-1. читает reference JSON endpoint;
-2. выполняет поисковые GET-запросы с feeder-данными;
-3. проверяет headers endpoint;
-4. отправляет POST на order preview endpoint;
-5. завершает flow health/status проверкой.
-
-Все запросы идут в локальный `go-httpbin` контейнер по адресу `http://localhost:8080`.
-
-## Требования
-
-- Docker с Compose v2 (команда `docker compose`);
-- JDK 17;
-- sbt: нужную версию он берёт из `project/build.properties`.
-
-## Быстрый старт
-
-Поднять локальный стенд:
+Run the default HTTP stand and `Debug` simulation without installing JDK or `sbt` (5 commands from clone to report):
 
 ```bash
-docker compose up -d
+git clone https://github.com/galax-io/demo-repository.git
+cd demo-repository
+docker compose up -d --wait
+chmod -R a+rwX .
+docker run --rm --network gatling-demo_default -v "$PWD:/demo" -w /demo \
+  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 
-Проверить, что цель отвечает (ожидается `200`):
+On Apple Silicon (`arm64`), add `--platform linux/amd64` to `docker run`. See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
+
+## Quick Start with Host `sbt`
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/status/200
-```
-
-Запустить debug simulation:
-
-```bash
+docker compose up -d --wait
 sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
+galaxio report gatling
 ```
 
-Запустить stability simulation:
+Stop the stand and remove its containers and volumes when finished:
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Stability"
+docker compose --profile all down -v
 ```
 
-Запустить max performance simulation:
+## Compose Profiles and `-Dprotocols`
+
+Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Compose profile to start protocol targets, and pass the matching `-Dprotocols` list to `sbt`:
+
+| Compose profile | Services started (in addition to `httpbin`) | `-Dprotocols` value |
+| --- | --- | --- |
+| *(none)* | — | `http` (default) |
+| `jdbc` | `postgres` | `jdbc` |
+| `kafka` | `kafka`, `schema-registry` | `kafka`, `kafka-avro` |
+| `amqp` | `rabbitmq` | `amqp` |
+| `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq` | `all` (`http,jdbc,kafka,amqp`) |
+
+`kafka-avro` is kept outside `all` because you register and download the Avro schema first:
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.MaxPerformance"
+docker compose --profile kafka up -d --wait
+sbt "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
+sbt -Dprotocols=kafka-avro "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
 ```
 
-## Runtime параметры
+## Simulations
 
-Базовые значения лежат в [src/test/resources/simulation.conf](src/test/resources/simulation.conf).
-Их можно переопределять JVM properties:
+All simulations live in `org.galaxio.performance.demo.showcase`:
 
-```bash
--DbaseUrl=http://localhost:8080
--Dintensity="60 rpm"
--DstagesNumber=3
--DrampDuration="30 seconds"
--DstageDuration="2 minutes"
--DtestDuration="10 minutes"
--Dpacing="1 second"
--DscenarioName="HTTP showcase flow"
-```
+| Simulation | Load shape | Assertions |
+| --- | --- | --- |
+| `Debug` | 1 user per selected protocol (plus 1 setup user for JDBC table creation), max 1 minute | Zero failed requests and at least 1 successful check request per selected protocol |
+| `Stability` | Ramp `0` to `intensity` over `rampDuration`, then constant `intensity` for `stageDuration` | None |
+| `MaxPerformance` | `stagesNumber` steps up to `intensity`, each lasting `stageDuration` with `rampDuration` ramps | None |
 
-## Мониторинг
+`intensity` applies to each selected protocol. `Stability` and `MaxPerformance` print the Picatinny load banner (`Picatinny Gatling Run`, `Workload`) without extra environment variables.
 
-Gatling настроен писать метрики в:
+## Parameters
 
-- console
-- file reports
-- Graphite endpoint `localhost:2003`
+Defaults are defined in `src/test/resources/simulation.conf` and overridden via JVM `-D` properties:
 
-Локальные сервисы:
+| Parameter | Default (host) | Compose network value |
+| --- | --- | --- |
+| `protocols` | `http` | — |
+| `baseUrl` | `http://localhost:8080` | `http://httpbin:8080` |
+| `intensity` | `60 rpm` | — |
+| `stagesNumber` | `3` | — |
+| `rampDuration` | `15 seconds` | — |
+| `stageDuration` | `30 seconds` | — |
+| `testDuration` | `3 minutes` | — |
+| `pacing` | `1 second` | — |
+| `scenarioName` | `HTTP showcase flow` | — |
+| `dbUrl` | `jdbc:postgresql://localhost:5432/postgres` | `jdbc:postgresql://postgres:5432/postgres` |
+| `dbUser` | `postgres` | — |
+| `dbPassword` | `postgres` | — |
+| `kafkaUrl` | `localhost:9092` | `kafka:19092` |
+| `kafkaTopic` | `myTopic` | — |
+| `schemaRegistryUrl` | `http://localhost:8081` | `http://schema-registry:8081` |
+| `orderSchema` | `target/schemas/myTopic.avro-value-1.avsc` | — |
+| `amqpHost` | `localhost` | `rabbitmq` |
+| `amqpPort` | `5672` | — |
+| `amqpLogin` | `guest` | — |
+| `amqpPassword` | `guest` | — |
+| `amqpQueue` | `my_queue` | — |
 
-- target app: `http://localhost:8080`
-- Grafana: `http://localhost:3000`
-- InfluxDB HTTP API: `http://localhost:8086`
-- Graphite TCP input: `localhost:2003`
+## Published Ports
 
-Логин в Grafana:
+Every port binds strictly to `127.0.0.1`:
 
-- user: `admin`
-- password: `admin`
+| Service | Host port | Purpose |
+| --- | --- | --- |
+| `httpbin` | `8080` | HTTP target |
+| `postgres` | `5432` | PostgreSQL JDBC target |
+| `kafka` | `9092` | Apache Kafka host listener (`kafka:19092` inside Compose) |
+| `schema-registry` | `8081` | Confluent Schema Registry API |
+| `rabbitmq` | `5672` | AMQP 0-9-1 broker |
+| `rabbitmq` | `15672` | RabbitMQ management UI |
 
-После первого прогона simulation в Grafana будет доступен dashboard `Gatling Debug Overview`.
+## Reading Results
 
-## Полезные команды
+Every run writes Gatling's `console` and `file` outputs under `target/gatling/<simulation>-<timestamp>/`:
 
-```bash
-docker compose logs -f httpbin
-docker compose logs -f influxdb
-docker compose logs -f grafana
-docker compose down
-docker compose down -v
-```
+- **Gatling HTML report:** open `target/gatling/<run>/index.html` in a browser.
+- **CLI summary and stats JSON:** run `galaxio report gatling` (or `galaxio report gatling -o stats --overwrite` to generate `<run>/js/stats.json`).
+
+Note that `galaxio report gatling` does not return a pass/fail verdict on requests; Gatling assertions and the `sbt` exit code decide whether a run passed. See [docs/how-to/read-results.md](docs/how-to/read-results.md).
+
+## Documentation
+
+Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.md):
+
+- [Tutorial: First run](docs/tutorials/first-run.md)
+- [How-to guides](docs/README.md#how-to-guides)
+- [Reference](docs/README.md#reference)
+- [Explanation](docs/README.md#explanation)
+
+## Contributing and License
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and pull request guidelines.
+
+This project is licensed under the [Apache License 2.0](LICENSE).
