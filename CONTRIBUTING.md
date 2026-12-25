@@ -73,7 +73,7 @@ For load-shape changes (`Stability`, `MaxPerformance`, or injection parameters),
 
 ## Documentation Style
 
-- This is a teaching project: comment and explain every action (scenario steps, checks, feeders, protocol and build settings, Compose services, scripts) so a reader who opens a file understands what it does and why. Update comments in the same change as the code. See [docs/explanation/teaching-comments.md](docs/explanation/teaching-comments.md).
+- This is an educational (teaching) project: a reader should be able to open a file and understand how the stand works. Comment most non-obvious actions (scenario steps, checks, feeders, protocol and build settings, Compose services, scripts): say what the feature is, how it works, and why it is done this way. Trivial lines need no comment. Update comments in the same change as the code. See [docs/explanation/teaching-comments.md](docs/explanation/teaching-comments.md).
 - Write `README.md`, `CONTRIBUTING.md`, and `docs/` in English.
 - Organize `docs/` using Diátaxis (`tutorials/`, `how-to/`, `reference/`, `explanation/`).
 - Every `scala`, `hocon`, and `yaml` code block in `docs/` must be a verbatim excerpt from a repository file preceded by a `Source:` line linking to that file.

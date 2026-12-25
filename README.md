@@ -1,5 +1,7 @@
 # demo-repository
 
+> **This is a teaching project.** Open any file to learn how a Galaxio Gatling feature works: non-obvious actions are commented with what the feature is, how it works, and why it is done this way. See [docs/explanation/teaching-comments.md](docs/explanation/teaching-comments.md).
+
 Self-contained Gatling multi-protocol E2E load-testing demo stand and Diátaxis reference guide for the Galaxio ecosystem. It demonstrates native Gatling scenarios for HTTP, JDBC (PostgreSQL), Kafka (plain JSON and Avro with Confluent Schema Registry), and AMQP (RabbitMQ) against lightweight local Docker Compose services, inspected with Gatling HTML reports and `galaxio report gatling`.
 
 > **Local-only credentials:** The stand uses fixed demo credentials (`postgres`/`postgres`, `guest`/`guest`) that are acceptable only for local, throwaway runs on `127.0.0.1`. Do not reuse them in shared or production environments.

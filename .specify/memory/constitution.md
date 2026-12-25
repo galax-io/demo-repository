@@ -140,10 +140,10 @@ artifact.
   commit.
 - Documentation (`README.md`, `CONTRIBUTING.md`, `docs/`) is written in English following Diátaxis
   (`tutorials/`, `how-to/`, `reference/`, `explanation/`).
-- This is a teaching project: every action MUST be commented and explained so a reader who opens a
-  file understands what it does and why. Scenario steps, checks, feeders, protocol settings, build
-  and Compose settings, and scripts carry short comments that state the purpose of the step and,
-  where it is not obvious, the reason for the chosen value or order.
+- This is an educational (teaching) project: its purpose is that a reader can open a file and
+  understand how the feature works. Therefore most actions that are not obvious MUST carry a
+  comment explaining what the feature is, how it works, and why it is done this way (the chosen
+  value, order, or approach rather than an alternative). Trivial lines need no comment.
 - Comments explain the demonstrated technique; they MUST NOT hide hacks or workarounds. A workaround
   is removed (Principle XI), not explained away.
 - Comments are written in English, stay next to the code they describe, and are updated in the same
