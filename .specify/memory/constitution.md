@@ -4,185 +4,184 @@
 
 ### I. Self-Contained Local Stand
 
-The repository is a demo stand: `docker compose up -d` starts the target (`go-httpbin`), InfluxDB and
-Grafana, and the simulations run against them with no other system.
+The repository is a local demo stand: `docker compose up -d --wait` starts the base HTTP target
+(`go-httpbin`), and optional Compose profiles (`jdbc`, `kafka`, `amqp`, `all`) start lightweight
+local containers for PostgreSQL, Apache Kafka with a single Confluent Schema Registry container, and
+RabbitMQ.
 
-- The defaults in `src/test/resources/simulation.conf` MUST point at the local stand (`baseUrl` on
-  `localhost:8080`), and the Graphite writer in `src/test/resources/gatling.conf` MUST point at
-  `localhost:2003`.
-- A run MUST NOT need an external service, an account or a credential beyond pulling the images and
-  the sbt dependencies.
-- A change MUST NOT add a service to `docker-compose.yml` that the scenario, the metrics pipeline or the
-  dashboard does not use.
-- The scenario is HTTP only; a new protocol is a new demo.
+- The defaults in `src/test/resources/simulation.conf` MUST point at the local stand on
+  `127.0.0.1` / `localhost`, and every address MUST be overridable via JVM `-D` properties so the
+  same simulations run from the host and from the runtime container.
+- A run MUST NOT need an external service, an account, or a credential beyond pulling container
+  images and build dependencies.
+- A change MUST NOT add a service to `docker-compose.yml` that no scenario or profile uses.
+- Every profile MUST consist solely of lightweight local containers and demonstrate its plugin's
+  full working contract end to end.
 
-Rationale: the stand exists to show the Galaxio Gatling stack working end to end on one machine; a
-dependency on anything outside the compose file breaks that promise.
+Rationale: the stand exists to show the Galaxio Gatling ecosystem working end to end on one
+machine; heavy external stands or off-machine dependencies break reproducibility.
 
 ### II. The Stand Is the Test (NON-NEGOTIABLE)
 
-- Every behavior change is driven by a test that failed first, run via the verified commands in
-  `.specify/memory/tdd-profile.md`: a test exists and has been observed failing, for the right
-  reason, before the code that makes it pass; failure output is recorded in
-  `specs/<feature>/tdd/cycle-log.md`.
-- Test tasks are not optional: `tasks.md` places each behavior's test task before its
-  implementation task, and the implementation task is not started until the test is red.
-- Tests are never weakened, skipped, deleted, or filtered out to reach green. When a test
-  and the code disagree, `spec.md` decides which is wrong.
-- Every acceptance criterion in `spec.md` has at least one acceptance test that exercises the
-  real entry point.
-- Refactoring happens only on a green suite while keeping behavior tests intact.
-- Test strength is verified, not assumed: mutation testing on the changed files where a
-  mutation tool exists, and a deliberate-mutant spot check where it does not.
-- A check against the running stand counts as a test in every point above, and a green stand as
-  a green suite.
-- Refactoring never changes a test in the same commit as a behavior change.
+There is no unit test suite. Verification is running the simulations against the live local stand
+across every enabled protocol (`http`, `jdbc`, `kafka`, `kafka-avro`, `amqp`) and inspecting the
+generated reports.
 
-There is no unit test suite; the scenario's checks against `go-httpbin` (and the
-self-contained shell tests under `scripts/` and `.githooks/`) are the verification.
+- Every HTTP request in `cases/HttpActions.scala` MUST carry `status.is(200)`, and echoed endpoints
+  MUST verify echoed values with `jsonPath`.
+- Every JDBC, Kafka (plain and Avro), and AMQP scenario MUST verify end-to-end delivery (written or
+  sent data is read back and checked).
+- `Debug` MUST fail on any failed request and when any selected protocol records zero successful
+  check requests.
+- Changes to load shape (`Stability`, `MaxPerformance`, injection parameters) MUST be verified with
+  `Stability` and confirm the Picatinny load banner prints without extra environment variables.
+- The feeder data in `src/test/resources/data/search-queries.csv` MUST stay deterministic in shape.
+- Hermetic shell tests under `scripts/` and `.githooks/` stay strictly for shared repository hooks
+  and template checks.
 
-Stand verification rules:
-
-- Every request in `cases/HttpActions.scala` MUST carry a `status.is(200)` check, and a request whose
-  response echoes its input (`/get`, `/anything/...`) MUST also check the echoed values with `jsonPath`.
-- A change MUST NOT weaken or remove a check to make a run pass.
-- A change to scenarios, feeders, simulations or configuration MUST be verified by running
-  `sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"` against the running stand with no
-  failed requests; a change to load shape (`Stability`, `MaxPerformance`, injection parameters) MUST also
-  be run with `Stability`.
-- The feeder data in `src/test/resources/data/search-queries.csv` and `HttpFeeders` MUST stay
-  deterministic in shape (same columns, values the checks can assert on).
-
-Rationale: the demo is only credible if its checks are real and green; a passing run with hollow checks
-demonstrates nothing.
+Rationale: the demo is only credible if its checks prove real end-to-end delivery across every
+plugin the way a user executes it.
 
 ### III. Faithful to templates-gatling
 
-The project was generated from `gatling/scala-sbt` of `templates-gatling` (`catalog-info.yaml`:
-`galaxio.io/uses.templates-gatling`, `dependsOn: component:default/templates-gatling`).
+The base layout (`cases/`, `feeders/`, `scenarios/`, `Debug`, `Stability`, `MaxPerformance`,
+`GatlingRunner`, `showcase.scala`) and baseline versions of Gatling, `gatling-sbt`, `sbt`, Scala,
+and `gatling-picatinny` follow `templates-gatling` (`scala-sbt`).
 
-- The layout MUST stay the template's: package `org.galaxio.performance.demo.showcase` with
-  `showcase.scala` (protocol and shared parameters), `GatlingRunner`, the simulations `Debug`,
-  `Stability`, `MaxPerformance`, and `cases/`, `feeders/`, `scenarios/`.
-- The versions of Gatling, `gatling-sbt` and `gatling-picatinny` in `project/Dependencies.scala` and
-  `project/plugins.sbt` MUST be the ones `templates-gatling` generates; a version move here that the
-  template has not made MUST be recorded in the PR as a deliberate divergence.
-- A pattern the demo shows that the template does not generate MUST be proposed to `templates-gatling`
-  first, through a feature in the backlog, rather than introduced here alone.
+- The demo MAY extend the generated skeleton to demonstrate end-to-end cases across plugins (for
+  example `-Dprotocols`, delivery checks, omitting `kafka-streams`, Avro with Schema Registry,
+  removing deprecated writers and unused parameters, adding `docker-compose.yml` and `docs/`)
+  without proposing each demo pattern to `templates-gatling` first.
+- Every intentional divergence from the pinned `templates-gatling` revision MUST be documented in
+  `docs/explanation/templates-gatling.md`.
 - The project is Scala 2.13 built with sbt and `gatling-sbt`; simulations live under `src/test/scala`
   and run with `Gatling/testOnly`.
 
-Rationale: the stand is the template's showcase; if it drifts, it no longer shows what a user gets from
-`galaxio template init`.
+Rationale: readers coming from `galaxio template init gatling/scala-sbt` recognize the structure
+immediately, while the stand stays free to showcase full multi-protocol E2E delivery.
 
 ### IV. Load Shape Through the Picatinny Config
 
-The scenarios demonstrate the `gatling-picatinny` API (`galaxio.io/uses.gatling-picatinny`).
+The scenarios demonstrate the `gatling-picatinny` API.
 
 - Simulations MUST read their load parameters from `org.galaxio.gatling.config.SimulationConfig`
-  (`baseUrl`, `intensity`, `stagesNumber`, `rampDuration`, `stageDuration`, `testDuration`) and shared
-  parameters through its `get*Param` helpers; they MUST NOT hard-code intensity or durations, except
-  `Debug`, which is one user for at most one minute.
-- The parameter names in `simulation.conf`, overridable by JVM properties as listed in `README.md`, are a
-  contract: renaming or removing one MUST update `simulation.conf`, the simulations and `README.md` in the
-  same change.
-- Every load simulation MUST print its injection profile with `Utility.banner`.
+  (`baseUrl`, `intensity`, `stagesNumber`, `rampDuration`, `stageDuration`, `testDuration`) and
+  shared parameters through its `get*Param` helpers.
+- Only `Debug` uses a fixed injection shape: one user per selected protocol (plus one one-off setup
+  user for JDBC table creation) for at most one minute.
+- The parameter names in `simulation.conf`, overridable by JVM `-D` properties and documented in
+  `README.md` and `docs/`, are a contract updated together.
+- Every load simulation (`Stability`, `MaxPerformance`) MUST print its injection profile with
+  `Utility.banner`, and `src/test/resources/logback.xml` MUST emit `org.galaxio.gatling.diagnostics`
+  at `INFO` without requiring extra environment variables.
 
-Rationale: showing how Picatinny configures load is the point of the demo; hard-coded values would hide
-it.
+Rationale: showing how Picatinny configures and displays load profiles is a core purpose of the demo.
 
-### V. One Metrics Pipeline, Changed Together
+### V. Standard Results Pipeline
 
-Metrics flow: Gatling Graphite writer (`rootPathPrefix = "gatling.demo.repository"`) -> InfluxDB Graphite
-input on `:2003` into database `gatling_graphite` -> Grafana datasource `uid: gatling-graphite-influx`
-(`ops/grafana/provisioning/datasources/influxdb.yml`) -> dashboard `gatling-debug-overview`
-(`ops/grafana/dashboards/gatling-demo.json`).
+Simulation results flow from Gatling's `console` and `file` writers to `target/gatling/<run>/`:
 
-- The dashboard queries measurements named from the prefix, the simulation (`debug`) and request names
-  (`POST /anything/orders/preview`). A change to any of: the `rootPathPrefix`, the database name, the
-  datasource `uid`, the `Debug` class name, or a request name the dashboard queries MUST update every
-  other link of the chain in the same change.
-- Dashboards and datasources MUST be provisioned from `ops/grafana/` (read-only mounts), never configured
-  by hand in the running Grafana.
+- Gatling's native HTML report (`index.html`) is produced on every run.
+- `galaxio report gatling` decodes `simulation.log` for CLI summaries and `-o stats` (`js/stats.json`).
+- Deprecated Graphite writers, InfluxDB 1.x, and separate local Grafana dashboards are NOT used.
 
-Rationale: the chain has no test; a rename at one end silently empties the dashboard the demo is shown
-with.
+Rationale: Gatling 3.12+ removed the open-source Graphite writer, and `galaxio report gatling`
+gives a maintained, tool-native way to read `simulation.log`.
 
 ### VI. Pinned, Reproducible Versions
 
-- Every image in `docker-compose.yml` MUST be pinned to an exact version tag; `latest` or a floating major
-  tag MUST NOT be used.
-- Every sbt dependency and plugin MUST be pinned to an exact version in `project/`, and `sbt.version` in
-  `project/build.properties`.
-- Versions stated in `README.md` (InfluxDB, Grafana) MUST match `docker-compose.yml`.
-- `build.sbt` keeps `-Xfatal-warnings`; a change MUST NOT turn it off to get a build through.
+- Every image in `docker-compose.yml` MUST be pinned to an exact non-floating tag; `latest` is
+  forbidden.
+- Every sbt dependency, sbt plugin, and `sbt.version` MUST be pinned to an exact version in
+  `project/` and `build.sbt`.
+- The runtime image tag documented in `README.md` and `docs/` MUST be pinned to one immutable
+  `<java>-<version>` tag (`17-0.8.0`) across all documents.
+- `build.sbt` keeps `-Xfatal-warnings`; a change MUST NOT disable it to get a build through.
+- All third-party GitHub Actions `uses:` references MUST be pinned to a full 40-character commit SHA.
 
-Rationale: a demo that renders differently next month because an image moved is not reproducible;
-Scala Steward and Dependabot move versions in reviewable PRs instead.
+Rationale: a demo that drifts silently next month is not reproducible or trustworthy.
 
 ### VII. Demo Credentials Stay Local, Secrets Never Committed
 
-The stand ships fixed demo credentials (Grafana `admin`/`admin`, InfluxDB with HTTP auth disabled),
-acceptable only because it is a local, throwaway stand.
+The stand uses fixed demo credentials (`postgres`/`postgres`, `guest`/`guest`) acceptable only
+because services bind to `127.0.0.1` for local, throwaway runs.
 
-- These defaults MUST NOT be presented or reused as a deployment configuration, and the stand MUST NOT
-  be pointed at a shared or production target by default.
-- A real credential, token or internal host name MUST NOT be committed: not in configuration, feeder data,
-  scenarios or workflows.
+- All published ports in `docker-compose.yml` MUST bind to `127.0.0.1`.
+- These defaults MUST NOT be presented or reused as production configuration, and the stand MUST
+  NOT default to any shared or production target.
+- A real credential, token, or internal host name MUST NOT be committed anywhere.
 
-Rationale: the repository is a showcase people copy from; it must not teach unsafe defaults beyond the
-local stand or leak the organisation's tokens.
+Rationale: readers copy from this repository; it must never leak secrets or teach exposed defaults.
 
 ### VIII. What Users of the Demo Rely On
 
-- `catalog-info.yaml` relations (`dependsOn` templates-gatling, gatling-picatinny,
-  spec-kit-galaxio-bootstrap) and `galaxio.io/uses.*` / `galaxio.io/plans.*` annotations MUST describe
-  what the code actually uses; adding or dropping a dependency updates them in the same change.
-- The JVM properties in `README.md`, the commands in `README.md` and `AGENTS.md`, and the local ports
-  (`8080`, `2003`, `8086`, `3000`) are what users of the demo rely on; changing one updates the
-  documentation in the same change.
-- The Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST stay the
-  template's byte for byte (`scripts/check-speckit.sh`); it changes only through
-  `spec-kit-galaxio-bootstrap`.
+- `catalog-info.yaml` relations (`dependsOn` and `galaxio.io/uses.*`) MUST match the components the
+  repository actually uses.
+- Documented `-D` parameters, commands, ports (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`),
+  and the runtime image tag (`17-0.8.0`) stay in step with `README.md`, `AGENTS.md`, and `docs/`.
+- The shared Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST
+  stay byte-for-byte identical to its upstream template (`scripts/check-speckit.sh`).
 
-Rationale: people run the stand by its README and its ports; a change the documentation does not follow
-leaves them with a demo that does not start.
+Rationale: users rely on documented commands, ports, catalog entries, and shared template files
+matching the actual repository.
 
-### IX. The Demo Is Not Released
+### IX. Releases via Tags
 
-- The demo publishes no artifact and has no tags or release workflow; `version` in `build.sbt` is not a
-  release.
-- Introducing versioned releases is a change to this constitution and to `AGENTS.md` "Release"
-  first.
+- Releases publish a Git tag (`vX.Y.Z`) and a GitHub Release with `git-cliff` notes via
+  `.github/workflows/release.yml`.
+- The demo publishes no Maven/sbt artifact (`version` in `build.sbt` is not a release).
 
-Rationale: a tag or a published version would be a promise of compatibility the stand does not make.
+Rationale: tagged GitHub Releases record demo milestones without pretending to ship a library
+artifact.
 
 ### X. Formatted, Documented Code
 
-- Scala is formatted with `scalafmt` as `.scalafmt.conf` configures it; code is formatted with
-  `sbt scalafmtAll` before commit.
-- **Documentation-only comments:** Code comments MUST be used strictly for documentation
-  attached to packages or declarations (public API docs, docstrings, generated or contract
-  documentation) and mandatory tool directives (`// Deprecated:`, `//nolint:` with reason,
-  `//go:`, `# shellcheck disable=`, action SHA version pins, or compiler-warning suppressions).
-  Explanatory comments inside function, method, or test bodies — whether explaining what or
-  why, or excusing hacks, workarounds, or unclear code — are FORBIDDEN: fix the underlying
-  code or design so it is self-explanatory. Where code you change holds such a comment, remove
-  it and rework the code it excuses.
+- Scala is formatted with `scalafmt` per `.scalafmt.conf`; run `sbt scalafmtAll scalafmtSbt` before
+  commit.
+- Documentation (`README.md`, `CONTRIBUTING.md`, `docs/`) is written in English following Diátaxis
+  (`tutorials/`, `how-to/`, `reference/`, `explanation/`).
+- Comments are used strictly for documentation (public API docs, contract docs, tool directives)
+  and never to explain hacks, workarounds, or unclear code.
 
-Rationale: people copy from the demo; what they copy reads the same everywhere and hides no
-workaround behind a comment.
+Rationale: readers copy directly from this repository; every line should read idiomatically.
+
+### XI. Galaxio-First
+
+For every capability the stand needs, use a published `galax-io` tool, plugin, library, template, or
+container image before introducing a third-party alternative.
+
+- Third-party tools are allowed only as a temporary workaround when no published `galax-io`
+  capability covers the need yet.
+- Whenever a `galax-io` capability ships that replaces a temporary workaround, the stand MUST adopt
+  the `galax-io` capability and remove the workaround.
+- The systems under test (`go-httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry,
+  RabbitMQ) and required protocol client codecs are not workarounds.
+
+Rationale: the repository is the reference showcase for `galax-io`; duplicating its libraries with
+ad-hoc code or keeping superseded workarounds teaches the wrong patterns.
+
+### XII. User-Perspective E2E Only (NON-NEGOTIABLE)
+
+The repository holds no unit tests and no internal plugin tests. Verification reproduces what an
+end user runs and sees: real local services, native Gatling scenarios for every enabled plugin,
+the user entry points (`sbt` and `galaxioteam/gatling-sbt-runtime`), and result inspection via the
+Gatling HTML report and `galaxio report gatling`.
+
+- Every behavior change is driven by a check that failed first, run via the verified commands in
+  `.specify/memory/tdd-profile.md`, with failure evidence recorded before the change that makes it
+  pass.
+- Checks are never weakened, skipped, deleted, or filtered out to reach green.
+
+Rationale: the demo proves how the Galaxio Gatling ecosystem behaves for end users rather than
+duplicating internal plugin test suites.
 
 ## Governance
 
-- This constitution supersedes every other practice document in the repository; `AGENTS.md`
-  MUST agree with it, and where the two conflict this document wins.
-- It is changed by a pull request that the maintainer merges. An amendment states the change and
-  its reason.
-- Versioning: MAJOR — a principle is removed or redefined incompatibly; MINOR — a principle is
-  added or materially expanded; PATCH — wording with no change of meaning.
-- A plan's Constitution Check names only the principles the change touches. A violation is either
-  removed from the plan or justified in the plan's Complexity Tracking and accepted by the
-  maintainer.
+- This constitution supersedes every other practice document in this repository; `AGENTS.md` MUST
+  agree with it, and where the two conflict this document wins.
+- Amendments land via pull request merged by the maintainer, stating the change and its rationale.
+- Versioning follows SemVer: MAJOR for incompatible principle changes or removals, MINOR for new or
+  materially expanded principles, PATCH for clarifications.
+- Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 2.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-25
+**Version**: 3.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26

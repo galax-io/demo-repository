@@ -1,14 +1,14 @@
 # demo-repository — Agent Guide
 
-Self-contained Gatling HTTP load-testing demo stand: Scala/sbt scenarios, a go-httpbin target, InfluxDB and Grafana dashboards.
+Self-contained Gatling multi-protocol E2E demo stand and reference guide: Scala/sbt scenarios for HTTP, JDBC/PostgreSQL, Kafka (plain and Avro with Confluent Schema Registry), and AMQP/RabbitMQ, running against local Docker Compose profiles and inspected with Gatling HTML reports and `galaxio report gatling`.
 
 ## Role
 
-Maintainer of the demo stand for Galaxio load testing: a Gatling HTTP showcase generated from the `gatling/scala-sbt` template. The principles of this repository are in `.specify/memory/constitution.md`.
+Maintainer of the public demo stand and Diátaxis reference guide for Galaxio Gatling load testing. The principles of this repository are in `.specify/memory/constitution.md`.
 
 ## Stack
 
-Scala 2.13 and sbt, Gatling with `gatling-picatinny`, Docker Compose (go-httpbin as the target, InfluxDB 1.12, Grafana), Scala Steward for dependency updates (`scala-steward.yml`).
+Scala 2.13.18, sbt 1.12.15, Gatling 3.13.5, `gatling-sbt` 4.19.1, `gatling-picatinny` 1.31.0, `gatling-jdbc-plugin` 1.8.0 (PostgreSQL driver 42.7.13), `gatling-kafka-plugin` 2.2.0, `gatling-amqp-plugin` 1.3.0, `sbt-schema-registry-plugin` 1.12.0, Confluent Avro serializers 7.9.10, Docker Compose (`go-httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ), `galaxioteam/gatling-sbt-runtime:17-0.8.0`, `galaxio report gatling`, Scala Steward (`scala-steward.yml`).
 
 ## Commands
 
@@ -16,47 +16,44 @@ Scala 2.13 and sbt, Gatling with `gatling-picatinny`, Docker Compose (go-httpbin
 # hooks   scripts/install-hooks.sh once per clone (brew install lefthook sbt shfmt); the hook runs lefthook.yml, CI checks the same
 # test    rc=0; for t in scripts/*_test.sh .githooks/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
 # compile sbt -batch Test/compile
-# up      docker compose up -d                                   # target, InfluxDB, Grafana
-# run     sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"     # also Stability, MaxPerformance
+# format  sbt -batch scalafmtCheckAll scalafmtSbtCheck
+# up      docker compose up -d --wait                              # base HTTP target (httpbin)
+# up-all  docker compose --profile all up -d --wait                # httpbin, postgres, kafka, schema-registry, rabbitmq
+# schema  sbt -batch "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
+# run     sbt -batch "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
+# run-all sbt -batch -Dprotocols=all "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
+# report  galaxio report gatling                                   # reads target/gatling/<run>/simulation.log
+# down    docker compose --profile all down -v
 ```
 
-A change is done when the tests above pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run. The `# release-check` lines are what the release checks besides: run one when the change touches what it checks.
+A change is done when the tests above pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run.
 
 ## Structure
 
-`src/test/scala/org/galaxio/performance/demo/showcase/` -> simulations (`Debug`, `Stability`, `MaxPerformance`), `cases/`, `feeders/`, `scenarios/`; `src/test/resources/` -> `gatling.conf`, `simulation.conf`, data; `docker-compose.yml` and `ops/grafana/` -> the local stand and its dashboard; `build.sbt`, `project/` -> build.
+`src/test/scala/org/galaxio/performance/demo/showcase/` -> `showcase.scala` (protocol catalog and `-Dprotocols` selector), simulations (`Debug`, `Stability`, `MaxPerformance`, `GatlingRunner`), `cases/` (`HttpActions`, `OrderPayload`, `JdbcActions`, `KafkaActions`, `KafkaAvroActions`, `AmqpActions`), `feeders/` (`HttpFeeders`, `OrderFeeder`), `scenarios/`; `src/test/resources/` -> `gatling.conf`, `logback.xml`, `simulation.conf`, `avro/order.avsc`, `data/search-queries.csv`; `docker-compose.yml` -> local stand with profiles `jdbc`, `kafka`, `amqp`, `all`; `docs/` -> English Diátaxis reference documentation; `build.sbt`, `project/` -> build and dependencies.
 
 ## Architecture
 
-One HTTP scenario (reference JSON, search with feeder data, headers, order preview POST, health check) against a local go-httpbin. Metrics go to InfluxDB over Graphite and are shown in a provisioned Grafana dashboard. Runtime parameters come from `simulation.conf` and system properties; see `README.md`. Keep versions of Gatling and `gatling-picatinny` in step with `templates-gatling`.
+One `-Dprotocols` parameter selects scenarios (`http` default; `jdbc`, `kafka`, `kafka-avro`, `amqp`, `all` = `http,jdbc,kafka,amqp`). Every scenario verifies end-to-end delivery against lightweight local containers bound to `127.0.0.1`. `Debug` runs one user per selected protocol (plus a one-off JDBC table creation user) with strict assertions. `Stability` and `MaxPerformance` read load shape from `SimulationConfig` and emit Picatinny's load banner via `logback.xml`. Results are written by Gatling's `console` and `file` writers and read via the HTML report or `galaxio report gatling`. Divergences from `templates-gatling` (`scala-sbt`) are documented in `docs/explanation/templates-gatling.md`.
 
 ## Test Model
 
-The test rules are the constitution's Principle II. There is no unit test suite: the stand is the test. Scenarios stay green against the local target. CI runs no Gatling, so the simulations are run by hand.
+The test rules are the constitution's Principle II (The Stand Is the Test) and Principle XII (User-Perspective E2E Only). There is no unit test suite: the live stand is the test. CI compiles simulations and runs shared shell/lint/security checks, not Gatling.
 
 | Layer | What it covers | Run |
 |---|---|---|
-| stand | the scenario's checks against `go-httpbin`, with the stand up (Docker) | the `# run` line, `Debug`; then `Stability` for anything touching load shape |
-| shell | the git hook and the kit and rules checks, hermetic bash suites | the `# test` line |
+| stand | end-to-end delivery checks for HTTP, JDBC, Kafka, Kafka Avro, and AMQP | `# up-all`, `# schema`, `# run-all`, `# report`; `Stability` for load-shape changes |
+| runtime image | identical execution inside `galaxioteam/gatling-sbt-runtime:17-0.8.0` | `README.md` quick start and `docs/how-to/run-in-runtime-image.md` |
+| shell | git hooks, shared kit, and rules checks | `# test`, `bash scripts/check-rules.sh`, `bash scripts/check-speckit.sh` |
 
 ## Boundaries
 
-**Always:** preserve backward compat for published public APIs and any downstream consumers. `build.sbt` and `project/` = dependency truth, `.github/workflows/` = CI/release truth. Keep the stand small and runnable.
+**Always:** prefer published `galax-io` tools and plugins before third-party alternatives; bind stand ports to `127.0.0.1`; pin every dependency, image tag, and GitHub Action SHA; keep `build.sbt`, `project/`, and `.github/workflows/` authoritative; keep documentation in English and aligned with code.
 
-**Ask first**, when the task or its spec does not already say so: a new or upgraded dependency, a breaking change of a published API or a serialized format, a change of how a release is built or published, a licence change. Others depend on these, and a published version cannot be taken back. With no one to answer, leave that part undone and say so in the answer.
+**Ask first**, when the task or its spec does not already say so: a new or upgraded dependency, a breaking change of documented parameters or request names, a change to how releases are built or published, a license change.
 
-**Never:** write explanatory comments inside function, method, or test bodies (comments are strictly for package/declaration documentation and mandatory tool directives); when changing code that holds such a comment, remove it and rework the code it excuses.
+**Never:** add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; write explanatory comments inside function, method, or test bodies (comments are strictly for documentation and tool directives); commit real credentials or private infrastructure details.
 
 ## Release
 
-The demo publishes no artifact; `version` in `build.sbt` is not a release.
-
-The maintainer releases from `galax-io/galaxio-sdlc-backlog` (BCKLG-1297): `scripts/release-build.sh <milestone>` for the
-release of a business milestone, the next minor `vX.Y.0`, or `scripts/release.sh demo-repository [vX.Y.Z]` for this repository alone;
-a patch is tagged on `release/X.Y.0` after a cherry-pick. Both require the checks of CI green on the commit they tag and
-then push the tag. The pushed `vX.Y.Z` tag starts `release.yml`: it refuses a tag that is not on `main` or `release/X.Y.0`
-and makes the GitHub Release with git-cliff's notes. A tag starts the `release.yml` of the commit it names, so a
-`release/X.Y.0` cut before this workflow had its tag trigger gets `release.yml` and `cliff.toml` cherry-picked first. A
-publication that did not finish is started again by hand: `release.yml` with the existing tag.
-
-What a release publishes: a tag and a GitHub Release; its notes come from `git-cliff`.
+The demo publishes no Maven/sbt artifact; `version` in `build.sbt` is not a release. Pushing a `vX.Y.Z` tag on `main` or `release/X.Y.0` triggers `.github/workflows/release.yml`, which creates a GitHub Release with `git-cliff` notes from `cliff.toml`. Failed releases are re-run manually via `workflow_dispatch` with the existing tag.
