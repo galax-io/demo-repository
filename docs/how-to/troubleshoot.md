@@ -1,0 +1,53 @@
+# How-to: Troubleshoot the Local Stand
+
+## Occupied Ports (Port Already in Use)
+
+If `docker compose up` fails because a port is already bound on `127.0.0.1` (`8080`, `5432`, `9092`, `8081`, `5672`, or `15672`), identify the process holding the port:
+
+```bash
+lsof -nP -iTCP:8080 -sTCP:LISTEN
+```
+
+On Linux, you can also use:
+
+```bash
+ss -tlnp | grep :8080
+```
+
+Stop the conflicting service or remove an old Compose stack:
+
+```bash
+docker compose --profile all down -v
+```
+
+## Permission Denied in `target/` (UID `65532`)
+
+`galaxioteam/gatling-sbt-runtime:17-0.8.0` runs as UID `65532`. If `sbt` or `galaxio` cannot create files under `target/`, grant write permissions before launching the container and include `umask 000` inside the container command:
+
+```bash
+chmod -R a+rwX .
+```
+
+See [Run in the Runtime Image](run-in-runtime-image.md).
+
+## Slow Runs or Architecture Warning on `arm64`
+
+The runtime image is published for `linux/amd64` only. On Apple Silicon or other `arm64` hosts, add `--platform linux/amd64` to `docker run`. Emulation slows JVM startup and Scala compilation compared to native `amd64`.
+
+## First Run Downloads Dependencies
+
+The runtime image cache is pre-warmed with different `sbt` and `gatling-sbt` versions than this repository pins (`sbt 1.12.15`, `gatling-sbt 4.19.1`). On the first run, `sbt` downloads the launcher, plugins, and dependencies from Maven Central and `https://packages.confluent.io/maven/`. Wait for downloads to finish and make sure the container can reach both repositories.
+
+## Downloaded Avro Schema Missing
+
+If `-Dprotocols=kafka-avro` fails with `Downloaded Avro schema not found`, register and download the schema first:
+
+```bash
+sbt "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
+```
+
+See [Register, Download, and Evolve Avro Schemas](avro-schema-registry.md).
+
+## Kafka Connection Refused from Inside the Runtime Container
+
+Use `-DkafkaUrl=kafka:19092` inside the `gatling-demo_default` Compose network and `-DkafkaUrl=localhost:9092` from the host. The broker advertises separate listeners (`INTERNAL://kafka:19092` and `HOST://localhost:9092`).

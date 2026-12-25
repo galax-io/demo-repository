@@ -1,0 +1,33 @@
+# Documentation
+
+This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials, how-to guides, reference, and explanation.
+
+## Tutorials
+
+- [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
+
+## How-to Guides
+
+- [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
+- [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
+- [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside `galaxioteam/gatling-sbt-runtime:17-0.8.0`.
+- [Read Simulation Results](how-to/read-results.md) — inspect Gatling HTML reports and `galaxio report gatling`, understand percentile differences, and check verdicts.
+- [Troubleshoot the Local Stand](how-to/troubleshoot.md) — fix occupied ports, UID `65532` permissions, `arm64` emulation, and first-run downloads.
+
+## Reference
+
+- [Project Layout](reference/project-layout.md) — files, packages, and where each responsibility lives.
+- [Configuration](reference/configuration.md) — `simulation.conf`, `gatling.conf`, `logback.xml`, and load profiles.
+- [Feeders](reference/feeders.md) — CSV search queries and Picatinny `GeneratedFeeder` / `Faker`.
+- [Checks](reference/checks.md) — response and delivery verification across all protocols.
+- [Assertions](reference/assertions.md) — `Debug` pass/fail contract and exit codes.
+- [HTTP Protocol](reference/http.md) — `go-httpbin` target, headers, and echoed payload checks.
+- [JDBC Protocol](reference/jdbc.md) — PostgreSQL setup, `insertInto`, and parameterized `queryP`.
+- [Kafka Protocol](reference/kafka.md) — KRaft broker listeners, `requestReply`, and plain JSON round trips.
+- [AMQP Protocol](reference/amqp.md) — RabbitMQ durable queue declaration and `requestReply`.
+- [Picatinny Integration](reference/picatinny.md) — `SimulationConfig`, `GeneratedFeeder`, `Utility.banner`, and logging.
+
+## Explanation
+
+- [Relationship to `templates-gatling`](explanation/templates-gatling.md) — pinned baseline `scala-sbt` (`f1bb53c`) and intentional divergences `D-1` through `D-12`.
+- [Anti-Patterns and What to Do Instead](explanation/anti-patterns.md) — common Gatling and multi-protocol mistakes avoided in this stand.

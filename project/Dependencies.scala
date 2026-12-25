@@ -4,8 +4,27 @@ object Dependencies {
   lazy val gatling: Seq[ModuleID] = Seq(
     "io.gatling.highcharts" % "gatling-charts-highcharts",
     "io.gatling"            % "gatling-test-framework",
-  ).map(_ % "3.11.5" % Test)
+  ).map(_ % "3.13.5" % Test)
 
   lazy val gatlingPicatinny: Seq[ModuleID] = Seq("org.galaxio" %% "gatling-picatinny" % "1.31.0")
-  lazy val janino: Seq[ModuleID]           = Seq("org.codehaus.janino" % "janino" % "3.1.12")
+
+  lazy val gatlingJdbc: Seq[ModuleID] = Seq(
+    "org.galaxio"   %% "gatling-jdbc-plugin" % "1.8.0"   % Test,
+    "org.postgresql" % "postgresql"          % "42.7.13" % Test,
+  )
+
+  lazy val gatlingKafka: Seq[ModuleID] = Seq(
+    "org.galaxio" %% "gatling-kafka-plugin" % "2.2.0" % Test,
+  )
+
+  lazy val confluentAvro: Seq[ModuleID] = Seq(
+    "io.confluent" % "kafka-avro-serializer"    % "7.9.10" % Test,
+    "io.confluent" % "kafka-streams-avro-serde" % "7.9.10" % Test,
+  ).map(_.exclude("org.apache.kafka", "kafka-clients"))
+
+  lazy val gatlingAmqp: Seq[ModuleID] = Seq(
+    "org.galaxio" %% "gatling-amqp-plugin" % "1.3.0" % Test,
+  )
+
+  lazy val janino: Seq[ModuleID] = Seq("org.codehaus.janino" % "janino" % "3.1.12")
 }
