@@ -1,18 +1,18 @@
-# Explanation: Why Every Action Is Commented
+# Explanation: This Is a Teaching Project
 
-This repository is a teaching project. Someone should be able to open any file and understand how the stand works without reading anything else first.
+`demo-repository` is an educational project. Its purpose is that someone can open any file and understand how a Galaxio Gatling feature works, without reading anything else first. Code here is written to be read and copied.
 
-## The rule
+## What gets a comment
 
-Every action carries a short comment that says what it does and, when it is not obvious, why:
+Most actions that are not obvious carry a comment. For each one the comment answers three questions:
 
-- scenario steps and the order of requests;
-- checks, and what a passing check proves;
-- feeders and the data they generate;
-- protocol settings (timeouts, queue declarations, serializers);
-- build settings, dependencies and plugins;
-- Compose services, healthchecks and ports;
-- shell scripts.
+- **What is this feature?** For example, what a request-reply check or a Schema Registry subject is.
+- **How does it work?** For example, how the reply is matched to the request, or how the schema reaches the simulation.
+- **Why is it done this way?** For example, why a queue is declared durable, why `auto.register.schemas` is off, or why the check request differs from the first request.
+
+Typical places: scenario steps and the order of requests, checks, feeders, protocol settings (timeouts, queue declarations, serializers), build settings and plugins, Compose services and healthchecks, and shell scripts.
+
+Trivial lines, such as an import or a plain getter, need no comment.
 
 ## What comments must not do
 
