@@ -161,9 +161,14 @@ Rationale: a tag or a published version would be a promise of compatibility the 
 
 - Scala is formatted with `scalafmt` as `.scalafmt.conf` configures it; code is formatted with
   `sbt scalafmtAll` before commit.
-- Comments MUST be used strictly for documentation (public API docs, docstrings, generated or
-  contract documentation), and say why, not what. They MUST NEVER explain hacks, workarounds,
-  or unclear code — fix the underlying code or design instead.
+- **Documentation-only comments:** Code comments MUST be used strictly for documentation
+  attached to packages or declarations (public API docs, docstrings, generated or contract
+  documentation) and mandatory tool directives (`// Deprecated:`, `//nolint:` with reason,
+  `//go:`, `# shellcheck disable=`, action SHA version pins, or compiler-warning suppressions).
+  Explanatory comments inside function, method, or test bodies — whether explaining what or
+  why, or excusing hacks, workarounds, or unclear code — are FORBIDDEN: fix the underlying
+  code or design so it is self-explanatory. Where code you change holds such a comment, remove
+  it and rework the code it excuses.
 
 Rationale: people copy from the demo; what they copy reads the same everywhere and hides no
 workaround behind a comment.
@@ -180,4 +185,4 @@ workaround behind a comment.
   removed from the plan or justified in the plan's Complexity Tracking and accepted by the
   maintainer.
 
-**Version**: 2.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-13
+**Version**: 2.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-25
