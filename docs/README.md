@@ -30,4 +30,5 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 ## Explanation
 
 - [Relationship to `templates-gatling`](explanation/templates-gatling.md) — pinned baseline `scala-sbt` (`f1bb53c`) and intentional divergences `D-1` through `D-12`.
+- [Why Every Action Is Commented](explanation/teaching-comments.md) — this is a teaching project, so each step, check and setting is explained in place.
 - [Anti-Patterns and What to Do Instead](explanation/anti-patterns.md) — common Gatling and multi-protocol mistakes avoided in this stand.

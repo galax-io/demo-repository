@@ -140,10 +140,18 @@ artifact.
   commit.
 - Documentation (`README.md`, `CONTRIBUTING.md`, `docs/`) is written in English following Diátaxis
   (`tutorials/`, `how-to/`, `reference/`, `explanation/`).
-- Comments are used strictly for documentation (public API docs, contract docs, tool directives)
-  and never to explain hacks, workarounds, or unclear code.
+- This is a teaching project: every action MUST be commented and explained so a reader who opens a
+  file understands what it does and why. Scenario steps, checks, feeders, protocol settings, build
+  and Compose settings, and scripts carry short comments that state the purpose of the step and,
+  where it is not obvious, the reason for the chosen value or order.
+- Comments explain the demonstrated technique; they MUST NOT hide hacks or workarounds. A workaround
+  is removed (Principle XI), not explained away.
+- Comments are written in English, stay next to the code they describe, and are updated in the same
+  change as the code. A snippet quoted in `docs/` is still a verbatim excerpt of the file, comments
+  included.
 
-Rationale: readers copy directly from this repository; every line should read idiomatically.
+Rationale: the repository is an educational reference; readers copy directly from it and learn how
+the stand works by reading the code, so every line should read idiomatically and explain itself.
 
 ### XI. Galaxio-First
 
@@ -184,4 +192,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26
+**Version**: 3.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26

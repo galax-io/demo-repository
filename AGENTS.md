@@ -48,11 +48,11 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 
 ## Boundaries
 
-**Always:** prefer published `galax-io` tools and plugins before third-party alternatives; bind stand ports to `127.0.0.1`; pin every dependency, image tag, and GitHub Action SHA; keep `build.sbt`, `project/`, and `.github/workflows/` authoritative; keep documentation in English and aligned with code.
+**Always:** comment and explain every action so a reader learns how the stand works from the code; prefer published `galax-io` tools and plugins before third-party alternatives; bind stand ports to `127.0.0.1`; pin every dependency, image tag, and GitHub Action SHA; keep `build.sbt`, `project/`, and `.github/workflows/` authoritative; keep documentation in English and aligned with code.
 
 **Ask first**, when the task or its spec does not already say so: a new or upgraded dependency, a breaking change of documented parameters or request names, a change to how releases are built or published, a license change.
 
-**Never:** add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; write explanatory comments inside function, method, or test bodies (comments are strictly for documentation and tool directives); commit real credentials or private infrastructure details.
+**Never:** add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; leave an action uncommented (this is a teaching project: every step, check, setting and script line is explained, see constitution Principle X); use comments to hide a hack or workaround; commit real credentials or private infrastructure details.
 
 ## Release
 
