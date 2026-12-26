@@ -41,6 +41,8 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
     │   ├── CheckoutFeeders.scala      # Faker, HTTP, environment, and Vault data in one record
     │   ├── HttpFeeders.scala          # circular CSV feeder
     │   └── OrderFeeder.scala          # Picatinny GeneratedFeeder / Faker order generator
+    ├── storage/
+    │   └── CustomerSessions.scala     # sessions kept between runs, choice of the storage backend
     └── scenarios/
         ├── AmqpScenario.scala
         ├── CheckoutScenario.scala

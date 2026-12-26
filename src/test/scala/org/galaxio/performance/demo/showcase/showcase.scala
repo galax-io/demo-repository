@@ -12,6 +12,7 @@ import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.kafka.Predef._
 import org.galaxio.performance.demo.showcase.scenarios._
 
+import java.net.URI
 import java.nio.file.{Files, Paths}
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
 
@@ -37,6 +38,12 @@ package object showcase {
   val amqpQueue: String         = getStringParam("amqpQueue")
   val redisHost: String         = getStringParam("redisHost")
   val redisPort: Int            = getIntParam("redisPort")
+  val picatinnyStand: Boolean   = getBooleanParam("picatinnyStand")
+
+  /** Host of `baseUrl`: `http://localhost:8080` gives `localhost`. Gatling's own `addCookie` takes it from `baseUrl`, but
+    * Picatinny's `restoreCookies` has no default and asks for the cookie domain.
+    */
+  val baseHost: String = URI.create(baseUrl).getHost
 
   final case class ProtocolEntry(
       name: String,

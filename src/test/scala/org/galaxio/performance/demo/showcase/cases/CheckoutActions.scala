@@ -15,7 +15,12 @@ import scala.concurrent.duration.DurationInt
 
 object CheckoutActions extends Templates {
 
-  // The claims take the subject from the session, so every virtual user signs a token of its own.
+  /** Claims of the token. The subject and the region come from the session, so every virtual user signs a token of its own.
+    *
+    * {{{
+    * {"iss": "demo-repository", "sub": "customer-584a93be-...", "region": "eu", "iat": 1798329600, "exp": 1798329900}
+    * }}}
+    */
   private val customerToken = jwt("HS256", getStringParam("jwtSecret")).defaultHeader
     .claims(
       ClaimsBuilder()
@@ -26,7 +31,7 @@ object CheckoutActions extends Templates {
         .claimFromSession("region", "#{region}"),
     )
 
-  // setJwtAsBearer signs once per user and keeps "Bearer <token>" in the session attribute `Authorization`.
+  /** `setJwtAsBearer` signs the token once per user and keeps it in the session: `Authorization = Bearer eyJhbGciOi...`. */
   val signIn: ChainBuilder = exec(_.setJwtAsBearer(customerToken))
 
   val openAccount: ChainBuilder = exec(
@@ -44,7 +49,21 @@ object CheckoutActions extends Templates {
       .check(jsonPath("$.cookies.cart").is("#{cart}")),
   )
 
-  // Picatinny's body DSL: `~` takes a value from the session, `-` is a literal or a nested object, `>` is an array.
+  /** Picatinny's body DSL: `~` takes a value from the session, `-` is a literal or a nested object, `>` is an array.
+    *
+    * {{{
+    * {
+    *   "orderId": "00ef190c-f1e3-45c2-b668-5256560b380c",
+    *   "runId": "1c9f3c04-0c06-43f6-a4d0-b099b65d58df",
+    *   "customer": {
+    *     "id": "customer-584a93be-5bcb-442a-8b1b-1ee3cd611355",
+    *     "email": "gabriel.garcia.4Y83hr@example.com"
+    *   },
+    *   "sku": "sku-Ocfgh7gvk1",
+    *   "tags": ["mixed-load", "checkout"]
+    * }
+    * }}}
+    */
   val placeOrder: ChainBuilder = exec(
     http("POST /anything/orders")
       .post("/anything/orders")
@@ -63,8 +82,25 @@ object CheckoutActions extends Templates {
       .check(jsonPath("$.json.customer.email").is("#{email}")),
   )
 
-  // The same DSL renders XML. The content type is repeated because the one of the HTTP protocol wins over the one
-  // xmlBody sets. go-httpbin returns a body that is not JSON as a base64 data URL.
+  /** The same DSL renders XML:
+    *
+    * {{{
+    * <invoice><orderId>00ef190c-f1e3-45c2-b668-5256560b380c</orderId><amount>95.80</amount></invoice>
+    * }}}
+    *
+    * The request is XML, but the answer is JSON: go-httpbin describes in JSON what it received, and puts a body that is not
+    * JSON into `data` as base64. So the checks read JSON and compare the decoded XML.
+    *
+    * {{{
+    * {
+    *   "headers": { "Content-Type": ["application/xml"] },
+    *   "data": "data:application/xml;base64,PGludm9pY2U-...",
+    *   "json": null
+    * }
+    * }}}
+    *
+    * The content type is set again after `xmlBody`, because the one of the HTTP protocol wins over the one `xmlBody` sets.
+    */
   val requestInvoice: ChainBuilder = exec(
     http("POST /anything/invoices")
       .post("/anything/invoices")
@@ -76,14 +112,26 @@ object CheckoutActions extends Templates {
       )
       .header("Content-Type", "application/xml")
       .check(status.is(200))
+      .check(jsonPath("$.headers.Content-Type[0]").is("application/xml"))
       .check(
         jsonPath("$.data")
-          .transform(data => new String(Base64.getUrlDecoder.decode(data.split(",").last), UTF_8))
+          .transform(decodeDataUrl)
           .is("<invoice><orderId>#{orderId}</orderId><amount>#{amount}</amount></invoice>"),
       ),
   )
 
-  // postTemplate sends src/test/resources/templates/shipment.json; the file name is also the request name.
+  /** `postTemplate` fills `src/test/resources/templates/shipment.json` from the session and sends it. The file name is also the
+    * request name in the report: `shipment`.
+    *
+    * {{{
+    * {
+    *   "orderId": "00ef190c-f1e3-45c2-b668-5256560b380c",
+    *   "recipient": "Robert Smirnov",
+    *   "phone": "+16465012368",
+    *   "region": "eu"
+    * }
+    * }}}
+    */
   val bookShipment: ChainBuilder = exec(
     postTemplate("shipment", "/anything/shipments").asJson
       .header("X-Partner-Key", "#{partnerKey}")
@@ -91,4 +139,8 @@ object CheckoutActions extends Templates {
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
       .check(jsonPath("$.headers['X-Partner-Key'][0]").is("#{partnerKey}")),
   )
+
+  /** `data:application/xml;base64,PGE-` gives `<a>`. */
+  private def decodeDataUrl(dataUrl: String): String =
+    new String(Base64.getUrlDecoder.decode(dataUrl.split(",").last), UTF_8)
 }

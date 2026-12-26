@@ -24,7 +24,7 @@ Per the repository constitution (Principle III), `demo-repository` may extend th
 | `D-12` | No local stand or handbook | Adds `docker-compose.yml` and Diátaxis `docs/` | repository root |
 | `D-13` | No scheduled verification | A `runner` service with the runtime image, `scripts/canary.sh`, and the `canary` workflow | `docker-compose.yml`, `scripts/`, `.github/workflows/canary.yml` |
 | `D-14` | `gatling-amqp-plugin` `1.3.0` | `gatling-amqp-plugin` `1.4.0` without its Netty, until `1.4.1` | `project/Dependencies.scala` |
-| `D-15` | `Debug`, `Stability`, and `MaxPerformance` only | Adds `MixedLoad`, which shows the features of Picatinny together, with a Redis and Vault stub profile | `MixedLoad.scala`, `Checkout*`, `StockActions.scala`, `profiles/`, `templates/`, `stand/vault/` |
+| `D-15` | `Debug`, `Stability`, and `MaxPerformance` only | Adds `MixedLoad`, which shows the features of Picatinny together, with a Redis and Vault stub profile | `MixedLoad.scala`, `Checkout*`, `StockActions.scala`, `storage/`, `profiles/`, `templates/`, `stand/vault/` |
 
 ## Files Kept Aligned with `scala-sbt` @ `f1bb53c`
 

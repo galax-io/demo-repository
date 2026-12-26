@@ -16,7 +16,7 @@ The demo uses `gatling-picatinny` `1.31.0`. `MixedLoad` runs the features below 
 | Load profile | `ProfileBuilderNew` | [`MixedLoad.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/MixedLoad.scala), [`storefront.yaml`](../../src/test/resources/profiles/storefront.yaml) | — |
 | Transactions | `SimulationWithTransactions`, `startTransaction`, `endTransaction` | [`CheckoutScenario.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/scenarios/CheckoutScenario.scala) | — |
 | Redis commands | `SETNX`, `DECRBY` | [`StockActions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/cases/StockActions.scala) | `picatinny` |
-| Session storage | `SessionStorage`, `restoreCookies`, `JsonFileBackend`, `RedisBackend`, `JdbcStorageBackend` | [`MixedLoad.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/MixedLoad.scala), [`CheckoutScenario.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/scenarios/CheckoutScenario.scala) | `picatinny` for Redis, `jdbc` for PostgreSQL |
+| Session storage | `SessionStorage`, `restoreCookies`, `JsonFileBackend`, `RedisBackend`, `JdbcStorageBackend` | [`CustomerSessions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/storage/CustomerSessions.scala), [`CheckoutScenario.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/scenarios/CheckoutScenario.scala) | `picatinny` for Redis, `jdbc` for PostgreSQL |
 
 Not used in the demo: OpenNFR assertions, and the deprecated `Random*Feeder`, `assertionFromYaml`, and `ProfileBuilder`. `SessionStorage`, `postTemplate`, `EnvFeeder`, and `HttpJsonFeeder` have no Java or Kotlin API.
 
