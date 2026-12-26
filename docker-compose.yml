@@ -28,7 +28,7 @@ services:
   # Single-node Apache Kafka broker in KRaft mode (no ZooKeeper container required).
   # Dual listeners let the same broker serve host runs (localhost:9092) and container runs (kafka:19092).
   kafka:
-    image: apache/kafka:3.9.2
+    image: apache/kafka:4.4.0
     profiles: ["kafka", "all"]
     restart: unless-stopped
     ports:
