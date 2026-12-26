@@ -9,7 +9,7 @@ Every request in this stand asserts both transport success and payload/delivery 
 | HTTP | `GET /headers` | `status.is(200)`, `jsonPath("$.headers.Host").exists` |
 | HTTP | `POST /anything/orders/preview` | `status.is(200)`, echoed `customerId`, `items[0].sku`, `searchContext.query` |
 | HTTP | `GET /status/200` | `status.is(200)` |
-| JDBC | `JDBC SELECT order` | `simpleCheck` non-null row + session check verifying `sku` and `quantity` match |
+| JDBC | `JDBC SELECT order` | `allResults.transform(...)` verifies exact `sku:quantity` read back from PostgreSQL |
 | Kafka | `Kafka order round trip` | `jsonPath("$.orderId").is("#{orderId}")`, `jsonPath("$.sku").is("#{sku}")` |
 | Kafka Avro | `Kafka Avro order round trip` | `avroBody[GenericRecord].transform(_.get("sku").toString).is("#{sku}")` |
 | AMQP | `AMQP order round trip` | `jsonPath("$.orderId").is("#{orderId}")`, `jsonPath("$.sku").is("#{sku}")` |

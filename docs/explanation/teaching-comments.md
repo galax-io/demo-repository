@@ -1,26 +1,30 @@
-# Explanation: This Is a Teaching Project
+# Explanation: Focusing Comments on Galaxio Features
 
-`demo-repository` is an educational project. Its purpose is that someone can open any file and understand how a Galaxio Gatling feature works, without reading anything else first. Code here is written to be read and copied.
+`demo-repository` is an educational project focused on user-facing Galaxio load-testing features. Readers open this repository to learn how Picatinny, the protocol plugins, `sbt-schema-registry-plugin`, the runtime image, and `galaxio report gatling` work together — not to read narration of generic Gatling syntax.
 
 ## What gets a comment
 
-Most actions that are not obvious carry a comment. For each one the comment answers three questions:
+Comment how each user-facing Galaxio feature works and why it is configured this way:
 
-- **What is this feature?** For example, what a request-reply check or a Schema Registry subject is.
-- **How does it work?** For example, how the reply is matched to the request, or how the schema reaches the simulation.
-- **Why is it done this way?** For example, why a queue is declared durable, why `auto.register.schemas` is off, or why the check request differs from the first request.
+- **Picatinny:** `SimulationConfig` runtime `-D` overrides, `GeneratedFeeder` / `Faker`, and `Utility.banner` wired through `logback.xml`.
+- **`gatling-jdbc-plugin`:** one-off `andThen` table setup, `.protocolBuilder`, and checking read-back values inside `.check(allResults.transform(...))`.
+- **`gatling-kafka-plugin` and `sbt-schema-registry-plugin`:** `requestReply` correlation and `auto.offset.reset=latest`, why `confluentAvro` excludes `kafka-clients`, lazy `avroSerde.configure`, `auto.register.schemas=false`, and registering/downloading schemas via sbt tasks.
+- **`gatling-amqp-plugin`:** `requestReply` `messageId` correlation, `autoDelete = false`, and `replyTimeout`.
+- **Stand and selector:** `-Dprotocols` lazy selection, `kafka-avro` kept outside `all`, `name: gatling-demo` for runtime-container networking, Kafka dual `HOST`/`INTERNAL` listeners, and `writers = [console, file]` feeding `galaxio report gatling`.
 
-Typical places: scenario steps and the order of requests, checks, feeders, protocol settings (timeouts, queue declarations, serializers), build settings and plugins, Compose services and healthchecks, and shell scripts.
+## What does not get a comment
 
-Trivial lines, such as an import or a plain getter, need no comment.
+- Individual standard Gatling actions (`http`, `exec`, `status`, `jsonPath`, `csv`, `repeat`, open-injection steps).
+- Per-service Docker Compose boilerplate or obvious build lines (`GatlingPlugin`, `janino`, `-Xfatal-warnings`).
+- Trivial wrappers, imports, and getters.
 
 ## What comments must not do
 
 - They do not hide a hack or a workaround. A workaround is removed once a `galax-io` capability replaces it, not explained away.
-- They do not repeat the code word for word. Explain the purpose, the reason for a value, or the effect.
+- They do not repeat the code word for word.
 
 ## Keeping comments true
 
-A comment changes in the same commit as the code it describes. Snippets quoted in `docs/` stay verbatim excerpts of the file, comments included, so a changed comment means the page is updated too.
+A comment changes in the same commit as the feature it describes. Snippets quoted in `docs/` stay verbatim excerpts of the file, comments included, so a changed comment means the page is updated too.
 
 The rule is part of the repository constitution (Principle X) and of [CONTRIBUTING.md](../../CONTRIBUTING.md).

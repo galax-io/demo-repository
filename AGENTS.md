@@ -48,11 +48,11 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 
 ## Boundaries
 
-**Always:** treat this as a teaching project and comment every non-obvious action (what the feature is, how it works, why it is done this way); prefer published `galax-io` tools and plugins before third-party alternatives; bind stand ports to `127.0.0.1`; pin every dependency, image tag, and GitHub Action SHA; keep `build.sbt`, `project/`, and `.github/workflows/` authoritative; keep documentation in English and aligned with code.
+**Always:** comment how each user-facing Galaxio feature works and why it is configured this way (without commenting every Gatling action); prefer published `galax-io` tools and plugins before third-party alternatives; bind stand ports to `127.0.0.1`; pin every dependency, image tag, and GitHub Action SHA; keep `build.sbt`, `project/`, and `.github/workflows/` authoritative; keep documentation in English and aligned with code.
 
 **Ask first**, when the task or its spec does not already say so: a new or upgraded dependency, a breaking change of documented parameters or request names, a change to how releases are built or published, a license change.
 
-**Never:** add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; leave a non-obvious action unexplained (this is a teaching project: comment what the feature is, how it works and why it is done this way, see constitution Principle X); use comments to hide a hack or workaround; commit real credentials or private infrastructure details.
+**Never:** add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; leave a user-facing Galaxio feature unexplained (see constitution Principle X); comment every action or generic Gatling basics; use comments to hide a hack or workaround; commit real credentials or private infrastructure details.
 
 ## Release
 

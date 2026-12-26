@@ -1,3 +1,5 @@
+# Fixed project name gives a predictable Docker network name (gatling-demo_default)
+# so runtime-container commands work regardless of the local clone folder name.
 name: gatling-demo
 
 services:
@@ -23,6 +25,8 @@ services:
       timeout: 5s
       retries: 12
 
+  # Single-node Apache Kafka broker in KRaft mode (no ZooKeeper container required).
+  # Dual listeners let the same broker serve host runs (localhost:9092) and container runs (kafka:19092).
   kafka:
     image: apache/kafka:3.9.2
     profiles: ["kafka", "all"]
@@ -49,6 +53,8 @@ services:
       timeout: 10s
       retries: 20
 
+  # Single Confluent Schema Registry container used by the `kafka-avro` workflow.
+  # Waits for Kafka to pass its healthcheck because registry startup creates its internal Kafka topic.
   schema-registry:
     image: confluentinc/cp-schema-registry:7.9.5
     profiles: ["kafka", "all"]

@@ -73,6 +73,8 @@ Source: [src/test/resources/gatling.conf](../../src/test/resources/gatling.conf)
 
 ```hocon
   data {
+    # Only console and file writers are enabled: Gatling 3.12+ removed the legacy OSS metrics writer.
+    # simulation.log produced by `file` feeds both the HTML report and `galaxio report gatling`.
     writers = [console, file]
   }
 ```

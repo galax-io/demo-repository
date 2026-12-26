@@ -28,14 +28,18 @@ Source: [src/test/resources/avro/order.avsc](../../src/test/resources/avro/order
 Source: [build.sbt](../../build.sbt)
 
 ```scala
+    // Point sbt-schema-registry-plugin at the active registry and store downloaded .avsc files under target/
+    // so generated artifacts never pollute src/ or git status.
     schemaRegistryUrl           := schemaRegistryEndpoint,
     schemaRegistryTargetFolder  := (Compile / target).value / "schemas",
+    // Maps local Avro source files to Schema Registry subjects for `Compile / schemaRegistryRegister`.
     schemaRegistryRegistrations := Seq(
       RegistryRegistration(
         "myTopic.avro-value",
         baseDirectory.value / "src/test/resources/avro/order.avsc",
       ),
     ),
+    // Pins the exact subject version fetched by `Compile / schemaRegistryDownload` for reproducible runs.
     schemaRegistrySubjects      := Seq(
       RegistrySubject("myTopic.avro-value", 1),
     ),

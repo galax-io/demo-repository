@@ -63,6 +63,7 @@ sbt -Dprotocols=kafka-avro -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://sch
 Source: [src/test/resources/simulation.conf](../../src/test/resources/simulation.conf)
 
 ```hocon
+# Comma-separated protocol selector: http (default), jdbc, kafka, kafka-avro, amqp, all.
 protocols = "http"
 
 baseUrl = "http://localhost:8080"

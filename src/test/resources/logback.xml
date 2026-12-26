@@ -9,12 +9,16 @@
         </encoder>
     </appender>
 
+    <!-- Dedicated appender without timestamp prefixes so Picatinny's ASCII load-profile box stays aligned. -->
     <appender name="BANNER" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%msg%n</pattern>
         </encoder>
     </appender>
 
+    <!-- Picatinny logs its startup banner at INFO on org.galaxio.gatling.diagnostics.
+         Binding it here with additivity="false" keeps the banner visible even when root stays at ERROR,
+         without requiring extra environment variables or printing each line twice. -->
     <logger name="org.galaxio.gatling.diagnostics" level="INFO" additivity="false">
         <appender-ref ref="BANNER"/>
     </logger>

@@ -17,6 +17,8 @@ import scala.concurrent.duration.{DurationInt, FiniteDuration}
 
 package object showcase {
 
+  // All parameters are loaded through Picatinny's SimulationConfig so every default in simulation.conf
+  // can be overridden at runtime with JVM -D properties without editing source files.
   val pacing: FiniteDuration    = getDurationParam("pacing")
   val scenarioName: String      = getStringParam("scenarioName")
   val protocolsParam: String    = getStringParam("protocols")
@@ -70,6 +72,7 @@ package object showcase {
     .userAgentHeader("galaxio-gatling-demo")
     .disableFollowRedirect
 
+  // Calling .protocolBuilder converts the connection settings step cleanly to Protocol in Scala.
   lazy val jdbcProtocol: Protocol = DB
     .url(dbUrl)
     .username(dbUser)
@@ -77,6 +80,8 @@ package object showcase {
     .connectionTimeout(10.seconds)
     .protocolBuilder
 
+  // auto.offset.reset=latest ensures each request-reply consumer sees only new messages from the current run,
+  // preventing stale messages from previous runs on the same broker from interfering.
   lazy val kafkaProtocol: Protocol = kafka
     .producerSettings(
       Map(
@@ -107,6 +112,8 @@ package object showcase {
     )
     .timeout(10.seconds)
 
+  // The queue is declared with autoDelete=false (the plugin default is true) so it survives between runs.
+  // replyTimeout bounds request-reply waiting so a missing response fails fast instead of hanging.
   lazy val amqpProtocol: Protocol = amqp
     .connectionFactory(
       rabbitmq
@@ -146,6 +153,7 @@ package object showcase {
       checkRequest = "Kafka Avro order round trip",
       protocol = () => kafkaAvroProtocol,
       scenario = () => KafkaAvroScenario(),
+      // Fail early with actionable sbt instructions if the Avro schema has not been downloaded yet.
       preflight = () => {
         val path = Paths.get(orderSchema)
         if (!Files.exists(path)) {
@@ -164,9 +172,12 @@ package object showcase {
     ),
   )
 
+  // `kafka-avro` stays outside `all` because it requires registering and downloading the schema first.
   private val allProtocols: Seq[String] = Seq("http", "jdbc", "kafka", "amqp")
   private val allowedNames: Seq[String] = Seq("http", "jdbc", "kafka", "kafka-avro", "amqp", "all")
 
+  // Parses -Dprotocols, expands `all`, removes duplicates (so `http,http` injects one user, not two),
+  // and rejects empty or unknown values with the list of valid names.
   def selectedProtocols: Seq[ProtocolEntry] = {
     val rawTokens = protocolsParam.split(",").toSeq.map(_.trim).filter(_.nonEmpty)
     if (rawTokens.isEmpty) {

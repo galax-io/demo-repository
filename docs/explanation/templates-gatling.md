@@ -29,4 +29,6 @@ Per the repository constitution (Principle III), `demo-repository` may extend th
 - `project/build.properties` (`sbt.version=1.12.15`)
 - `scalacOptions` in `build.sbt` (including `-Xfatal-warnings`)
 - `janino` (`3.1.12`)
-- `GatlingRunner.scala` (same behavior, explanatory comment removed)
+- `GatlingRunner.scala` (same behavior; carries an educational comment per [teaching-comments.md](teaching-comments.md))
+
+Educational comments explaining non-obvious actions across the stand, build, and scenarios follow constitution Principle X and [This Is a Teaching Project](teaching-comments.md).

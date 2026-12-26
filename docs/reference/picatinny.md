@@ -16,6 +16,7 @@ Source: [src/test/scala/org/galaxio/performance/demo/showcase/Stability.scala](.
 
   private val selected = selectedProtocols
 
+  // Prints Picatinny's ASCII load profile to the console via the BANNER logger in logback.xml.
   org.galaxio.gatling.utils.Utility.banner(injector)
 
   setUp(

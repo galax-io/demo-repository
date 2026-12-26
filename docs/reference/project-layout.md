@@ -47,6 +47,7 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 Source: [project/plugins.sbt](../../project/plugins.sbt)
 
 ```scala
+// Confluent resolver is required here because sbt-schema-registry-plugin resolves Confluent client artifacts at build time.
 resolvers ++= Seq(
   "Confluent" at "https://packages.confluent.io/maven/",
 )

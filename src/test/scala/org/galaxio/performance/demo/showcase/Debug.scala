@@ -9,6 +9,8 @@ class Debug extends Simulation {
 
   private val selected = selectedProtocols
 
+  // Besides checking zero failed requests globally, assert at least one OK on each selected protocol's
+  // checkRequest so a protocol that crashes before sending a request cannot silently pass.
   private val checkAssertions = Seq(global.failedRequests.count.lte(0)) ++
     selected.map(entry => details(entry.checkRequest).successfulRequests.count.gte(1))
 

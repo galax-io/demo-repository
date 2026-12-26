@@ -25,12 +25,14 @@ object KafkaAvroActions {
 
   private lazy val loadedSchema: Schema = loadSchema()
 
+  // auto.register.schemas=false proves the schema was registered by the sbt plugin rather than on the fly.
   private lazy val serdeConfig: java.util.Map[String, Any] =
     Map[String, Any](
       "schema.registry.url"   -> schemaRegistryUrl,
       "auto.register.schemas" -> false,
     ).asJava
 
+  // Configures gatling-kafka-plugin's built-in implicit avroSerde lazily so plain runs never touch Confluent.
   private lazy val configureAvroSerde: Unit =
     avroSerde.configure(serdeConfig, false)
 

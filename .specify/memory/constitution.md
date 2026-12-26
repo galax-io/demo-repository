@@ -140,18 +140,22 @@ artifact.
   commit.
 - Documentation (`README.md`, `CONTRIBUTING.md`, `docs/`) is written in English following Diátaxis
   (`tutorials/`, `how-to/`, `reference/`, `explanation/`).
-- This is an educational (teaching) project: its purpose is that a reader can open a file and
-  understand how the feature works. Therefore most actions that are not obvious MUST carry a
-  comment explaining what the feature is, how it works, and why it is done this way (the chosen
-  value, order, or approach rather than an alternative). Trivial lines need no comment.
-- Comments explain the demonstrated technique; they MUST NOT hide hacks or workarounds. A workaround
+- This is an educational (teaching) project focused on user-facing Galaxio features: comments MUST
+  explain how each Galaxio feature works and why it is configured this way (for example, Picatinny
+  `SimulationConfig`, `GeneratedFeeder`/`Faker`, `Utility.banner` with `logback.xml`,
+  `gatling-jdbc-plugin` read-back checks, `gatling-kafka-plugin` `requestReply` and `avroSerde`,
+  `sbt-schema-registry-plugin` register/download, `gatling-amqp-plugin` `requestReply` and durable
+  queues, and the `-Dprotocols` selector).
+- Do NOT comment every action or explain standard Gatling basics (`http`, `exec`, `status`,
+  `jsonPath`, `csv`, `repeat`, open-injection steps) or trivial wrappers and imports.
+- Comments explain the demonstrated feature; they MUST NOT hide hacks or workarounds. A workaround
   is removed (Principle XI), not explained away.
-- Comments are written in English, stay next to the code they describe, and are updated in the same
-  change as the code. A snippet quoted in `docs/` is still a verbatim excerpt of the file, comments
-  included.
+- Comments are written in English, stay next to the feature they describe, and are updated in the
+  same change as the code. A snippet quoted in `docs/` is still a verbatim excerpt of the file,
+  comments included.
 
-Rationale: the repository is an educational reference; readers copy directly from it and learn how
-the stand works by reading the code, so every line should read idiomatically and explain itself.
+Rationale: readers come here to learn how Galaxio's load-testing features work together, not to
+read line-by-line narration of generic Gatling syntax.
 
 ### XI. Galaxio-First
 
