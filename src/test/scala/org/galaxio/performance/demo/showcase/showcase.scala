@@ -35,6 +35,8 @@ package object showcase {
   val amqpLogin: String         = getStringParam("amqpLogin")
   val amqpPassword: String      = getStringParam("amqpPassword")
   val amqpQueue: String         = getStringParam("amqpQueue")
+  val redisHost: String         = getStringParam("redisHost")
+  val redisPort: Int            = getIntParam("redisPort")
 
   final case class ProtocolEntry(
       name: String,

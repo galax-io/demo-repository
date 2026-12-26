@@ -4,7 +4,7 @@ This repository starts from the `templates-gatling` `scala-sbt` template pinned 
 
 Readers coming from `galaxio template init gatling/scala-sbt` recognize the package layout (`cases/`, `scenarios/`), simulation classes (`Debug`, `Stability`, `MaxPerformance`, `GatlingRunner`), `showcase.scala`, `.scalafmt.conf`, `scalacOptions`, `janino`, and baseline versions (`Scala 2.13.18`, `sbt 1.12.15`, `Gatling 3.13.5`, `gatling-sbt 4.19.1`, `gatling-picatinny 1.31.0`, `gatling-jdbc-plugin 1.8.0`, `postgresql 42.7.13`, `gatling-kafka-plugin 2.2.0`, `gatling-amqp-plugin 1.3.0`).
 
-## Intentional Divergences (`D-1` through `D-13`)
+## Intentional Divergences (`D-1` through `D-15`)
 
 Per the repository constitution (Principle III), `demo-repository` may extend the generated skeleton to demonstrate end-to-end delivery across every plugin. Every divergence from `scala-sbt` at `f1bb53c` is recorded here:
 
@@ -23,6 +23,7 @@ Per the repository constitution (Principle III), `demo-repository` may extend th
 | `D-11` | `logback.xml` switches between console, rolling file, and Graylog via `<if>` blocks | Console output and Picatinny diagnostics logger only, no `<if>` blocks or Graylog | `src/test/resources/logback.xml` |
 | `D-12` | No local stand or handbook | Adds `docker-compose.yml` and Diátaxis `docs/` | repository root |
 | `D-13` | No scheduled verification | A `runner` service with the runtime image, `scripts/canary.sh`, and the `canary` workflow | `docker-compose.yml`, `scripts/`, `.github/workflows/canary.yml` |
+| `D-15` | `Debug`, `Stability`, and `MaxPerformance` only | Adds `MixedLoad`, which shows the features of Picatinny together, with a Redis and Vault stub profile | `MixedLoad.scala`, `Checkout*`, `StockActions.scala`, `profiles/`, `templates/`, `stand/vault/` |
 
 ## Files Kept Aligned with `scala-sbt` @ `f1bb53c`
 

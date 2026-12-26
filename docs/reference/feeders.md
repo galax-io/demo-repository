@@ -1,6 +1,6 @@
 # Reference: Feeders
 
-The repository uses two feeders under `src/test/scala/org/galaxio/performance/demo/showcase/feeders/`.
+The repository uses three feeders under `src/test/scala/org/galaxio/performance/demo/showcase/feeders/`.
 
 ## CSV Search Queries (`HttpFeeders`)
 
@@ -30,3 +30,28 @@ Source: [src/test/scala/org/galaxio/performance/demo/showcase/feeders/OrderFeede
 - `orderId` is used as the JDBC primary key, Kafka message key, and AMQP `messageId`.
 - `customerId` is used in HTTP order preview payloads.
 - `sku` and `quantity` are verified end to end on read-back in every protocol.
+
+## Customer Data (`CheckoutFeeders`)
+
+Extends the order feeder for `MixedLoad` with Faker fields and with values read once per run from external sources.
+
+Source: [src/test/scala/org/galaxio/performance/demo/showcase/feeders/CheckoutFeeders.scala](../../src/test/scala/org/galaxio/performance/demo/showcase/feeders/CheckoutFeeders.scala)
+
+```scala
+  def customers: Feeder[Any] =
+    OrderFeeder.orders
+      .withGenerated(
+        "fullName"    -> Faker.person.fullName(),
+        "email"       -> Faker.internet.email(),
+        "phone"       -> Faker.phone.mobile(Country.US),
+        "amount"      -> Faker.finance.amount(BigDecimal(10), BigDecimal(500)),
+        "loginCookie" -> Faker.uuid.string.map(id => s"cart=$id; Path=/; HttpOnly"),
+      )
+      .withDefaults(runContext.toSeq: _*)
+```
+
+| Field | Source | Without the source |
+| --- | --- | --- |
+| `runId` | `HttpJsonFeeder`, field `uuid` of `GET /uuid` | The simulation does not start |
+| `region` | `EnvFeeder`, variable `DEMO_REGION` | `local` |
+| `partnerKey` | `VaultFeeder`, secret `secret/partner`, only with `picatinnyStand = true` | `partner-key-from-defaults` |

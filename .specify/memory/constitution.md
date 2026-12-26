@@ -5,9 +5,9 @@
 ### I. Self-Contained Local Stand
 
 The repository is a local demo stand: `docker compose up -d --wait` starts the base HTTP target
-(`go-httpbin`), and optional Compose profiles (`jdbc`, `kafka`, `amqp`, `all`) start lightweight
-local containers for PostgreSQL, Apache Kafka with a single Confluent Schema Registry container, and
-RabbitMQ.
+(`go-httpbin`), and optional Compose profiles (`jdbc`, `kafka`, `amqp`, `picatinny`, `all`) start
+lightweight local containers for PostgreSQL, Apache Kafka with a single Confluent Schema Registry
+container, RabbitMQ, Redis, and a stub of Vault.
 
 - The defaults in `src/test/resources/simulation.conf` MUST point at the local stand on
   `127.0.0.1` / `localhost`, and every address MUST be overridable via JVM `-D` properties so the
@@ -19,6 +19,8 @@ RabbitMQ.
   `docker compose run`.
 - Every protocol profile MUST consist solely of lightweight local containers and demonstrate its
   plugin's full working contract end to end.
+- An auxiliary external system that no Galaxio plugin tests, such as Vault, is a stub that answers
+  only the requests the scenarios make.
 
 Rationale: the stand exists to show the Galaxio Gatling ecosystem working end to end on one
 machine; heavy external stands or off-machine dependencies break reproducibility.
@@ -73,7 +75,9 @@ The scenarios demonstrate the `gatling-picatinny` API.
   user for JDBC table creation) for at most one minute.
 - The parameter names in `simulation.conf`, overridable by JVM `-D` properties and documented in
   `README.md` and `docs/`, are a contract updated together.
-- Every load simulation (`Stability`, `MaxPerformance`) MUST print its injection profile with
+- `MixedLoad` MUST need only `httpbin` by default and MUST show every feature group listed in
+  `docs/reference/picatinny.md`.
+- Every load simulation (`Stability`, `MaxPerformance`, `MixedLoad`) MUST print its injection profile with
   `Utility.banner`, and `src/test/resources/logback.xml` MUST emit `org.galaxio.gatling.diagnostics`
   at `INFO` without requiring extra environment variables.
 
@@ -123,7 +127,8 @@ Rationale: readers copy from this repository; it must never leak secrets or teac
 
 - `catalog-info.yaml` relations (`dependsOn` and `galaxio.io/uses.*`) MUST match the components the
   repository actually uses.
-- Documented `-D` parameters, commands, ports (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`),
+- Documented `-D` parameters, commands, ports (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`,
+  `6379`, `8200`),
   and the `runner` service stay in step with `README.md`, `AGENTS.md`, and `docs/`.
 - The shared Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST
   stay byte-for-byte identical to its upstream template (`scripts/check-speckit.sh`).
@@ -202,4 +207,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.2.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26
+**Version**: 3.3.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26

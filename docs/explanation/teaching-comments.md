@@ -6,7 +6,7 @@
 
 Comment how each user-facing Galaxio feature works and why it is configured this way:
 
-- **Picatinny:** `SimulationConfig` runtime `-D` overrides, `GeneratedFeeder` / `Faker`, and `Utility.banner` wired through `logback.xml`.
+- **Picatinny:** `SimulationConfig` runtime `-D` overrides, `GeneratedFeeder` / `Faker`, `Utility.banner` wired through `logback.xml`, and the features `MixedLoad` shows (external feeders, body templates, JWT, YAML profile, transactions, Redis, `SessionStorage`).
 - **`gatling-jdbc-plugin`:** one-off `andThen` table setup, `.protocolBuilder`, and checking read-back values inside `.check(allResults.transform(...))`.
 - **`gatling-kafka-plugin` and `sbt-schema-registry-plugin`:** `requestReply` correlation and `auto.offset.reset=latest`, why `confluentAvro` excludes `kafka-clients`, lazy `avroSerde.configure`, `auto.register.schemas=false`, and registering/downloading schemas via sbt tasks.
 - **`gatling-amqp-plugin`:** `requestReply` `messageId` correlation, `autoDelete = false`, and `replyTimeout`.

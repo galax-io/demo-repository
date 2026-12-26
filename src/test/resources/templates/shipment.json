@@ -1,0 +1,6 @@
+{
+  "orderId": "#{orderId}",
+  "recipient": "#{fullName}",
+  "phone": "#{phone}",
+  "region": "#{region}"
+}
