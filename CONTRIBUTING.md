@@ -5,7 +5,7 @@ Thank you for contributing to this Gatling multi-protocol demo stand and referen
 ## Prerequisites
 
 - Docker with Compose v2 (`docker compose`)
-- JDK 17 (only needed if running `sbt` on the host instead of `galaxioteam/gatling-sbt-runtime:17-0.8.0`)
+- JDK 17 (only needed if running `sbt` on the host instead of the `runner` service)
 - sbt (the pinned version is read from `project/build.properties`)
 - `galaxio` CLI (`0.21.0` or newer; preinstalled in the runtime image)
 - Optional local hook tools: `lefthook`, `shfmt`

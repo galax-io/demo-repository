@@ -1,0 +1,112 @@
+name: canary
+
+# Runs every simulation of every protocol against the local stand, inside the Galaxio runtime image pinned
+# in docker-compose.yml, and reads each run with `galaxio report gatling`. A new image tag arrives as a
+# Dependabot pull request and is verified by this same run. See docs/how-to/canary.md.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  protocols:
+    name: List protocols
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      protocols: ${{ steps.list.outputs.protocols }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "protocols=$(bash scripts/canary.sh protocols)" >> "$GITHUB_OUTPUT"
+
+  stack:
+    name: Run ${{ matrix.protocol }}
+    needs: protocols
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        protocol: ${{ fromJSON(needs.protocols.outputs.protocols) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Let the runtime image user write the workspace
+        run: chmod -R a+rwX .
+      - name: Run every simulation
+        env:
+          PROTOCOL: ${{ matrix.protocol }}
+        run: bash scripts/canary.sh run "$PROTOCOL"
+      - name: Upload results and Gatling reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canary-${{ matrix.protocol }}
+          path: |
+            target/canary
+            target/gatling
+
+  report:
+    name: Verdict and summary
+    needs: stack
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: canary-*
+          merge-multiple: true
+          path: target
+      - name: Judge the runs
+        run: bash scripts/canary.sh report target/canary
+      - name: Upload metrics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: metrics
+          path: target/canary/metrics.prom
+
+  # The only job that sees the optional secrets; it never runs for a pull request.
+  deliver:
+    name: Send metrics
+    needs: report
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: canary-metrics
+    concurrency:
+      group: canary-deliver
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download metrics
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: metrics
+          path: target/canary
+      - name: Send
+        env:
+          CANARY_METRICS_URL: ${{ secrets.CANARY_METRICS_URL }}
+          CANARY_METRICS_TOKEN: ${{ secrets.CANARY_METRICS_TOKEN }}
+        run: bash scripts/canary.sh push target/canary/metrics.prom

@@ -1,6 +1,6 @@
 # How-to: Run in the Runtime Image
 
-You can run every simulation and inspect results with `galaxio report gatling` without installing JDK 17, `sbt`, or `galaxio` locally by using `galaxioteam/gatling-sbt-runtime:17-0.8.0`.
+You can run every simulation and inspect results with `galaxio report gatling` without installing JDK 17, `sbt`, or `galaxio` locally by using the Galaxio runtime image through the `runner` service of [docker-compose.yml](../../docker-compose.yml), which is the only place the image tag is written.
 
 ## What Is Inside the Image
 
@@ -21,27 +21,25 @@ chmod -R a+rwX .
 
 ## Apple Silicon (`arm64`)
 
-The image is built for `linux/amd64`. On `arm64` machines, pass `--platform linux/amd64` to `docker run`. Emulation works out of the box but makes compilation and the first run noticeably slower.
+The image is built for `linux/amd64`, which the `runner` service requests. On `arm64` machines emulation works out of the box but makes compilation and the first run noticeably slower.
 
 ## Run Default HTTP `Debug`
 
 ```bash
 docker compose up -d --wait
 chmod -R a+rwX .
-docker run --rm --network gatling-demo_default -v "$PWD:/demo" -w /demo \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+docker compose run --rm runner \
   'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 
 ## Run All Protocols (`all` and `kafka-avro`)
 
-When running inside the `gatling-demo_default` Compose network, pass the internal service hostnames instead of `localhost` (and `kafka:19092` instead of `localhost:9092`):
+The `runner` service is on the stand's Compose network, so pass the internal service hostnames instead of `localhost` (and `kafka:19092` instead of `localhost:9092`):
 
 ```bash
 docker compose --profile all up -d --wait
 chmod -R a+rwX .
-docker run --rm --network gatling-demo_default -v "$PWD:/demo" -w /demo \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+docker compose run --rm runner \
   'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" && sbt -batch -Dprotocols=all,kafka-avro -DbaseUrl=http://httpbin:8080 -DdbUrl=jdbc:postgresql://postgres:5432/postgres -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://schema-registry:8081 -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling -o stats --overwrite'
 ```
 

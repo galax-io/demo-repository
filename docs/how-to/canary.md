@@ -1,0 +1,51 @@
+# How-to: The Canary
+
+The `canary` workflow answers one question: do the published Galaxio pieces still work together? It runs every simulation for every `-Dprotocols` value inside the runtime image of the `runner` service, decodes each `simulation.log` with the `galaxio report gatling` that ships in that image, and writes a summary table to the run page.
+
+It runs daily, by hand, on every pull request (forks and Dependabot included) and on pushes to `main`. No secret is needed.
+
+## What Makes It Red
+
+`galaxio report gatling` prints numbers, not a verdict, and `Stability` and `MaxPerformance` have no assertions. The canary therefore judges each run itself:
+
+| Verdict | Meaning |
+| --- | --- |
+| `ok` | requests were made and none failed |
+| `failed-requests` | at least one request or check failed |
+| `no-requests` | the simulation made no request |
+| `sim-failed` | `sbt` exited with an error |
+| `not-started` | no result directory appeared |
+| `unreadable` | the report could not read the log |
+| `missing` | the pair never ran, for example because a target did not become healthy |
+
+## Run It Locally
+
+The runtime image runs as UID `65532`, so the workspace must be writable first. `run` stops the stand and removes its volumes when it finishes.
+
+```bash
+chmod -R a+rwX .
+```
+
+```bash
+bash scripts/canary.sh run http
+```
+
+```bash
+bash scripts/canary.sh report target/canary
+```
+
+`report` also writes `target/canary/metrics.prom`. A protocol you did not run shows as `missing`, so the verdict after running one protocol is `failed`.
+
+## A New Image Tag
+
+The tag is written only in the `runner` service. Dependabot proposes a newer release as a pull request, and the canary of that pull request runs in the new image. A move to another JDK (the leading number of the tag) is a manual change.
+
+## Optional Delivery
+
+The end-of-run numbers can be sent as Prometheus text to a metrics endpoint. The job reads two secrets from the `canary-metrics` environment, which must be limited to the `main` branch: `CANARY_METRICS_URL` (an `https://` address that accepts the Prometheus text format) and `CANARY_METRICS_TOKEN` (sent as a bearer token).
+
+With neither secret the step is skipped. With only one of them, or when the endpoint refuses the request, the run is red with a delivery reason that is reported apart from the chain verdict. Pull requests never run this job.
+
+## The Schedule Stopped
+
+GitHub disables scheduled workflows of a public repository after 60 days without activity. Enable the workflow again on the Actions tab; manual runs and pushes keep working meanwhile.

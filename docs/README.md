@@ -10,7 +10,8 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
-- [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside `galaxioteam/gatling-sbt-runtime:17-0.8.0`.
+- [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside the Galaxio runtime image.
+- [The Canary](how-to/canary.md) — what the `canary` workflow verifies, how to run it locally, and how a new image tag arrives.
 - [Read Simulation Results](how-to/read-results.md) — inspect Gatling HTML reports and `galaxio report gatling`, understand percentile differences, and check verdicts.
 - [Troubleshoot the Local Stand](how-to/troubleshoot.md) — fix occupied ports, UID `65532` permissions, `arm64` emulation, and first-run downloads.
 
@@ -29,6 +30,6 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 ## Explanation
 
-- [Relationship to `templates-gatling`](explanation/templates-gatling.md) — pinned baseline `scala-sbt` (`f1bb53c`) and intentional divergences `D-1` through `D-12`.
+- [Relationship to `templates-gatling`](explanation/templates-gatling.md) — pinned baseline `scala-sbt` (`f1bb53c`) and intentional divergences `D-1` through `D-13`.
 - [Focusing Comments on Galaxio Features](explanation/teaching-comments.md) — why comments explain user-facing Galaxio features rather than every Gatling action.
 - [Anti-Patterns and What to Do Instead](explanation/anti-patterns.md) — common Gatling and multi-protocol mistakes avoided in this stand.
