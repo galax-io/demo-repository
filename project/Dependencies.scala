@@ -27,8 +27,10 @@ object Dependencies {
     "io.confluent" % "kafka-streams-avro-serde" % "7.9.10" % Test,
   ).map(_.exclude("org.apache.kafka", "kafka-clients"))
 
+  // Temporary: remove the exclusion with gatling-amqp-plugin 1.4.1. The amqp-client of 1.4.0 replaces the Netty of
+  // Gatling, and the first HTTPS request ends the run with NoSuchMethodError.
   lazy val gatlingAmqp: Seq[ModuleID] = Seq(
-    "org.galaxio" %% "gatling-amqp-plugin" % "1.3.0" % Test,
+    ("org.galaxio" %% "gatling-amqp-plugin" % "1.4.0" % Test).excludeAll(ExclusionRule("io.netty")),
   )
 
   lazy val janino: Seq[ModuleID] = Seq("org.codehaus.janino" % "janino" % "3.1.12")
