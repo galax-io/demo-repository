@@ -36,6 +36,10 @@ bash scripts/canary.sh report target/canary
 
 `report` also writes `target/canary/metrics.prom`. A protocol you did not run shows as `missing`, so the verdict after running one protocol is `failed`.
 
+## Downloads
+
+The runtime image does not hold everything this build needs, so `run` keeps what `sbt` downloads in `target/deps`, and CI caches that directory until a build file or the image tag changes. A failed resolution is tried three times, one and then two minutes apart, before the pairs of that protocol show as `missing`.
+
 ## A New Image Tag
 
 The tag is written only in the `runner` service. Dependabot proposes a newer release as a pull request, and the canary of that pull request runs in the new image. A move to another JDK (the leading number of the tag) is a manual change.

@@ -15,6 +15,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 readonly package=org.galaxio.performance.demo.showcase
 readonly sources=src/test/scala/org/galaxio/performance/demo/showcase
 readonly results=target/canary
+readonly deps=target/deps
 readonly series_limit=1000
 
 protocols() {
@@ -47,6 +48,26 @@ run() {
   docker compose run --rm runner "umask 000 && bash scripts/canary.sh in-runtime $protocol"
 }
 
+# sbt reads its downloads from the workspace, seeded with what the image ships, so that CI can carry
+# them between runs: package repositories answer HTTP 429 to repeated downloads from shared runners.
+reuse_downloads() {
+  local cache=$PWD/$deps
+  mkdir -p "$cache/coursier" "$cache/boot"
+  cp -an "$HOME/.cache/coursier/." "$cache/coursier/" 2>/dev/null
+  cp -an "$HOME/.sbt/boot/." "$cache/boot/" 2>/dev/null
+  export COURSIER_CACHE=$cache/coursier/v1
+  export SBT_OPTS="${SBT_OPTS:-} -Dsbt.boot.directory=$cache/boot -Dcoursier.cache=$cache/coursier/v1"
+}
+
+resolve() {
+  local pause
+  for pause in 60 120 0; do
+    sbt -batch Test/update && return 0
+    [ "$pause" -eq 0 ] || sleep "$pause"
+  done
+  return 1
+}
+
 in_runtime() {
   local protocol=$1 simulation out before created started sim_exit report_exit
   local -a targets=(
@@ -57,6 +78,8 @@ in_runtime() {
     -DschemaRegistryUrl=http://schema-registry:8081
     -DamqpHost=rabbitmq
   )
+  reuse_downloads
+  resolve || return 1
   if [ "$protocol" = kafka-avro ]; then
     sbt -batch "${targets[@]}" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" || return 1
   fi
