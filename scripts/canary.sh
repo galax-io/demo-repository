@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+# The canary: every simulation, for every `-Dprotocols` value, inside the Galaxio runtime image, with
+# each simulation.log decoded by the `galaxio report gatling` that ships in that image.
+# `galaxio report gatling` gives numbers, not a verdict: `report` below turns them into one, because a
+# simulation without assertions exits with 0 even when requests fail.
+#
+#   canary.sh protocols        the protocols the canary covers, as a JSON list
+#   canary.sh run <protocol>   start the stand, run every simulation in the `runner` service, stop it
+#   canary.sh report <dir>     verdict, Markdown summary and <dir>/metrics.prom from the results
+#   canary.sh push <file>      send metrics.prom to CANARY_METRICS_URL with CANARY_METRICS_TOKEN
+set -uo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+
+readonly package=org.galaxio.performance.demo.showcase
+readonly sources=src/test/scala/org/galaxio/performance/demo/showcase
+readonly results=target/canary
+readonly series_limit=1000
+
+protocols() {
+  sed -n 's/.*val allowedNames.*= Seq(\(.*\))$/\1/p' "$sources/showcase.scala" |
+    grep -o '"[^"]*"' | tr -d '"' | grep -vx all
+}
+
+simulations() {
+  grep -l 'extends Simulation' "$sources"/*.scala | sed 's|.*/||; s|\.scala$||'
+}
+
+profile_of() {
+  case $1 in
+    http) echo "" ;;
+    kafka-avro) echo kafka ;;
+    *) echo "$1" ;;
+  esac
+}
+
+run() {
+  local protocol=$1 profile
+  protocols | grep -qx -- "$protocol" || {
+    echo "unknown protocol: $protocol" >&2
+    return 2
+  }
+  profile=$(profile_of "$protocol")
+  rm -rf "${results:?}/$protocol"
+  trap 'docker compose --profile all down -v >/dev/null 2>&1' EXIT
+  docker compose ${profile:+--profile "$profile"} up -d --wait --wait-timeout 180 || return 1
+  docker compose run --rm runner "umask 000 && bash scripts/canary.sh in-runtime $protocol"
+}
+
+in_runtime() {
+  local protocol=$1 simulation out before created started sim_exit report_exit
+  local -a targets=(
+    -Dprotocols="$protocol"
+    -DbaseUrl=http://httpbin:8080
+    -DdbUrl=jdbc:postgresql://postgres:5432/postgres
+    -DkafkaUrl=kafka:19092
+    -DschemaRegistryUrl=http://schema-registry:8081
+    -DamqpHost=rabbitmq
+  )
+  if [ "$protocol" = kafka-avro ]; then
+    sbt -batch "${targets[@]}" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" || return 1
+  fi
+  mkdir -p target/gatling
+  for simulation in $(simulations); do
+    out=$results/$protocol/$simulation
+    rm -rf "$out"
+    mkdir -p "$out"
+    before=$(ls target/gatling)
+    sbt -batch "${targets[@]}" "Gatling/testOnly $package.$simulation"
+    sim_exit=$?
+    created=$(comm -13 <(echo "$before" | sort) <(ls target/gatling | sort))
+    started=false
+    report_exit=1
+    if [ -n "$created" ] && [ "$(echo "$created" | wc -l)" -eq 1 ]; then
+      started=true
+      rm -f "target/gatling/$created/js/stats.json"
+      galaxio report gatling "target/gatling/$created" -o stats
+      report_exit=$?
+      [ "$report_exit" -eq 0 ] && cp "target/gatling/$created/js/stats.json" "$out/stats.json"
+    fi
+    printf '{"started":%s,"sim_exit":%d,"report_exit":%d}\n' "$started" "$sim_exit" "$report_exit" >"$out/result.json"
+  done
+}
+
+status_of() {
+  local out=$1
+  [ -f "$out/result.json" ] || {
+    echo missing
+    return
+  }
+  jq -r --slurpfile stats <(cat "$out/stats.json" 2>/dev/null) '
+    if .started | not then "not-started"
+    elif .report_exit != 0 or ($stats | length) == 0 then "unreadable"
+    elif $stats[0].stats.numberOfRequests.total == 0 then "no-requests"
+    elif $stats[0].stats.numberOfRequests.ko > 0 then "failed-requests"
+    elif .sim_exit != 0 then "sim-failed"
+    else "ok" end' "$out/result.json"
+}
+
+readonly nodes='def nodes: ., (.contents // {} | .[] | nodes);
+  def rows: nodes | select(.type == "REQUEST" or (.path // "") == "")
+    | {request: (if (.path // "") == "" then "All Requests" else .path end), s: .stats};'
+
+series() {
+  jq -r --arg simulation "$1" --arg protocol "$2" "$nodes"'
+    def escaped: gsub("\\\\"; "\\\\") | gsub("\""; "\\\"") | gsub("\n"; "\\n");
+    rows | .s as $s | (.request | escaped) as $request
+    | [
+        ["galaxio_canary_requests", "count", $s.numberOfRequests.total],
+        ["galaxio_canary_requests", "failed", $s.numberOfRequests.ko],
+        ["galaxio_canary_requests_per_second", "rps", $s.meanNumberOfRequestsPerSecond.total],
+        ["galaxio_canary_response_time_milliseconds", "min", $s.minResponseTime.total],
+        ["galaxio_canary_response_time_milliseconds", "mean", $s.meanResponseTime.total],
+        ["galaxio_canary_response_time_milliseconds", "max", $s.maxResponseTime.total],
+        ["galaxio_canary_response_time_milliseconds", "p50", $s.percentiles1.total],
+        ["galaxio_canary_response_time_milliseconds", "p75", $s.percentiles2.total],
+        ["galaxio_canary_response_time_milliseconds", "p95", $s.percentiles3.total],
+        ["galaxio_canary_response_time_milliseconds", "p99", $s.percentiles4.total]
+      ][]
+    | select(.[2] | type == "number")
+    | "\(.[0]){simulation=\"\($simulation)\",protocol=\"\($protocol)\",request=\"\($request)\",stat=\"\(.[1])\"} \(.[2])"
+  ' "$3"
+}
+
+table() {
+  jq -r --arg simulation "$1" --arg protocol "$2" --arg status "$3" "$nodes"'
+    rows | .s as $s
+    | "| \($protocol) | \($simulation) | \(.request | gsub("\\|"; "\\|")) | \($s.numberOfRequests.total) | \($s.numberOfRequests.ko) | \($s.meanNumberOfRequestsPerSecond.total * 100 | round / 100) | \($s.percentiles1.total) | \($s.percentiles3.total) | \($s.percentiles4.total) | \($status) |"
+  ' "$4"
+}
+
+report() {
+  local dir=$1 protocol simulation out status verdict=0 summary image
+  mkdir -p "$dir"
+  : >"$dir/metrics.prom"
+  summary=$(mktemp)
+  image=$(sed -n 's/^ *image: *\(galaxioteam\/gatling-sbt-runtime:.*\)$/\1/p' docker-compose.yml)
+  {
+    echo "## Canary"
+    echo
+    echo "Runtime image: \`$image\`"
+    echo
+    echo "| Protocol | Simulation | Request | Requests | Failed | RPS | p50 ms | p95 ms | p99 ms | Simulation verdict |"
+    echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+  } >"$summary"
+  for protocol in $(protocols); do
+    for simulation in $(simulations); do
+      out=$dir/$protocol/$simulation
+      status=$(status_of "$out")
+      [ "$status" = ok ] || verdict=1
+      case $status in
+        missing | not-started | unreadable)
+          echo "| $protocol | $simulation | - | - | - | - | - | - | - | $status |" >>"$summary"
+          ;;
+        *)
+          table "$simulation" "$protocol" "$status" "$out/stats.json" >>"$summary"
+          series "$simulation" "$protocol" "$out/stats.json" >>"$dir/metrics.prom"
+          ;;
+      esac
+    done
+  done
+  printf '\nChain check: **%s**\n' "$([ "$verdict" -eq 0 ] && echo passed || echo failed)" >>"$summary"
+  cat "$summary" >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  rm -f "$summary"
+  return "$verdict"
+}
+
+delivery() {
+  echo "Delivery: **$1**" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
+push() {
+  local file=$1 url=${CANARY_METRICS_URL:-} token=${CANARY_METRICS_TOKEN:-} count body code
+  if [ -z "$url" ] && [ -z "$token" ]; then
+    delivery "skipped, no secrets are set"
+    return 0
+  fi
+  [ -n "$url" ] || {
+    delivery "misconfigured, CANARY_METRICS_URL is not set"
+    return 1
+  }
+  [ -n "$token" ] || {
+    delivery "misconfigured, CANARY_METRICS_TOKEN is not set"
+    return 1
+  }
+  [[ $url == https://* ]] || {
+    delivery "misconfigured, CANARY_METRICS_URL is not an https:// address"
+    return 1
+  }
+  count=$(grep -c . "$file" 2>/dev/null)
+  [ "${count:-0}" -gt 0 ] || {
+    delivery "failed, there are no metrics to send"
+    return 1
+  }
+  [ "$count" -le "$series_limit" ] || {
+    delivery "refused, $count series exceed the limit of $series_limit"
+    return 1
+  }
+  body=$(mktemp)
+  sed "s/\$/ $(($(date +%s) * 1000))/" "$file" >"$body"
+  code=$(
+    curl --config - --silent --output /dev/null --write-out '%{http_code}' --proto '=https' \
+      --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-max-time 85 2>/dev/null <<CONFIG
+url = "$url"
+header = "Authorization: Bearer $token"
+header = "Content-Type: text/plain"
+data-binary = "@$body"
+CONFIG
+  )
+  rm -f "$body"
+  case $code in
+    2??) delivery "sent $count series, HTTP $code" ;;
+    *)
+      delivery "failed, HTTP ${code:-000}"
+      return 1
+      ;;
+  esac
+}
+
+case ${1:-} in
+  protocols)
+    protocols | jq -Rcn '[inputs]'
+    ;;
+  run) run "${2:?protocol}" ;;
+  in-runtime) in_runtime "${2:?protocol}" ;;
+  report) report "${2:?directory}" ;;
+  push) push "${2:?metrics file}" ;;
+  *)
+    sed -n '/^#   /p' "${BASH_SOURCE[0]}" >&2
+    exit 2
+    ;;
+esac

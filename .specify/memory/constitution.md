@@ -14,9 +14,11 @@ RabbitMQ.
   same simulations run from the host and from the runtime container.
 - A run MUST NOT need an external service, an account, or a credential beyond pulling container
   images and build dependencies.
-- A change MUST NOT add a service to `docker-compose.yml` that no scenario or profile uses.
-- Every profile MUST consist solely of lightweight local containers and demonstrate its plugin's
-  full working contract end to end.
+- A change MUST NOT add a service to `docker-compose.yml` that no scenario or profile uses, except
+  the `runner` service, which runs the simulations in the runtime image and is started only by
+  `docker compose run`.
+- Every protocol profile MUST consist solely of lightweight local containers and demonstrate its
+  plugin's full working contract end to end.
 
 Rationale: the stand exists to show the Galaxio Gatling ecosystem working end to end on one
 machine; heavy external stands or off-machine dependencies break reproducibility.
@@ -84,6 +86,10 @@ Simulation results flow from Gatling's `console` and `file` writers to `target/g
 - Gatling's native HTML report (`index.html`) is produced on every run.
 - `galaxio report gatling` decodes `simulation.log` for CLI summaries and `-o stats` (`js/stats.json`).
 - Deprecated Graphite writers, InfluxDB 1.x, and separate local Grafana dashboards are NOT used.
+- The `canary` workflow MAY send the end-of-run numbers as `galaxio_canary_*` series with the labels
+  `simulation`, `protocol`, `request`, and `stat`. These names are an external contract: a change to
+  them MUST be coordinated with whoever reads them. No label may vary between runs of the same code,
+  and delivery MUST be optional.
 
 Rationale: Gatling 3.12+ removed the open-source Graphite writer, and `galaxio report gatling`
 gives a maintained, tool-native way to read `simulation.log`.
@@ -94,8 +100,8 @@ gives a maintained, tool-native way to read `simulation.log`.
   forbidden.
 - Every sbt dependency, sbt plugin, and `sbt.version` MUST be pinned to an exact version in
   `project/` and `build.sbt`.
-- The runtime image tag documented in `README.md` and `docs/` MUST be pinned to one immutable
-  `<java>-<version>` tag (`17-0.8.0`) across all documents.
+- The runtime image MUST be pinned to one immutable `<java>-<version>` tag, written in the `runner`
+  service of `docker-compose.yml`; commands run the image through that service.
 - `build.sbt` keeps `-Xfatal-warnings`; a change MUST NOT disable it to get a build through.
 - All third-party GitHub Actions `uses:` references MUST be pinned to a full 40-character commit SHA.
 
@@ -118,7 +124,7 @@ Rationale: readers copy from this repository; it must never leak secrets or teac
 - `catalog-info.yaml` relations (`dependsOn` and `galaxio.io/uses.*`) MUST match the components the
   repository actually uses.
 - Documented `-D` parameters, commands, ports (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`),
-  and the runtime image tag (`17-0.8.0`) stay in step with `README.md`, `AGENTS.md`, and `docs/`.
+  and the `runner` service stay in step with `README.md`, `AGENTS.md`, and `docs/`.
 - The shared Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST
   stay byte-for-byte identical to its upstream template (`scripts/check-speckit.sh`).
 
@@ -196,4 +202,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26
+**Version**: 3.2.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26

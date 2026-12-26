@@ -1,6 +1,6 @@
 name: compile
 
-# A dependency update is checked by building the simulations: CI runs no Gatling.
+# A dependency update is first checked by building the simulations; canary.yml runs them.
 on:
   pull_request:
   push:

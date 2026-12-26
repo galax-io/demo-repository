@@ -90,3 +90,14 @@ services:
       interval: 5s
       timeout: 10s
       retries: 20
+
+  # Runs the simulations inside the Galaxio runtime image: `docker compose run --rm runner '<command>'`.
+  # This is the only place the image tag is written, so Dependabot proposes a new release as one change
+  # and the canary workflow verifies it. `docker compose up` never starts this service.
+  runner:
+    image: galaxioteam/gatling-sbt-runtime:17-0.8.0
+    platform: linux/amd64
+    profiles: ["runner"]
+    working_dir: /home/nonroot/project
+    volumes:
+      - .:/home/nonroot/project

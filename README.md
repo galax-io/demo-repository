@@ -21,12 +21,11 @@ git clone https://github.com/galax-io/demo-repository.git
 cd demo-repository
 docker compose up -d --wait
 chmod -R a+rwX .
-docker run --rm --network gatling-demo_default -v "$PWD:/demo" -w /demo \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+docker compose run --rm runner \
   'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 
-On Apple Silicon (`arm64`), add `--platform linux/amd64` to `docker run`. See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
+The `runner` service in `docker-compose.yml` pins the image tag and the `linux/amd64` platform. See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
 
 ## Quick Start with Host `sbt`
 
@@ -123,6 +122,10 @@ Every run writes Gatling's `console` and `file` outputs under `target/gatling/<s
 - **CLI summary and stats JSON:** run `galaxio report gatling` (or `galaxio report gatling -o stats --overwrite` to generate `<run>/js/stats.json`).
 
 Note that `galaxio report gatling` does not return a pass/fail verdict on requests; Gatling assertions and the `sbt` exit code decide whether a run passed. See [docs/how-to/read-results.md](docs/how-to/read-results.md).
+
+## Canary
+
+The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of every protocol in the runtime image on a daily schedule, on pull requests and on pushes to `main`. See [docs/how-to/canary.md](docs/how-to/canary.md).
 
 ## Documentation
 

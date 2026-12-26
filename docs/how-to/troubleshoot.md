@@ -22,7 +22,7 @@ docker compose --profile all down -v
 
 ## Permission Denied in `target/` (UID `65532`)
 
-`galaxioteam/gatling-sbt-runtime:17-0.8.0` runs as UID `65532`. If `sbt` or `galaxio` cannot create files under `target/`, grant write permissions before launching the container and include `umask 000` inside the container command:
+The runtime image of the `runner` service runs as UID `65532`. If `sbt` or `galaxio` cannot create files under `target/`, grant write permissions before launching the container and include `umask 000` inside the container command:
 
 ```bash
 chmod -R a+rwX .
@@ -32,7 +32,7 @@ See [Run in the Runtime Image](run-in-runtime-image.md).
 
 ## Slow Runs or Architecture Warning on `arm64`
 
-The runtime image is published for `linux/amd64` only. On Apple Silicon or other `arm64` hosts, add `--platform linux/amd64` to `docker run`. Emulation slows JVM startup and Scala compilation compared to native `amd64`.
+The runtime image is published for `linux/amd64` only. The `runner` service already requests that platform. On Apple Silicon or other `arm64` hosts, emulation slows JVM startup and Scala compilation compared to native `amd64`.
 
 ## First Run Downloads Dependencies
 
