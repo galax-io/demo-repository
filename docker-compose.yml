@@ -56,7 +56,7 @@ services:
   # Single Confluent Schema Registry container used by the `kafka-avro` workflow.
   # Waits for Kafka to pass its healthcheck because registry startup creates its internal Kafka topic.
   schema-registry:
-    image: confluentinc/cp-schema-registry:7.9.5
+    image: confluentinc/cp-schema-registry:8.4.1
     profiles: ["kafka", "all"]
     restart: unless-stopped
     depends_on:
