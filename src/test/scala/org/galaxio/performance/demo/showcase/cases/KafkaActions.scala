@@ -7,6 +7,8 @@ import org.galaxio.performance.demo.showcase.kafkaTopic
 
 object KafkaActions {
 
+  // gatling-kafka-plugin verifies delivery via requestReply on the same topic (no separate echo service needed):
+  // the consumer correlates replies by the orderId key and asserts the returned JSON fields match what was sent.
   val orderRoundTrip: ChainBuilder = exec { session =>
     session.set("kafkaPayload", OrderPayload.json(session))
   }.exec(

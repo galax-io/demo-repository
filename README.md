@@ -1,6 +1,6 @@
 # demo-repository
 
-> **This is a teaching project.** Open any file to learn how a Galaxio Gatling feature works: non-obvious actions are commented with what the feature is, how it works, and why it is done this way. See [docs/explanation/teaching-comments.md](docs/explanation/teaching-comments.md).
+> **This is a teaching project.** Focused on Galaxio load-testing features: comments explain how each user-facing Galaxio feature works and why it is configured this way, rather than commenting every Gatling action. See [docs/explanation/teaching-comments.md](docs/explanation/teaching-comments.md).
 
 Self-contained Gatling multi-protocol E2E load-testing demo stand and Diátaxis reference guide for the Galaxio ecosystem. It demonstrates native Gatling scenarios for HTTP, JDBC (PostgreSQL), Kafka (plain JSON and Avro with Confluent Schema Registry), and AMQP (RabbitMQ) against lightweight local Docker Compose services, inspected with Gatling HTML reports and `galaxio report gatling`.
 

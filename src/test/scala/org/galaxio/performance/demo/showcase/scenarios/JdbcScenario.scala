@@ -6,6 +6,7 @@ import org.galaxio.performance.demo.showcase.cases.JdbcActions
 import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
 
 object JdbcScenario {
+  // Runs once before the load population via `andThen` in showcase.scala to create demo_orders.
   def setup(): ScenarioBuilder = scenario("JDBC setup").exec(JdbcActions.createTable)
   def apply(): ScenarioBuilder = new JdbcScenario().scn
 }

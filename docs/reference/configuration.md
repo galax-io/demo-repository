@@ -9,6 +9,7 @@ Every key is read by `SimulationConfig` in `showcase.scala`, `build.sbt` (`schem
 Source: [src/test/resources/simulation.conf](../../src/test/resources/simulation.conf)
 
 ```hocon
+# Comma-separated protocol selector: http (default), jdbc, kafka, kafka-avro, amqp, all.
 protocols = "http"
 
 baseUrl = "http://localhost:8080"
@@ -24,6 +25,7 @@ dbUrl = "jdbc:postgresql://localhost:5432/postgres"
 dbUser = "postgres"
 dbPassword = "postgres"
 
+# schemaRegistryUrl is read by both build.sbt (register/download tasks) and KafkaAvroActions.
 kafkaUrl = "localhost:9092"
 kafkaTopic = "myTopic"
 schemaRegistryUrl = "http://localhost:8081"
@@ -35,6 +37,7 @@ amqpLogin = "guest"
 amqpPassword = "guest"
 amqpQueue = "my_queue"
 
+# Enables Picatinny's startup ASCII load-profile banner without verbose diagnostics dumps.
 picatinny.startup.banner.enabled = true
 picatinny.diagnostics.enabled = false
 ```
@@ -58,6 +61,8 @@ gatling {
     }
   }
   data {
+    # Only console and file writers are enabled: Gatling 3.12+ removed the legacy OSS metrics writer.
+    # simulation.log produced by `file` feeds both the HTML report and `galaxio report gatling`.
     writers = [console, file]
   }
 }

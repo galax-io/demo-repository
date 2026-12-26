@@ -7,6 +7,7 @@ import org.galaxio.gatling.jdbc.actions.actions.Columns
 
 object JdbcActions {
 
+  // `IF NOT EXISTS` keeps repeated Debug runs on the same stand idempotent without external init SQL.
   val createTable: ChainBuilder = exec(
     jdbc("JDBC CREATE TABLE")
       .rawSql(
@@ -28,27 +29,17 @@ object JdbcActions {
       ),
   )
 
+  // Reads the inserted row back with a parameterized query and checks `sku:quantity` inside `.check(...)`.
+  // Using a Gatling check (rather than session.markAsFailed in an exec block) ensures a missing row or
+  // mismatched value records a failed JDBC request (KO) that trips Debug's assertions.
   val selectOrder: ChainBuilder = exec(
     jdbc("JDBC SELECT order")
       .queryP("SELECT sku, quantity FROM demo_orders WHERE order_id = {orderId}")
       .params("orderId" -> "#{orderId}")
       .check(
-        simpleCheck { rows =>
-          rows.exists { row =>
-            Option(row("sku")).map(_.toString).isDefined &&
-            Option(row("quantity")).map(_.toString).isDefined
-          }
-        },
-        allResults.saveAs("jdbcRows"),
+        allResults
+          .transform(_.headOption.map(row => s"${row("sku")}:${row("quantity")}").getOrElse(""))
+          .is("#{sku}:#{quantity}"),
       ),
-  ).exec { session =>
-    val expectedSku      = session("sku").as[String]
-    val expectedQuantity = session("quantity").as[Int]
-    val rows             = session("jdbcRows").as[List[Map[String, Any]]]
-    val matched          = rows.exists { row =>
-      row.get("sku").exists(_.toString == expectedSku) &&
-      row.get("quantity").exists(_.toString == expectedQuantity.toString)
-    }
-    if (matched) session else session.markAsFailed
-  }
+  )
 }
