@@ -1,0 +1,6 @@
+image: galaxioteam/gatling-sbt-builder:17-0.11.0
+# The image has a JDK, git and sbt; the project's own sbt version is fetched by its launcher.
+install: sbt -batch update Test/compile
+verification:
+  build: sbt -batch Test/compile
+  test: rc=0; for t in scripts/*_test.sh .githooks/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
