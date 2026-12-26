@@ -25,6 +25,9 @@ object CheckoutScenario {
     * The report shows the transaction `Checkout` as a request of its own. Its time includes the pause, which a Gatling group
     * leaves out. Picatinny 1.31.0 does not keep the transactions of different users apart, so the time is right only while one
     * customer is in the checkout; the count and the failures are right in any case.
+    *
+    * A transaction fails when the user has already failed before it, so `exitHereIfFailed` stops such a user first. The one
+    * after the transaction keeps failed customers out of the saved sessions.
     */
   def newCustomer(sessions: SessionStorage, redis: RedisClientPool): ScenarioBuilder =
     scenario("New customer")
@@ -33,6 +36,7 @@ object CheckoutScenario {
       .exec(CheckoutActions.openAccount)
       .exec(sessions.restoreCookies("loginCookie", baseHost))
       .exec(CheckoutActions.checkCartCookie)
+      .exitHereIfFailed
       .startTransaction("Checkout")
       .doIf(picatinnyStand)(StockActions.reserveStock(redis))
       .exec(CheckoutActions.placeOrder)
@@ -40,6 +44,7 @@ object CheckoutScenario {
       .exec(CheckoutActions.requestInvoice)
       .exec(CheckoutActions.bookShipment)
       .endTransaction("Checkout")
+      .exitHereIfFailed
       .exec(sessions.save("customerId", "Authorization"))
 
   /** Opens the account with the token a previous run saved, without signing in. */

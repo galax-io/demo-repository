@@ -5,7 +5,6 @@ import io.gatling.core.Predef._
 import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.profile.ProfileBuilderNew
 import org.galaxio.gatling.transactions.Predef._
-import org.galaxio.gatling.utils.IntensityConverter.getIntensityFromString
 import org.galaxio.gatling.utils.Utility
 import org.galaxio.performance.demo.showcase.scenarios.CheckoutScenario
 import org.galaxio.performance.demo.showcase.storage.CustomerSessions
@@ -39,7 +38,7 @@ class MixedLoad extends SimulationWithTransactions {
 
   private val redis            = new RedisClientPool(redisHost, redisPort)
   private val sessions         = CustomerSessions.fromConfig()
-  private val checkoutInjector = injector(getIntensityFromString(getStringParam("checkoutIntensity")))
+  private val checkoutInjector = injector(checkoutIntensity)
 
   private val newCustomers       = CheckoutScenario.newCustomer(sessions.current, redis).inject(checkoutInjector)
   private val returningCustomers = Option.when(sessions.previous.size > 0)(
@@ -48,10 +47,9 @@ class MixedLoad extends SimulationWithTransactions {
 
   Utility.banner(injector(intensity))
 
-  override def after(): Unit = {
-    sessions.replacePrevious()
-    redis.close()
-  }
+  override def after(): Unit =
+    try sessions.replacePrevious()
+    finally redis.close()
 
   /** The HTTP protocol is set on the whole `setUp`, because that is where Picatinny adds its transactions protocol. */
   setUp(

@@ -1,11 +1,12 @@
 package org.galaxio.performance.demo.showcase.feeders
 
 import io.gatling.core.feeder.{Feeder, Record}
-import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.gatling.config.SimulationConfig.baseUrl
 import org.galaxio.gatling.feeders.faker.Predef._
 import org.galaxio.gatling.feeders.faker._
 import org.galaxio.gatling.feeders.{EnvFeeder, HttpJsonFeeder, VaultFeeder}
-import org.galaxio.performance.demo.showcase.picatinnyStand
+import org.galaxio.performance.demo.showcase
+import org.galaxio.performance.demo.showcase._
 
 /** Data of the customers of `MixedLoad`: generated fields, different for everyone, and values read from outside, the same for
   * the whole run.
@@ -50,10 +51,10 @@ object CheckoutFeeders {
   private val partnerKey: Record[Any] =
     if (picatinnyStand)
       VaultFeeder(
-        vaultUrl = getStringParam("vaultUrl"),
+        vaultUrl = showcase.vaultUrl,
         secretPath = "secret/partner",
-        roleId = getStringParam("vaultRoleId"),
-        secretId = getStringParam("vaultSecretId"),
+        roleId = vaultRoleId,
+        secretId = vaultSecretId,
         keys = List("partnerKey"),
       ).iterator.requireKeys("partnerKey").next()
     else Map("partnerKey" -> "partner-key-from-defaults")

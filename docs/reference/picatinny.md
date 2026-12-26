@@ -30,7 +30,7 @@ Three populations start at the same time. Without `-DpicatinnyStand=true` the si
 | `New customer` | `checkoutIntensity` | `GET /bearer`, `GET /cookies`, then the transaction `Checkout`: stock in Redis (with `picatinnyStand`), order, pause, invoice, shipment |
 | `Returning customer` | `checkoutIntensity` | `GET /bearer` with the token a previous run saved; absent when nothing is saved |
 
-The report shows the transaction `Checkout` as a request of its own. Its time includes the pause, and it fails when a request inside it fails. Picatinny `1.31.0` pairs the end of a transaction with the latest start of any user, so when several users are in `Checkout` at once, its response times are wrong; its count and its failures are not affected.
+The report shows the transaction `Checkout` as a request of its own. Its time includes the pause, and it fails when a request inside it fails. A customer who fails before the checkout does not start it, and only customers without a failed request are saved for the next run. Picatinny `1.31.0` pairs the end of a transaction with the latest start of any user, so when several users are in `Checkout` at once, its response times are wrong; its count and its failures are not affected.
 
 ### Parameters
 

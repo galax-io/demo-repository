@@ -1,6 +1,5 @@
 package org.galaxio.performance.demo.showcase.storage
 
-import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.storage._
 import org.galaxio.performance.demo.showcase._
 
@@ -40,7 +39,7 @@ object CustomerSessions {
     */
   def fromConfig(): CustomerSessions =
     new CustomerSessions(
-      getStringParam("sessionStore") match {
+      sessionStore match {
         case "file"     => JsonFileBackend("target/checkout-sessions.json")
         case "redis"    => RedisBackend(redisHost, redisPort)
         case "postgres" => JdbcStorageBackend(dbUrl, username = dbUser, password = dbPassword)

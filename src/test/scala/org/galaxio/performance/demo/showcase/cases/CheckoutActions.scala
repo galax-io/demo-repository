@@ -3,11 +3,11 @@ package org.galaxio.performance.demo.showcase.cases
 import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import io.gatling.http.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.templates.HttpBodyExt._
 import org.galaxio.gatling.templates.Syntax._
 import org.galaxio.gatling.templates.Templates
 import org.galaxio.gatling.utils.jwt._
+import org.galaxio.performance.demo.showcase.jwtSecret
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.Base64
@@ -21,7 +21,7 @@ object CheckoutActions extends Templates {
     * {"iss": "demo-repository", "sub": "customer-584a93be-...", "region": "eu", "iat": 1798329600, "exp": 1798329900}
     * }}}
     */
-  private val customerToken = jwt("HS256", getStringParam("jwtSecret")).defaultHeader
+  private val customerToken = jwt("HS256", jwtSecret).defaultHeader
     .claims(
       ClaimsBuilder()
         .issuer("demo-repository")
@@ -34,12 +34,14 @@ object CheckoutActions extends Templates {
   /** `setJwtAsBearer` signs the token once per user and keeps it in the session: `Authorization = Bearer eyJhbGciOi...`. */
   val signIn: ChainBuilder = exec(_.setJwtAsBearer(customerToken))
 
+  /** go-httpbin accepts any bearer token and returns it: `{"authenticated": true, "token": "eyJhbGciOi..."}`. */
   val openAccount: ChainBuilder = exec(
     http("GET /bearer")
       .get("/bearer")
       .header("Authorization", "#{Authorization}")
       .check(status.is(200))
-      .check(jsonPath("$.authenticated").is("true")),
+      .check(jsonPath("$.authenticated").is("true"))
+      .check(jsonPath("$.token").transform(token => s"Bearer $token").is("#{Authorization}")),
   )
 
   val checkCartCookie: ChainBuilder = exec(
