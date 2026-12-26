@@ -1,6 +1,6 @@
 # Reference: AMQP Protocol
 
-The `amqp` protocol uses `gatling-amqp-plugin` `1.3.0` against RabbitMQ `4.1.8-management` (Compose profile `amqp` or `all`).
+The `amqp` protocol uses `gatling-amqp-plugin` `1.4.0` against RabbitMQ `4.1.8-management` (Compose profile `amqp` or `all`). Until `1.4.1`, `project/Dependencies.scala` excludes `io.netty` from the plugin, so the simulations run on the Netty of Gatling.
 
 ## Protocol Definition
 
