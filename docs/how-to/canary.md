@@ -47,7 +47,7 @@ The tag of the stand is written only in the `runner` service. The tutorial [Crea
 
 ## Check `gatling-picatinny` Before Its Release
 
-The `candidate` workflow builds a commit of `gatling-picatinny` under a version that is published nowhere, runs every simulation of every protocol on it, and runs the Scala, Java, and Kotlin examples of the library in new projects of the released templates. `gatling-picatinny` calls it for every commit of its `main` and for pull requests into `release/*`; to check another branch, start the CI of `gatling-picatinny` on it by hand.
+The `candidate` workflow builds a commit of `gatling-picatinny` under a version that is published nowhere, runs every simulation of every protocol on it, and runs the Scala, Java, and Kotlin examples of the library in new projects of the released templates. `gatling-picatinny` calls it for every commit of its `main` and for pull requests into `release/*`. On its pull requests into `main` it calls the workflow with `examples-only`, and only the examples run. To check another branch, start the CI of `gatling-picatinny` on it by hand.
 
 It is red when the build fails, when the simulations or an example take another version of the library, and when a request fails or a simulation does not run. The log of the red job names the simulation and the request. Metrics are not sent.
 
