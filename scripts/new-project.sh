@@ -3,18 +3,20 @@
 # creates it from a template of the pack, the runtime image of its build tool runs its three simulations against
 # httpbin, and `galaxio report gatling` reads the runs.
 # Stability and MaxPerformance have no assertions, so the verdict comes from the numbers of the report.
+# openapi-example is the finished code of docs/tutorials/openapi.md: `galaxio` generates a project from the
+# description in examples/tutorials/openapi, the files of that directory go over it, and Debug and Stability run.
 #
 #   new-project.sh templates    the templates covered, as a JSON list
-#   new-project.sh <template>   scala-sbt, scala-gradle, java-maven, java-gradle, kotlin-maven, kotlin-gradle
+#   new-project.sh <template>   scala-sbt, scala-gradle, java-maven, java-gradle, kotlin-maven, kotlin-gradle, openapi-example
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 readonly template=${1:?template or templates}
-readonly templates=(scala-sbt scala-gradle java-maven java-gradle kotlin-maven kotlin-gradle)
+readonly templates=(scala-sbt scala-gradle java-maven java-gradle kotlin-maven kotlin-gradle openapi-example)
 readonly project=target/new-project/$template
-readonly package=org.galaxio.performance.myservice
-readonly simulations=(Debug Stability MaxPerformance)
+package=org.galaxio.performance.myservice
+simulations=(Debug Stability MaxPerformance)
 readonly base_url=http://httpbin:8080
 
 if [ "$template" = templates ]; then
@@ -22,7 +24,18 @@ if [ "$template" = templates ]; then
   exit
 fi
 
+create=(galaxio template init "gatling/$template" --set Name=orders-api -d "$project")
 case $template in
+  openapi-example)
+    package=org.galaxio.performance.shop
+    simulations=(Debug Stability)
+    create=(galaxio generate swagger --from examples/tutorials/openapi/openapi.yaml --init --if-exists overwrite
+      --dest "$project" --package org.galaxio.performance --set Name=shop)
+    runner='runner'
+    reports=target/gatling
+    load="-Dintensity='120 rpm' -DstageDuration='20 seconds' -DtestDuration='1 minute'"
+    run="sbt -batch -DbaseUrl=$base_url $load scalafmtCheckAll 'Gatling/testOnly ${simulations[*]/#/$package.}'"
+    ;;
   *-sbt)
     runner='runner'
     reports=target/gatling
@@ -51,10 +64,11 @@ galaxio version || exit 2
 for attempt in 1 2 3; do
   rm -rf "$project"
   mkdir -p "$project"
-  galaxio template init "gatling/$template" --set Name=orders-api -d "$project" && break
+  "${create[@]}" && break
   [ "$attempt" -lt 3 ] || exit 1
   sleep $((attempt * 10))
 done
+[ "$template" != openapi-example ] || cp -R examples/tutorials/openapi/. "$project/"
 chmod -R a+rwX "$project"
 
 export COMPOSE_FILE=docker-compose.yml:scripts/docker-compose.new-project.yml

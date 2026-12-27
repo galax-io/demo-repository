@@ -1,7 +1,7 @@
 name: new-project
 
 # What a new user does with the published pieces: follows the tutorials, and creates a project from
-# every template of the pack and runs it. A new project takes the latest released galaxio, so the daily run notices a release that breaks it.
+# every template of the pack and from the OpenAPI example, and runs it. A new project takes the latest released galaxio, so the daily run notices a release that breaks it.
 on:
   schedule:
     - cron: '47 3 * * *'
