@@ -11,7 +11,7 @@ The demo uses `gatling-picatinny` `1.31.0`. `MixedLoad` runs the features below 
 | Secret masking | built into `SimulationConfig` | `jwtSecret` and `vaultSecretId` in [`simulation.conf`](../../src/test/resources/simulation.conf) | — |
 | Generated data | `GeneratedFeeder`, `Faker`, `withGenerated`, `rename`, `withDefaults` | [`OrderFeeder.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/feeders/OrderFeeder.scala), [`CheckoutFeeders.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/feeders/CheckoutFeeders.scala) | — |
 | External data | `HttpJsonFeeder`, `EnvFeeder`, `VaultFeeder` | [`CheckoutFeeders.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/feeders/CheckoutFeeders.scala) | `picatinny` for `VaultFeeder` |
-| Request bodies | `jsonBody`, `xmlBody`, `postTemplate` | [`CheckoutActions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/cases/CheckoutActions.scala), [`shipment.json`](../../src/test/resources/templates/shipment.json) | — |
+| Request bodies | `jsonBody`, `xmlBody`, `postTemplate` | [`CheckoutActions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/cases/CheckoutActions.scala), [`shipment.json`](../../src/test/resources/templates/shipment.json) | `picatinny` for `xmlBody` |
 | JWT | `jwt`, `ClaimsBuilder`, `setJwtAsBearer` | [`CheckoutActions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/cases/CheckoutActions.scala) | — |
 | Load profile | `ProfileBuilderNew` | [`MixedLoad.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/MixedLoad.scala), [`storefront.yaml`](../../src/test/resources/profiles/storefront.yaml) | — |
 | Transactions | `SimulationWithTransactions`, `startTransaction`, `endTransaction` | [`CheckoutScenario.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/scenarios/CheckoutScenario.scala) | — |
@@ -27,7 +27,7 @@ Three populations start at the same time. Without `-DpicatinnyStand=true` the si
 | Scenario | Users per second | Requests |
 | --- | --- | --- |
 | `browsing` | `intensity` | One request per user, chosen by the shares in `profiles/storefront.yaml`: 60% home, 30% search, 10% add to cart |
-| `New customer` | `checkoutIntensity` | `GET /bearer`, `GET /cookies`, then the transaction `Checkout`: stock in Redis (with `picatinnyStand`), order, pause, invoice, shipment |
+| `New customer` | `checkoutIntensity` | `GET /bearer`, `GET /cookies`, then the transaction `Checkout`: stock in Redis (with `picatinnyStand`), order, pause, XML invoice (with `picatinnyStand`), shipment |
 | `Returning customer` | `checkoutIntensity` | `GET /bearer` with the token a previous run saved; absent when nothing is saved |
 
 The report shows the transaction `Checkout` as a request of its own. Its time includes the pause, and it fails when a request inside it fails. A customer who fails before the checkout does not start it, and only customers without a failed request are saved for the next run. Picatinny `1.31.0` pairs the end of a transaction with the latest start of any user, so when several users are in `Checkout` at once, its response times are wrong; its count and its failures are not affected.
@@ -38,13 +38,19 @@ The report shows the transaction `Checkout` as a request of its own. Its time in
 | --- | --- | --- |
 | `checkoutIntensity` | `20 rpm` | New customers, in `rps`, `rpm`, or `rph` |
 | `sessionStore` | `file` | `file` is `target/checkout-sessions.json`; `redis` is the key `gatling:auth:storage`; `postgres` is the table `gatling_session_storage` |
-| `picatinnyStand` | `false` | `true` reads the partner key with `VaultFeeder` and counts the stock in Redis |
+| `picatinnyStand` | `false` | `true` reads the partner key with `VaultFeeder`, counts the stock in Redis, and requests the XML invoice |
 
 Each run replaces the saved sessions. The saved token expires after 5 minutes; `httpbin` does not check it.
 
-### Vault Stub
+### WireMock Stubs
 
-The `vault` service is WireMock with two answers from `stand/vault/mappings/`: `POST /v1/auth/approle/login` for the role `demo-role`, and `GET /v1/secret/partner` for the token of that login. Any other request gets `404`.
+The `wiremock` service stands in for two external systems. Its answers are in `stand/wiremock/mappings/`; any other request gets `404`.
+
+| System | Request | Answer |
+| --- | --- | --- |
+| Vault | `POST /v1/auth/approle/login` for the role `demo-role` | `{"auth": {"client_token": "demo-vault-token"}}` |
+| Vault | `GET /v1/secret/partner` with that token | `{"data": {"partnerKey": "partner-key-from-vault"}}` |
+| Invoice service | `POST /invoices` with `Content-Type: application/xml` and an `invoice` with `orderId` and `amount` | `<invoice>` with the same `orderId` and `amount`, and `<status>issued</status>` |
 
 ## `SimulationConfig`
 

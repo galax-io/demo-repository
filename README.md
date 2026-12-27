@@ -51,8 +51,8 @@ Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Co
 | `jdbc` | `postgres` | `jdbc` |
 | `kafka` | `kafka`, `schema-registry` | `kafka`, `kafka-avro` |
 | `amqp` | `rabbitmq` | `amqp` |
-| `picatinny` | `redis`, `vault` (a stub) | — (used by `MixedLoad` with `-DpicatinnyStand=true`) |
-| `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq`, `redis`, `vault` | `all` (`http,jdbc,kafka,amqp`) |
+| `picatinny` | `redis`, `wiremock` | — (used by `MixedLoad` with `-DpicatinnyStand=true`) |
+| `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq`, `redis`, `wiremock` | `all` (`http,jdbc,kafka,amqp`) |
 
 `kafka-avro` is kept outside `all` because you register and download the Avro schema first:
 
@@ -107,7 +107,8 @@ Defaults are defined in `src/test/resources/simulation.conf` and overridden via 
 | `picatinnyStand` | `false` | — |
 | `redisHost` | `localhost` | `redis` |
 | `redisPort` | `6379` | — |
-| `vaultUrl` | `http://localhost:8200` | `http://vault:8080` |
+| `invoiceUrl` | `http://localhost:8200` | `http://wiremock:8080` |
+| `vaultUrl` | `http://localhost:8200` | `http://wiremock:8080` |
 | `vaultRoleId` | `demo-role` | — |
 | `vaultSecretId` | `demo-secret-id` | — |
 | `jwtSecret` | `demo-jwt-secret-of-the-local-stand` | — |
@@ -125,7 +126,7 @@ Every port binds strictly to `127.0.0.1`:
 | `rabbitmq` | `5672` | AMQP 0-9-1 broker |
 | `rabbitmq` | `15672` | RabbitMQ management UI |
 | `redis` | `6379` | Shared stock and saved sessions of `MixedLoad` |
-| `vault` | `8200` | Stub of the two Vault requests of `VaultFeeder` |
+| `wiremock` | `8200` | Stubs of Vault and of the XML invoice service |
 
 ## Reading Results
 

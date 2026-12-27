@@ -82,7 +82,8 @@ in_runtime() {
     -DpicatinnyStand=true
     -DsessionStore=redis
     -DredisHost=redis
-    -DvaultUrl=http://vault:8080
+    -DinvoiceUrl=http://wiremock:8080
+    -DvaultUrl=http://wiremock:8080
   )
   reuse_downloads
   resolve || return 1

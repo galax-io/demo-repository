@@ -11,7 +11,7 @@ import org.galaxio.performance.demo.showcase.storage.CustomerSessions
 
 /** Visitors who browse, new customers who buy, and customers who come back, all at the same time.
   *
-  * By default only httpbin is needed; `-DpicatinnyStand=true` adds Redis and the Vault stub of the `picatinny` Compose profile.
+  * By default only httpbin is needed; `-DpicatinnyStand=true` adds Redis and WireMock of the `picatinny` Compose profile.
   * `startTransaction` and `endTransaction` work only in a `SimulationWithTransactions`.
   */
 class MixedLoad extends SimulationWithTransactions {

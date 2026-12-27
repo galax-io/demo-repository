@@ -40,6 +40,7 @@ package object showcase {
   val redisHost: String         = getStringParam("redisHost")
   val redisPort: Int            = getIntParam("redisPort")
   val picatinnyStand: Boolean   = getBooleanParam("picatinnyStand")
+  val invoiceUrl: String        = getStringParam("invoiceUrl")
   val vaultUrl: String          = getStringParam("vaultUrl")
   val vaultRoleId: String       = getStringParam("vaultRoleId")
   val vaultSecretId: String     = getStringParam("vaultSecretId")

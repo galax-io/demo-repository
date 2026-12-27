@@ -28,7 +28,7 @@ Base HTTP target only:
 docker compose up -d --wait
 ```
 
-All protocol targets (`httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ, Redis, the Vault stub):
+All protocol targets (`httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ, Redis, WireMock):
 
 ```bash
 docker compose --profile all up -d --wait

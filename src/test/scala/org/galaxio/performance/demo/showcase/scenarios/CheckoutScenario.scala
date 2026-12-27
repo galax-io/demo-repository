@@ -41,7 +41,7 @@ object CheckoutScenario {
       .doIf(picatinnyStand)(StockActions.reserveStock(redis))
       .exec(CheckoutActions.placeOrder)
       .pause(pacing)
-      .exec(CheckoutActions.requestInvoice)
+      .doIf(picatinnyStand)(CheckoutActions.requestInvoice)
       .exec(CheckoutActions.bookShipment)
       .endTransaction("Checkout")
       .exitHereIfFailed

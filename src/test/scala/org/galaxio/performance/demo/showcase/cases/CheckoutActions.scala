@@ -7,10 +7,8 @@ import org.galaxio.gatling.templates.HttpBodyExt._
 import org.galaxio.gatling.templates.Syntax._
 import org.galaxio.gatling.templates.Templates
 import org.galaxio.gatling.utils.jwt._
-import org.galaxio.performance.demo.showcase.jwtSecret
+import org.galaxio.performance.demo.showcase.{invoiceUrl, jwtSecret}
 
-import java.nio.charset.StandardCharsets.UTF_8
-import java.util.Base64
 import scala.concurrent.duration.DurationInt
 
 object CheckoutActions extends Templates {
@@ -84,28 +82,18 @@ object CheckoutActions extends Templates {
       .check(jsonPath("$.json.customer.email").is("#{email}")),
   )
 
-  /** The same DSL renders XML:
+  /** The same DSL renders XML, and the WireMock stub of the invoice service answers in XML too.
     *
     * {{{
-    * <invoice><orderId>00ef190c-f1e3-45c2-b668-5256560b380c</orderId><amount>95.80</amount></invoice>
-    * }}}
-    *
-    * The request is XML, but the answer is JSON: go-httpbin describes in JSON what it received, and puts a body that is not
-    * JSON into `data` as base64. So the checks read JSON and compare the decoded XML.
-    *
-    * {{{
-    * {
-    *   "headers": { "Content-Type": ["application/xml"] },
-    *   "data": "data:application/xml;base64,PGludm9pY2U-...",
-    *   "json": null
-    * }
+    * request  ->  <invoice><orderId>00ef190c-f1e3-45c2-b668-5256560b380c</orderId><amount>95.80</amount></invoice>
+    * answer   ->  <invoice><orderId>00ef190c-f1e3-45c2-b668-5256560b380c</orderId><amount>95.80</amount><status>issued</status></invoice>
     * }}}
     *
     * The content type is set again after `xmlBody`, because the one of the HTTP protocol wins over the one `xmlBody` sets.
     */
   val requestInvoice: ChainBuilder = exec(
-    http("POST /anything/invoices")
-      .post("/anything/invoices")
+    http("POST /invoices")
+      .post(s"$invoiceUrl/invoices")
       .xmlBody(
         "invoice" - (
           "orderId" ~ "orderId",
@@ -114,12 +102,9 @@ object CheckoutActions extends Templates {
       )
       .header("Content-Type", "application/xml")
       .check(status.is(200))
-      .check(jsonPath("$.headers.Content-Type[0]").is("application/xml"))
-      .check(
-        jsonPath("$.data")
-          .transform(decodeDataUrl)
-          .is("<invoice><orderId>#{orderId}</orderId><amount>#{amount}</amount></invoice>"),
-      ),
+      .check(xpath("/invoice/orderId").is("#{orderId}"))
+      .check(xpath("/invoice/amount").is("#{amount}"))
+      .check(xpath("/invoice/status").is("issued")),
   )
 
   /** `postTemplate` fills `src/test/resources/templates/shipment.json` from the session and sends it. The file name is also the
@@ -141,8 +126,4 @@ object CheckoutActions extends Templates {
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
       .check(jsonPath("$.headers['X-Partner-Key'][0]").is("#{partnerKey}")),
   )
-
-  /** `data:application/xml;base64,PGE-` gives `<a>`. */
-  private def decodeDataUrl(dataUrl: String): String =
-    new String(Base64.getUrlDecoder.decode(dataUrl.split(",").last), UTF_8)
 }

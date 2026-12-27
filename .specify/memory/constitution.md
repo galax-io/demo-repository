@@ -7,7 +7,7 @@
 The repository is a local demo stand: `docker compose up -d --wait` starts the base HTTP target
 (`go-httpbin`), and optional Compose profiles (`jdbc`, `kafka`, `amqp`, `picatinny`, `all`) start
 lightweight local containers for PostgreSQL, Apache Kafka with a single Confluent Schema Registry
-container, RabbitMQ, Redis, and a stub of Vault.
+container, RabbitMQ, Redis, and WireMock.
 
 - The defaults in `src/test/resources/simulation.conf` MUST point at the local stand on
   `127.0.0.1` / `localhost`, and every address MUST be overridable via JVM `-D` properties so the

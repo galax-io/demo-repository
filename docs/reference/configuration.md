@@ -41,10 +41,11 @@ amqpQueue = "my_queue"
 checkoutIntensity = "20 rpm"
 # Where MixedLoad keeps customer sessions between runs: file, redis, postgres.
 sessionStore = "file"
-# true needs the `picatinny` Compose profile: Redis keeps the stock, the Vault stub gives the partner key.
+# true needs the `picatinny` Compose profile: Redis keeps the stock, WireMock stands in for Vault and the invoice service.
 picatinnyStand = false
 redisHost = "localhost"
 redisPort = 6379
+invoiceUrl = "http://localhost:8200"
 vaultUrl = "http://localhost:8200"
 vaultRoleId = "demo-role"
 # Picatinny masks the values of keys named like a secret, so these two are logged as ******.
