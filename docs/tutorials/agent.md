@@ -74,6 +74,8 @@ claude plugin marketplace add galax-io/ai-plugins
 claude plugin install galaxio-gatling@galaxio
 ```
 
+If the plugin was installed before, `claude plugin marketplace update galaxio` and `claude plugin update galaxio-gatling@galaxio` bring it up to date. The lesson needs version `2.4.1` or newer.
+
 ## 5. Give the Agent a Task
 
 We start Claude Code in the directory of the project:
@@ -105,13 +107,7 @@ Notice three things in it: what to check, what to leave alone, and how to run th
 
 The agent asks before it edits files or runs `docker`. We read each command and allow it.
 
-With version `2.4.0` of the plugin, the first run usually ends with a compilation error:
-
-```text
-not found: value Columns
-```
-
-We expected the code to compile at once, but the plugin does not tell the agent which import `Columns` needs. A fix is planned. Until then we let the agent go on: it finds the import `org.galaxio.gatling.jdbc.actions.actions.Columns` by itself and runs the test again.
+If a run ends with an error, we let the agent read it and try again.
 
 When the agent has finished, its report names the new requests next to `GET /`, and none has failed. We leave Claude Code with `/exit`.
 
