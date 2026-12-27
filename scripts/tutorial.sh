@@ -85,9 +85,9 @@ export GIT_AUTHOR_NAME=reader GIT_AUTHOR_EMAIL=reader@example.com GIT_COMMITTER_
 export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker}
 case " $* " in
   *setup.md*)
-    export GIT_CONFIG_COUNT=1 GIT_CONFIG_VALUE_0=https://github.com/galax-io/demo-repository.git
-    GIT_CONFIG_KEY_0="url.file://$(git rev-parse --show-toplevel).insteadOf"
-    export GIT_CONFIG_KEY_0
+    checkout=$(git rev-parse --show-toplevel)
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$checkout.insteadOf"
+    export GIT_CONFIG_VALUE_0=https://github.com/galax-io/demo-repository.git
     ;;
 esac
 (cd "$work/reader" && HOME=$work/home bash "$work/run.sh" </dev/null)
