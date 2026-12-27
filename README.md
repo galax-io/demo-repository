@@ -161,6 +161,7 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 
 - [Tutorial: Create a project and get your first report](docs/tutorials/first-report.md)
 - [Tutorial: Turn an OpenAPI description into a load test](docs/tutorials/openapi.md)
+- Tutorials on other sources: [a Postman collection](docs/tutorials/postman.md) and [a browser recording](docs/tutorials/har.md)
 - [Tutorial: Run a load test in GitHub Actions](docs/tutorials/ci.md)
 - [Tutorial: Add a scenario with an AI agent](docs/tutorials/agent.md)
 - [Tutorial: First run](docs/tutorials/first-run.md)

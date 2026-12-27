@@ -1,0 +1,47 @@
+{
+  "info": {
+    "name": "Shop",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://shop:8080" }],
+  "item": [
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Search products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/get?query=coffee",
+              "host": ["{{baseUrl}}"],
+              "path": ["get"],
+              "query": [{ "key": "query", "value": "coffee" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Get order number",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/uuid", "host": ["{{baseUrl}}"], "path": ["uuid"] }
+          }
+        },
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"orderId\": \"{{orderId}}\", \"sku\": \"COFFEE-250\", \"quantity\": 2}" },
+            "url": { "raw": "{{baseUrl}}/anything/orders", "host": ["{{baseUrl}}"], "path": ["anything", "orders"] }
+          }
+        }
+      ]
+    }
+  ]
+}
