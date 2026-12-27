@@ -205,11 +205,11 @@ object CustomerScenario {
 }
 ```
 
-Now we delete the recording and what we generated from it, and make sure that the token is nowhere in the project:
+Now we delete the recording and what we generated from it, and make sure that the token is nowhere in our code:
 
 ```bash
 rm -r shop.har ../recorded
-grep -r my-personal-token . || echo "no token here"
+grep -r my-personal-token src || echo "no token here"
 ```
 
 ```text
@@ -232,7 +232,6 @@ We give the test a token of its own, not the one of a person:
 
 ```bash
 export SHOP_TOKEN=token-of-the-load-test
-chmod -R a+rwX .
 docker run --rm --network shop -e SHOP_TOKEN \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.11.0 \
