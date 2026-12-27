@@ -67,7 +67,6 @@ We start the service again and run the test the way we did in the first lesson. 
 ```bash
 docker network create perf-tests
 docker run -d --name orders-api --network perf-tests mccutchen/go-httpbin:2.22.1
-chmod -R a+rwX .
 docker run --rm --platform linux/amd64 --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.8.0 \
