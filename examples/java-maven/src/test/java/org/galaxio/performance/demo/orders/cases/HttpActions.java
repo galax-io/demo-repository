@@ -50,7 +50,11 @@ public final class HttpActions {
                     .body(StringBody(OrderPayload.ORDER))
                     .check(status().is(200))
                     .check(jsonPath("$.json.orderId").isEL("#{orderId}"))
-                    .check(jsonPath("$.json.customer.email").isEL("#{email}")));
+                    .check(jsonPath("$.json.sku").isEL("#{sku}"))
+                    .check(jsonPath("$.json.quantity").isEL("#{quantity}"))
+                    .check(jsonPath("$.json.customer.name").isEL("#{fullName}"))
+                    .check(jsonPath("$.json.customer.email").isEL("#{email}"))
+                    .check(jsonPath("$.json.customer.phone").isEL("#{phone}")));
 
     private HttpActions() {
     }

@@ -23,10 +23,14 @@ protocols() {
     grep -o '"[^"]*"' | tr -d '"' | grep -vx all
 }
 
-# MixedLoad does not read -Dprotocols, so it runs once, with http.
+# MixedLoad does not read -Dprotocols, so it runs only with http. It runs twice: its returning customers
+# come from the sessions the first run saved.
+readonly second_run=MixedLoad-second-run
+readonly returning_request="GET /bearer with a saved token"
+
 simulations() {
   grep -l 'extends Simulation' "$sources"/*.scala | sed 's|.*/||; s|\.scala$||' |
-    if [ "$1" = http ]; then cat; else grep -vx MixedLoad; fi
+    if [ "$1" = http ]; then cat && echo "$second_run"; else grep -vx MixedLoad; fi
 }
 
 profile_of() {
@@ -96,7 +100,7 @@ in_runtime() {
     rm -rf "$out"
     mkdir -p "$out"
     before=$(ls target/gatling)
-    sbt -batch "${targets[@]}" "Gatling/testOnly $package.$simulation"
+    sbt -batch "${targets[@]}" "Gatling/testOnly $package.${simulation%-second-run}"
     sim_exit=$?
     created=$(comm -13 <(echo "$before" | sort) <(ls target/gatling | sort))
     started=false
@@ -112,24 +116,26 @@ in_runtime() {
   done
 }
 
+readonly nodes='def nodes: ., (.contents // {} | .[] | nodes);
+  def rows: nodes | select(.type == "REQUEST" or (.path // "") == "")
+    | {request: (if (.path // "") == "" then "All Requests" else .path end), s: .stats};'
+
 status_of() {
   local out=$1
   [ -f "$out/result.json" ] || {
     echo missing
     return
   }
-  jq -r --slurpfile stats <(cat "$out/stats.json" 2>/dev/null) '
+  jq -r --slurpfile stats <(cat "$out/stats.json" 2>/dev/null) \
+    --arg returning "$([ "${out##*/}" = "$second_run" ] && echo "$returning_request")" "$nodes"'
     if .started | not then "not-started"
     elif .report_exit != 0 or ($stats | length) == 0 then "unreadable"
     elif $stats[0].stats.numberOfRequests.total == 0 then "no-requests"
+    elif $returning != "" and ([$stats[0] | rows | .request] | index($returning) | not) then "no-returning-customers"
     elif $stats[0].stats.numberOfRequests.ko > 0 then "failed-requests"
     elif .sim_exit != 0 then "sim-failed"
     else "ok" end' "$out/result.json"
 }
-
-readonly nodes='def nodes: ., (.contents // {} | .[] | nodes);
-  def rows: nodes | select(.type == "REQUEST" or (.path // "") == "")
-    | {request: (if (.path // "") == "" then "All Requests" else .path end), s: .stats};'
 
 series() {
   jq -r --arg simulation "$1" --arg protocol "$2" "$nodes"'
