@@ -2,15 +2,10 @@ name: candidate
 
 # Checks a commit of gatling-picatinny before its release: every simulation of every protocol, and the examples of the
 # library in new projects of the released templates, all on a build that is published nowhere. gatling-picatinny calls it
-# on its main and release/* branches; the button takes any commit. See docs/how-to/canary.md.
+# on its main and release/* branches and by its own button. There is no button here: the code of the commit would run
+# with the cache of this repository's main. See docs/how-to/canary.md.
 on:
   workflow_call:
-    inputs:
-      commit:
-        description: Full SHA of a commit of galax-io/gatling-picatinny
-        required: true
-        type: string
-  workflow_dispatch:
     inputs:
       commit:
         description: Full SHA of a commit of galax-io/gatling-picatinny
