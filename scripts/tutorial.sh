@@ -27,7 +27,7 @@ awk -v dir="$work/steps" '
   /^```/ && inside { if (source) print "END_OF_FILE" > file; close(file); inside = 0; source = ""; next }
   /^```bash$/ { step++; file = sprintf("%s/%02d.sh", dir, step); inside = 1; next }
   /^```text$/ { file = sprintf("%s/%02d.txt", dir, step); inside = 1; next }
-  /^```(scala|yaml|json|hocon|csv)$/ && match(before, /`[^`]+\.(scala|sbt|ya?ml|json|csv|conf)`/) {
+  /^```(scala|yaml|json|hocon|csv)$/ && match(before, /`[^`]+\.(scala|sbt|ya?ml|json|avsc|csv|har|conf)`/) {
     source = substr(before, RSTART + 1, RLENGTH - 2)
     step++; file = sprintf("%s/%02d.sh", dir, step); inside = 1
     printf "mkdir -p \"$(dirname %s)\"\ncat > %s <<\"END_OF_FILE\"\n", source, source > file

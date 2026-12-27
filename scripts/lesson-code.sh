@@ -22,7 +22,7 @@ before() {
 extract() {
   awk -v root="$2" '
     /^```/ && inside { close(file); inside = 0; next }
-    /^```(scala|yaml|json|hocon|csv)$/ && match(line, /`[^`]+\.(scala|sbt|ya?ml|json|csv|conf)`/) {
+    /^```(scala|yaml|json|hocon|csv)$/ && match(line, /`[^`]+\.(scala|sbt|ya?ml|json|avsc|csv|conf)`/) {
       file = root "/" substr(line, RSTART + 1, RLENGTH - 2)
       dir = file
       sub(/\/[^\/]*$/, "", dir)
