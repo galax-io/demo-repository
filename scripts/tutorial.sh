@@ -64,9 +64,10 @@ sleep 1
 problems=0
 for expected in "$work"/steps/*.txt; do
   [ -f "$expected" ] || continue
+  # Not grep -q: it stops at the first match, and under pipefail the broken pipe would count as "not found".
   while IFS= read -r line; do
     [ -n "$line" ] || continue
-    normalize <"${expected%.txt}.out" | grep -qxF -- "$line" || {
+    normalize <"${expected%.txt}.out" | grep -xF -- "$line" >/dev/null || {
       echo "NOT PRINTED by step $(basename "$expected" .txt): $line" >&2
       problems=1
     }
