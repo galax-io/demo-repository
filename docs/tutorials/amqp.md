@@ -2,7 +2,7 @@
 
 In this tutorial we will write a load test that publishes orders to RabbitMQ, then waits for the reply to each order and checks it.
 
-We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled.
+We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled. The simulations run in the Galaxio runtime image; [your own image or `sbt`](setup.md#use-your-own-tools) works as well.
 
 ## 1. Publish an Order
 
@@ -101,19 +101,21 @@ class Debug extends Simulation {
 }
 ```
 
-`Debug` publishes one order. We run it in the terminal:
+`Debug` publishes one order. We run it in the Galaxio image, and `galaxio` reads the result:
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.amqporders.Debug"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.amqporders.Debug" && galaxio report gatling'
 ```
 
-Near the end of the output we find our request, with the columns total, successful, and failed, and then the verdict:
+Near the end of the output we find our request, with the columns total, successful, and failed, then the verdict, and then the report of `galaxio`:
 
 ```text
 > AMQP publish order |    1 |    1 |    0
 Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
 Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
 [info] Simulation Debug successful.
+requests    1 (1 ok, 0 failed)
 ```
 
 Notice that the name in the report is the one we gave to `amqp(...)`.
@@ -200,7 +202,8 @@ object AmqpScenario {
 ```
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.amqporders.Debug"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.amqporders.Debug" && galaxio report gatling'
 ```
 
 ```text
@@ -208,6 +211,7 @@ sbt "Gatling/testOnly org.galaxio.performance.amqporders.Debug"
 Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
 Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
 [info] Simulation Debug successful.
+requests    1 (1 ok, 0 failed)
 ```
 
 Notice that there is still one request: publishing, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
@@ -245,12 +249,14 @@ class Stability extends Simulation {
 `intensity`, `rampDuration`, `stageDuration`, and `testDuration` come from `src/test/resources/simulation.conf`: the number of new users grows for 15 seconds to 60 per minute and stays there for 30 seconds. `Utility.banner` prints this plan at the start.
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.amqporders.Stability"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.amqporders.Stability" && galaxio report gatling'
 ```
 
 ```text
 > AMQP order round trip |   37 |   37 |    0
 [info] Simulation Stability successful.
+requests    37 (37 ok, 0 failed)
 ```
 
 Notice that all users wait for replies in one queue, and each gets its own. If one request failed with `Reply timeout`, see [Reply Timeout in RabbitMQ](../how-to/troubleshoot.md#reply-timeout-in-rabbitmq).

@@ -2,7 +2,7 @@
 
 In this tutorial we will write a load test that inserts orders into PostgreSQL, reads them back, and checks the rows.
 
-We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled.
+We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled. The simulations run in the Galaxio runtime image; [your own image or `sbt`](setup.md#use-your-own-tools) works as well.
 
 ## 1. Insert an Order
 
@@ -118,13 +118,14 @@ class Debug extends Simulation {
 }
 ```
 
-`Debug` creates the table and then sends one order. We run it in the terminal:
+`Debug` creates the table and then sends one order. We run it in the Galaxio image, and `galaxio` reads the result:
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.jdbcorders.Debug"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DdbUrl=jdbc:postgresql://postgres:5432/postgres "Gatling/testOnly org.galaxio.performance.jdbcorders.Debug" && galaxio report gatling'
 ```
 
-Near the end of the output we find our requests, with the columns total, successful, and failed, and then the verdict:
+Near the end of the output we find our requests, with the columns total, successful, and failed, then the verdict, and then the report of `galaxio`:
 
 ```text
 > JDBC create table |    1 |    1 |    0
@@ -132,6 +133,7 @@ Near the end of the output we find our requests, with the columns total, success
 Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
 Global: count of successful events is greater than or equal to 1.0 : true (actual : 2.0)
 [info] Simulation Debug successful.
+requests    2 (2 ok, 0 failed)
 ```
 
 Notice that the names in the report are the ones we gave to `jdbc(...)`.
@@ -209,7 +211,8 @@ object JdbcScenario {
 ```
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.jdbcorders.Debug"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DdbUrl=jdbc:postgresql://postgres:5432/postgres "Gatling/testOnly org.galaxio.performance.jdbcorders.Debug" && galaxio report gatling'
 ```
 
 ```text
@@ -219,6 +222,7 @@ sbt "Gatling/testOnly org.galaxio.performance.jdbcorders.Debug"
 Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
 Global: count of successful events is greater than or equal to 1.0 : true (actual : 3.0)
 [info] Simulation Debug successful.
+requests    3 (3 ok, 0 failed)
 ```
 
 Notice the new line `JDBC select order`. If a check does not hold, the request moves to the last column, and `Debug` fails.
@@ -259,7 +263,8 @@ class Stability extends Simulation {
 `intensity`, `rampDuration`, `stageDuration`, and `testDuration` come from `src/test/resources/simulation.conf`: the number of new users grows for 15 seconds to 60 per minute and stays there for 30 seconds. `Utility.banner` prints this plan at the start.
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.jdbcorders.Stability"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DdbUrl=jdbc:postgresql://postgres:5432/postgres "Gatling/testOnly org.galaxio.performance.jdbcorders.Stability" && galaxio report gatling'
 ```
 
 ```text
@@ -267,6 +272,7 @@ sbt "Gatling/testOnly org.galaxio.performance.jdbcorders.Stability"
 > JDBC insert order |   37 |   37 |    0
 > JDBC select order |   37 |   37 |    0
 [info] Simulation Stability successful.
+requests    75 (75 ok, 0 failed)
 ```
 
 Notice that the table is still created once: `andThen` starts the orders only after the setup has finished.

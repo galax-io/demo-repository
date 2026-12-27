@@ -90,6 +90,8 @@ Global: count of successful events is greater than or equal to 1.0 : true (actua
 
 Notice the two lines that start with `Global`: the project checks by itself that no request failed and that at least one succeeded.
 
+The Galaxio image is not required: your own image with `bash`, JDK 17, and `sbt` works as well, with `--entrypoint /bin/bash` and `-c` before the command.
+
 If the output says `Simulation Debug failed` instead, the service is probably not running: repeat the `docker ps` command from step 3.
 
 ## 5. Read the Report

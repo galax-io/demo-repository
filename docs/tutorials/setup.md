@@ -1,28 +1,26 @@
 # Tutorial: Set Up the Demo Project
 
-In this tutorial we will get the demo project, start PostgreSQL, Kafka, and RabbitMQ, and compile the simulations. The lessons on the protocol plugins begin where this page ends.
+In this tutorial we will get the demo project, start PostgreSQL, Kafka, and RabbitMQ, and compile the simulations in the Galaxio runtime image. The lessons on the protocol plugins begin where this page ends.
 
 ## Before We Start
 
-We need `git`, Docker with Compose v2, [JDK 17](https://adoptium.net/temurin/releases/?version=17), and [`sbt`](https://www.scala-sbt.org/download/). Let's check them in a terminal:
+We need macOS or Linux with `git`, a code editor, and a running Docker with Compose v2. Java, `sbt`, and `galaxio` are in the Galaxio image, so we do not install them. Let's check Docker in a terminal:
 
 ```bash
-git --version
 docker compose version
-java -version
-sbt --version
 ```
 
-Each command prints a version. For Java it starts with `17`.
+The output names version 2 or newer. If it is an error instead, start Docker and run the command again.
 
 ## 1. Get the Project
 
 ```bash
 git clone https://github.com/galax-io/demo-repository.git
 cd demo-repository
+chmod -R a+rwX .
 ```
 
-We open this directory in an editor or an IDE: in the lessons we will add Scala files to it.
+The last command lets the container write its results into the project. We open this directory in the editor: in the lessons we will add Scala files to it.
 
 ## 2. Start the Systems
 
@@ -41,11 +39,22 @@ rabbitmq: running
 
 ## 3. Compile the Project
 
+The service `runner` in `docker-compose.yml` is the Galaxio image with our project inside. We compile the project there:
+
 ```bash
-sbt Test/compile
+docker compose run --rm runner 'umask 000 && sbt -batch Test/compile'
 ```
 
 The first time, `sbt` downloads the libraries, the Galaxio plugins among them. The project is ready when the last line starts with `[success]`.
+
+## Use Your Own Tools
+
+The Galaxio image is a convenience, not a condition. The lessons work the same way with:
+
+- **your own image** that has `bash`, JDK 17, and `sbt`: put its name into `image` of the service `runner` in `docker-compose.yml`, and its platform into `platform`;
+- **your own JDK 17 and `sbt`**: run `sbt "Gatling/testOnly …"` in the project directory, without the `-D` address, because the defaults already point to `localhost`.
+
+The report at the end of each run needs [`galaxio`](https://github.com/galax-io/galaxio-cli). Without it, leave out `&& galaxio report gatling` and open the HTML report of Gatling in `target/gatling`.
 
 ## What We Have Now
 
