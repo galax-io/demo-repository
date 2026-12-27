@@ -4,7 +4,7 @@ name: gatling-demo
 
 services:
   httpbin:
-    image: mccutchen/go-httpbin:2.22.1
+    image: mccutchen/go-httpbin:2.26.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
