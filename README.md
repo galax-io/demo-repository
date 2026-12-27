@@ -161,7 +161,7 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 
 - [Tutorial: Create a project and get your first report](docs/tutorials/first-report.md)
 - [Tutorial: First run](docs/tutorials/first-run.md)
-- [Tutorial: Load PostgreSQL, Kafka, and RabbitMQ and check delivery](docs/tutorials/check-delivery.md)
+- Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
 - [How-to guides](docs/README.md#how-to-guides)
 - [Reference](docs/README.md#reference)
 - [Explanation](docs/README.md#explanation)

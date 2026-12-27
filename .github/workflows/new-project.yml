@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tutorial: [first-report, check-delivery]
+        tutorial: [first-report, setup jdbc, setup kafka, setup amqp]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,7 +39,10 @@ jobs:
       - name: Run every command of the page and compare the output
         env:
           TUTORIAL: ${{ matrix.tutorial }}
-        run: bash scripts/tutorial.sh "docs/tutorials/$TUTORIAL.md"
+        run: |
+          read -ra pages <<< "$TUTORIAL"
+          pages=("${pages[@]/#/docs/tutorials/}")
+          bash scripts/tutorial.sh "${pages[@]/%/.md}"
 
   templates:
     name: List templates

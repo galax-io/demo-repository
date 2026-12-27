@@ -65,6 +65,6 @@ docker compose down -v
 
 ## Next Steps
 
-- Load a database and two brokers in the next lesson, [Load PostgreSQL, Kafka, and RabbitMQ and Check Delivery](check-delivery.md).
+- Write your own simulations for PostgreSQL, Kafka, and RabbitMQ: start with [Set Up the Demo Project](setup.md).
 - Try Schema Registry and Avro in [Register, Download, and Evolve Avro Schemas](../how-to/avro-schema-registry.md).
 - Run without host JDK or `sbt` using [Run in the Runtime Image](../how-to/run-in-runtime-image.md).
