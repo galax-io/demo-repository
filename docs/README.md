@@ -11,7 +11,9 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 - [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons below begin here.
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.
+- [Write to PostgreSQL in Transactions and Call a Procedure](tutorials/jdbc-transactions.md) — write an order and its items together, see them roll back, and pay with a stored procedure.
 - [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a load test that sends orders and checks the replies.
+- [Load-Test Kafka with Avro and a Schema Registry](tutorials/kafka-avro.md) — send Avro messages, and see the registry refuse a schema that breaks old readers.
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 - [Simulate a Realistic Checkout with `gatling-picatinny`](tutorials/checkout.md) — mix browsing visitors with customers who sign in, order, and pay.
 - [Set Requirements and Get a Verdict](tutorials/requirements.md) — write the requirements in an OpenNFR file and let the test pass or fail by them.

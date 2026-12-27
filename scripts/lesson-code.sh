@@ -16,13 +16,15 @@ readonly code=examples/tutorials
 before() {
   case $1 in
     requirements) echo checkout ;;
+    jdbc-transactions) echo jdbc ;;
+    kafka-avro) echo kafka ;;
   esac
 }
 
 extract() {
   awk -v root="$2" '
     /^```/ && inside { close(file); inside = 0; next }
-    /^```(scala|yaml|json|hocon)$/ && match(line, /`[^`]+\.(scala|sbt|ya?ml|json|conf)`/) {
+    /^```(scala|yaml|json|hocon)$/ && match(line, /`[^`]+\.(scala|sbt|ya?ml|json|avsc|conf)`/) {
       file = root "/" substr(line, RSTART + 1, RLENGTH - 2)
       dir = file
       sub(/\/[^\/]*$/, "", dir)

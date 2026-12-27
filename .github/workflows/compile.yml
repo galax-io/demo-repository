@@ -32,7 +32,8 @@ jobs:
           disk-cache: false
       - name: Compile simulations
         run: sbt -batch Test/compile
-      # The lessons share one project here; `requirements` replaces files of `checkout`, so it goes in second.
+      # The lessons share one project here; `requirements` replaces files of `checkout`,
+      # `jdbc-transactions` of `jdbc`, and `kafka-avro` of `kafka`, so they go in second.
       # `openapi` belongs to the project `galaxio` generates: new-project.yml runs it there.
       # `ci` belongs to a new project from the template: new-project.yml runs it there.
       # `upgrade` belongs to the release v0.3.0: new-project.yml follows its page.
@@ -40,5 +41,5 @@ jobs:
         run: |
           for lesson in jdbc kafka amqp checkout; do cp -R "examples/tutorials/$lesson/src" .; done
           sbt -batch Test/scalafmtCheck Test/compile
-          cp -R examples/tutorials/requirements/src .
+          for lesson in requirements jdbc-transactions kafka-avro; do cp -R "examples/tutorials/$lesson/src" .; done
           sbt -batch Test/scalafmtCheck Test/compile
