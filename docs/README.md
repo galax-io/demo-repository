@@ -4,6 +4,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 ## Tutorials
 
+- [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 
 ## How-to Guides

@@ -1,0 +1,89 @@
+name: new-project
+
+# What a new user does with the published pieces: follows the first tutorial, and creates a project from
+# every template of the pack and runs it. Both take the latest released galaxio, so the daily run notices a release that breaks them.
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tutorial:
+    name: Follow tutorial ${{ matrix.tutorial }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        tutorial: [first-report]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Runners share addresses, and GitHub limits anonymous requests by address: curl signs in and tries again.
+      - name: Let curl sign in to the GitHub API
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/curl"
+          (umask 077 && echo "machine api.github.com login x-access-token password $GITHUB_TOKEN" > "$RUNNER_TEMP/curl/netrc")
+          printf '%s\n' "netrc-file = \"$RUNNER_TEMP/curl/netrc\"" 'retry = 5' 'retry-all-errors' > "$RUNNER_TEMP/curl/.curlrc"
+          echo "CURL_HOME=$RUNNER_TEMP/curl" >> "$GITHUB_ENV"
+      - name: Run every command of the page and compare the output
+        env:
+          TUTORIAL: ${{ matrix.tutorial }}
+        run: bash scripts/tutorial.sh "docs/tutorials/$TUTORIAL.md"
+
+  templates:
+    name: List templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "templates=$(bash scripts/new-project.sh templates)" >> "$GITHUB_OUTPUT"
+
+  project:
+    name: New project ${{ matrix.template }}
+    needs: templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.templates.outputs.templates) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Runners share addresses, and GitHub limits anonymous requests by address: curl signs in and tries again.
+      - name: Let curl sign in to the GitHub API
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/curl"
+          (umask 077 && echo "machine api.github.com login x-access-token password $GITHUB_TOKEN" > "$RUNNER_TEMP/curl/netrc")
+          printf '%s\n' "netrc-file = \"$RUNNER_TEMP/curl/netrc\"" 'retry = 5' 'retry-all-errors' > "$RUNNER_TEMP/curl/.curlrc"
+          echo "CURL_HOME=$RUNNER_TEMP/curl" >> "$GITHUB_ENV"
+      - name: Install the latest galaxio
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/galax-io/galaxio-cli/main/scripts/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Create a project and run its simulations
+        env:
+          TEMPLATE: ${{ matrix.template }}
+        run: bash scripts/new-project.sh "$TEMPLATE"

@@ -42,7 +42,7 @@ The runtime image does not hold everything this build needs, so `run` keeps what
 
 ## A New Image Tag
 
-The tag is written only in the `runner` service. Dependabot proposes a newer release as a pull request, and the canary of that pull request runs in the new image. A move to another JDK (the leading number of the tag) is a manual change.
+The tag of the stand is written only in the `runner` service. The tutorial [Create a Project and Get Your First Report](../tutorials/first-report.md) runs outside this repository and names the tag it was checked with; it changes when the tutorial is run again. Dependabot proposes a newer release as a pull request, and the canary of that pull request runs in the new image. A move to another JDK (the leading number of the tag) is a manual change.
 
 ## Optional Delivery
 

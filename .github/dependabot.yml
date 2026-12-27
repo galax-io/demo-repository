@@ -14,7 +14,9 @@ updates:
     commit-message:
       prefix: "ci(deps)"
   - package-ecosystem: docker-compose
-    directory: /
+    directories:
+      - /
+      - /scripts
     schedule:
       interval: weekly
       day: wednesday
@@ -22,7 +24,7 @@ updates:
       timezone: Etc/UTC
     # The leading number of the runtime image tag is the JDK: a move to another JDK is a manual change.
     ignore:
-      - dependency-name: galaxioteam/gatling-sbt-runtime
+      - dependency-name: galaxioteam/gatling-*-runtime
         update-types:
           - "version-update:semver-major"
     commit-message:
