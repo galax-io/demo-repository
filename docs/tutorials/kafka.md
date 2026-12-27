@@ -260,6 +260,6 @@ Notice that all users wait for replies in one topic, and each gets its own: the 
 
 ## What We Have Now
 
-We have a load test of our own that sends orders to Kafka, waits for the reply to each, and checks it.
+We have a load test of our own that sends orders to Kafka, waits for the reply to each, and checks it. The finished code is in [`examples/tutorials/kafka`](../../examples/tutorials/kafka): we can compare it with ours.
 
 To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [Kafka Protocol](../reference/kafka.md), and the [documentation of `gatling-kafka-plugin`](https://github.com/galax-io/gatling-kafka-plugin) describes everything it can do.

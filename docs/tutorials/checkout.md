@@ -117,7 +117,7 @@ object CheckoutActions {
 }
 ```
 
-Two parts come from Picatinny. `jwt` describes a signed token, and `setJwtAsBearer` signs one for each customer and keeps it in the session as `Authorization`. `jsonBody` builds the body: `~` takes a value from the session, and `-` opens a nested object.
+Two parts come from Picatinny. `jwt` describes a signed token, and `setJwtAsBearer` signs one for each customer and keeps it in the session under the name `Authorization`. The request sends it with its own line, `.header("Authorization", "#{Authorization}")`. `jsonBody` builds the body: `~` takes a value from the session, and `-` opens a nested object.
 
 The scenario. We create `src/test/scala/org/galaxio/performance/checkout/scenarios/CheckoutScenario.scala`:
 
@@ -419,7 +419,7 @@ One warning about the time of `Checkout`: Picatinny `1.31.0` mixes up the times 
 
 ## What We Have Now
 
-We have a load test of our own with two kinds of people in it: visitors from a profile, and customers with their own data, tokens, and a transaction.
+We have a load test of our own with two kinds of people in it: visitors from a profile, and customers with their own data, tokens, and a transaction. The finished code is in [`examples/tutorials/checkout`](../../examples/tutorials/checkout): we can compare it with ours.
 
 The next lesson is [Set Requirements and Get a Verdict](requirements.md): there this test decides by itself whether the shop is fast enough.
 

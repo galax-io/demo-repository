@@ -265,6 +265,6 @@ Notice that all users wait for replies in one queue, and each gets its own.
 
 ## What We Have Now
 
-We have a load test of our own that publishes orders to RabbitMQ, waits for the reply to each, and checks it.
+We have a load test of our own that publishes orders to RabbitMQ, waits for the reply to each, and checks it. The finished code is in [`examples/tutorials/amqp`](../../examples/tutorials/amqp): we can compare it with ours.
 
 To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [AMQP Protocol](../reference/amqp.md), and the [documentation of `gatling-amqp-plugin`](https://github.com/galax-io/gatling-amqp-plugin) describes everything it can do.

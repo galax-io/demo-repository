@@ -27,7 +27,8 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 | stand | end-to-end delivery checks for HTTP, JDBC, Kafka, Kafka Avro, and AMQP; `Stability` for load-shape changes |
 | examples | `Debug` and `Stability` of every project in `examples/` |
 | runtime image | identical execution inside the `runner` service |
-| shell | git hooks, shared kit, and rules checks |
+| tutorials | every page of `docs/tutorials/` with code, followed as a reader does; `examples/tutorials/` equals the pages |
+| shell | git hooks, shared kit, rules, and lesson code checks |
 
 ## Boundaries
 

@@ -201,6 +201,6 @@ This is how a CI system learns that the test did not pass.
 
 ## What We Have Now
 
-We have requirements in a file of their own, and a load test that passes or fails by them.
+We have requirements in a file of their own, and a load test that passes or fails by them. The finished code is in [`examples/tutorials/requirements`](../../examples/tutorials/requirements): we can compare it with ours.
 
 To change a requirement, we edit `shop.yaml` and leave the code alone. What the format can express is described in the [OpenNFR guide of `gatling-picatinny`](https://github.com/galax-io/gatling-picatinny/blob/v1.31.0/docs/opennfr.md); it is still experimental there. Plain Gatling assertions work as well, see [Assertions](../reference/assertions.md).
