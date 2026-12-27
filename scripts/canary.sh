@@ -23,13 +23,15 @@ protocols() {
     grep -o '"[^"]*"' | tr -d '"' | grep -vx all
 }
 
+# MixedLoad does not read -Dprotocols, so it runs once, with http.
 simulations() {
-  grep -l 'extends Simulation' "$sources"/*.scala | sed 's|.*/||; s|\.scala$||'
+  grep -l 'extends Simulation' "$sources"/*.scala | sed 's|.*/||; s|\.scala$||' |
+    if [ "$1" = http ]; then cat; else grep -vx MixedLoad; fi
 }
 
 profile_of() {
   case $1 in
-    http) echo "" ;;
+    http) echo picatinny ;;
     kafka-avro) echo kafka ;;
     *) echo "$1" ;;
   esac
@@ -44,7 +46,7 @@ run() {
   profile=$(profile_of "$protocol")
   rm -rf "${results:?}/$protocol"
   trap 'docker compose --profile all down -v >/dev/null 2>&1' EXIT
-  docker compose ${profile:+--profile "$profile"} up -d --wait --wait-timeout 180 || return 1
+  docker compose --profile "$profile" up -d --wait --wait-timeout 180 || return 1
   docker compose run --rm runner "umask 000 && bash scripts/canary.sh in-runtime $protocol"
 }
 
@@ -77,6 +79,11 @@ in_runtime() {
     -DkafkaUrl=kafka:19092
     -DschemaRegistryUrl=http://schema-registry:8081
     -DamqpHost=rabbitmq
+    -DpicatinnyStand=true
+    -DsessionStore=redis
+    -DredisHost=redis
+    -DinvoiceUrl=http://wiremock:8080
+    -DvaultUrl=http://wiremock:8080
   )
   reuse_downloads
   resolve || return 1
@@ -84,7 +91,7 @@ in_runtime() {
     sbt -batch "${targets[@]}" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" || return 1
   fi
   mkdir -p target/gatling
-  for simulation in $(simulations); do
+  for simulation in $(simulations "$protocol"); do
     out=$results/$protocol/$simulation
     rm -rf "$out"
     mkdir -p "$out"
@@ -167,7 +174,7 @@ report() {
     echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
   } >"$summary"
   for protocol in $(protocols); do
-    for simulation in $(simulations); do
+    for simulation in $(simulations "$protocol"); do
       out=$dir/$protocol/$simulation
       status=$(status_of "$out")
       [ "$status" = ok ] || verdict=1

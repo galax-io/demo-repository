@@ -1,0 +1,29 @@
+apiVersion: galaxio.org/v1alpha1
+kind: PerformanceTestProfiles
+metadata:
+  name: storefront
+  description: What visitors do before they buy
+spec:
+  profiles:
+    - name: browsing
+      period: any day
+      protocol: http
+      profile:
+        - request: Storefront home
+          intensity: 600 rph
+          params:
+            method: GET
+            path: /get?page=home
+        - request: Storefront search
+          intensity: 300 rph
+          params:
+            method: GET
+            path: /get?page=search
+        - request: Storefront add to cart
+          intensity: 100 rph
+          params:
+            method: POST
+            path: /anything/cart
+            headers:
+              - 'Content-Type: application/json'
+            body: '{"sku": "sku-1", "quantity": 1}'

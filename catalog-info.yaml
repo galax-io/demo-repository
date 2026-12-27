@@ -6,7 +6,7 @@ metadata:
   annotations:
     github.com/project-slug: galax-io/demo-repository
     galaxio.io/uses.templates-gatling: "template: base layout and versions follow gatling/scala-sbt"
-    galaxio.io/uses.gatling-picatinny: "api: configuration, Faker/GeneratedFeeder, and load banner"
+    galaxio.io/uses.gatling-picatinny: "api: configuration, feeders, body templates, JWT, YAML load profile, transactions, Redis, session storage, and load banner"
     galaxio.io/uses.gatling-jdbc-plugin: "api: PostgreSQL JDBC end-to-end delivery scenario"
     galaxio.io/uses.gatling-kafka-plugin: "api: Kafka plain and Avro request-reply scenarios"
     galaxio.io/uses.gatling-amqp-plugin: "api: RabbitMQ AMQP request-reply scenario"

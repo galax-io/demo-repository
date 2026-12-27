@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/v1/auth/approle/login",
+    "bodyPatterns": [
+      { "equalToJson": { "role_id": "demo-role", "secret_id": "demo-secret-id" } }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "auth": { "client_token": "demo-vault-token" } }
+  }
+}

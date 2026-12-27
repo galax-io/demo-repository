@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/invoices",
+    "headers": { "Content-Type": { "contains": "application/xml" } },
+    "bodyPatterns": [
+      { "matchesXPath": "/invoice[orderId and amount]" }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/xml" },
+    "transformers": ["response-template"],
+    "body": "<invoice><orderId>{{xPath request.body '/invoice/orderId/text()'}}</orderId><amount>{{xPath request.body '/invoice/amount/text()'}}</amount><status>issued</status></invoice>"
+  }
+}

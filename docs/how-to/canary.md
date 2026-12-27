@@ -1,12 +1,12 @@
 # How-to: The Canary
 
-The `canary` workflow answers one question: do the published Galaxio pieces still work together? It runs every simulation for every `-Dprotocols` value inside the runtime image of the `runner` service, decodes each `simulation.log` with the `galaxio report gatling` that ships in that image, and writes a summary table to the run page.
+The `canary` workflow answers one question: do the published Galaxio pieces still work together? It runs `Debug`, `Stability`, and `MaxPerformance` for every `-Dprotocols` value, and `MixedLoad` once, with `http` and the `picatinny` Compose profile, inside the runtime image of the `runner` service, decodes each `simulation.log` with the `galaxio report gatling` that ships in that image, and writes a summary table to the run page.
 
 It runs daily, by hand, on every pull request (forks and Dependabot included) and on pushes to `main`. No secret is needed.
 
 ## What Makes It Red
 
-`galaxio report gatling` prints numbers, not a verdict, and `Stability` and `MaxPerformance` have no assertions. The canary therefore judges each run itself:
+`galaxio report gatling` prints numbers, not a verdict, and only `Debug` has assertions. The canary therefore judges each run itself:
 
 | Verdict | Meaning |
 | --- | --- |

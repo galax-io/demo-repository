@@ -28,7 +28,7 @@ Base HTTP target only:
 docker compose up -d --wait
 ```
 
-All protocol targets (`httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ):
+All protocol targets (`httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ, Redis, WireMock):
 
 ```bash
 docker compose --profile all up -d --wait
@@ -57,6 +57,7 @@ If you change scenarios, feeders, simulations, configuration, or Compose service
 sbt -batch "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
 sbt -batch "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
 sbt -batch -Dprotocols=all,kafka-avro "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
+sbt -batch -DpicatinnyStand=true "Gatling/testOnly org.galaxio.performance.demo.showcase.MixedLoad"
 galaxio report gatling
 ```
 

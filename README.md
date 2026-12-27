@@ -51,7 +51,8 @@ Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Co
 | `jdbc` | `postgres` | `jdbc` |
 | `kafka` | `kafka`, `schema-registry` | `kafka`, `kafka-avro` |
 | `amqp` | `rabbitmq` | `amqp` |
-| `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq` | `all` (`http,jdbc,kafka,amqp`) |
+| `picatinny` | `redis`, `wiremock` | — (used by `MixedLoad` with `-DpicatinnyStand=true`) |
+| `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq`, `redis`, `wiremock` | `all` (`http,jdbc,kafka,amqp`) |
 
 `kafka-avro` is kept outside `all` because you register and download the Avro schema first:
 
@@ -70,8 +71,9 @@ All simulations live in `org.galaxio.performance.demo.showcase`:
 | `Debug` | 1 user per selected protocol (plus 1 setup user for JDBC table creation), max 1 minute | Zero failed requests and at least 1 successful check request per selected protocol |
 | `Stability` | Ramp `0` to `intensity` over `rampDuration`, then constant `intensity` for `stageDuration` | None |
 | `MaxPerformance` | `stagesNumber` steps up to `intensity`, each lasting `stageDuration` with `rampDuration` ramps | None |
+| `MixedLoad` | Browsing visitors at `intensity`, new customers at `checkoutIntensity`, and returning customers from the second run on; each ramps over `rampDuration`, then stays constant for `stageDuration` | None |
 
-`intensity` applies to each selected protocol. `Stability` and `MaxPerformance` print the Picatinny load banner (`Picatinny Gatling Run`, `Workload`) without extra environment variables.
+`intensity` applies to each selected protocol. `MixedLoad` ignores `-Dprotocols`: it needs only `httpbin` and shows the features of Picatinny together, see [docs/reference/picatinny.md](docs/reference/picatinny.md). `Stability`, `MaxPerformance`, and `MixedLoad` print the Picatinny load banner (`Picatinny Gatling Run`, `Workload`) without extra environment variables.
 
 ## Parameters
 
@@ -100,6 +102,16 @@ Defaults are defined in `src/test/resources/simulation.conf` and overridden via 
 | `amqpLogin` | `guest` | — |
 | `amqpPassword` | `guest` | — |
 | `amqpQueue` | `my_queue` | — |
+| `checkoutIntensity` | `20 rpm` | — |
+| `sessionStore` | `file` (or `redis`, `postgres`) | — |
+| `picatinnyStand` | `false` | — |
+| `redisHost` | `localhost` | `redis` |
+| `redisPort` | `6379` | — |
+| `invoiceUrl` | `http://localhost:8200` | `http://wiremock:8080` |
+| `vaultUrl` | `http://localhost:8200` | `http://wiremock:8080` |
+| `vaultRoleId` | `demo-role` | — |
+| `vaultSecretId` | `demo-secret-id` | — |
+| `jwtSecret` | `demo-jwt-secret-of-the-local-stand` | — |
 
 ## Published Ports
 
@@ -113,6 +125,8 @@ Every port binds strictly to `127.0.0.1`:
 | `schema-registry` | `8081` | Confluent Schema Registry API |
 | `rabbitmq` | `5672` | AMQP 0-9-1 broker |
 | `rabbitmq` | `15672` | RabbitMQ management UI |
+| `redis` | `6379` | Shared stock and saved sessions of `MixedLoad` |
+| `wiremock` | `8200` | Stubs of Vault and of the XML invoice service |
 
 ## Reading Results
 

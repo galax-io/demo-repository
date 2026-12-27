@@ -19,17 +19,17 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 - [Project Layout](reference/project-layout.md) — files, packages, and where each responsibility lives.
 - [Configuration](reference/configuration.md) — `simulation.conf`, `gatling.conf`, `logback.xml`, and load profiles.
-- [Feeders](reference/feeders.md) — CSV search queries and Picatinny `GeneratedFeeder` / `Faker`.
+- [Feeders](reference/feeders.md) — CSV search queries, Picatinny `GeneratedFeeder` / `Faker`, and data from HTTP, the environment, and Vault.
 - [Checks](reference/checks.md) — response and delivery verification across all protocols.
 - [Assertions](reference/assertions.md) — `Debug` pass/fail contract and exit codes.
 - [HTTP Protocol](reference/http.md) — `go-httpbin` target, headers, and echoed payload checks.
 - [JDBC Protocol](reference/jdbc.md) — PostgreSQL setup, `insertInto`, and parameterized `queryP`.
 - [Kafka Protocol](reference/kafka.md) — KRaft broker listeners, `requestReply`, and plain JSON round trips.
 - [AMQP Protocol](reference/amqp.md) — RabbitMQ durable queue declaration and `requestReply`.
-- [Picatinny Integration](reference/picatinny.md) — `SimulationConfig`, `GeneratedFeeder`, `Utility.banner`, and logging.
+- [Picatinny Integration](reference/picatinny.md) — every group of Picatinny features and the file that shows it.
 
 ## Explanation
 
-- [Relationship to `templates-gatling`](explanation/templates-gatling.md) — pinned baseline `scala-sbt` (`f1bb53c`) and intentional divergences `D-1` through `D-14`.
+- [Relationship to `templates-gatling`](explanation/templates-gatling.md) — pinned baseline `scala-sbt` (`f1bb53c`) and intentional divergences `D-1` through `D-15`.
 - [Focusing Comments on Galaxio Features](explanation/teaching-comments.md) — why comments explain user-facing Galaxio features rather than every Gatling action.
 - [Anti-Patterns and What to Do Instead](explanation/anti-patterns.md) — common Gatling and multi-protocol mistakes avoided in this stand.
