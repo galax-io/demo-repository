@@ -14,6 +14,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a load test that sends orders and checks the replies.
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 - [Simulate a Realistic Checkout with `gatling-picatinny`](tutorials/checkout.md) — mix browsing visitors with customers who sign in, order, and pay.
+- [Give Every User the Right Data](tutorials/test-data.md) — take data from a generator, a file, or Redis, and never use a one-time value twice.
 - [Set Requirements and Get a Verdict](tutorials/requirements.md) — write the requirements in an OpenNFR file and let the test pass or fail by them.
 - [Upgrade a Project to a Tested Set of Versions](tutorials/upgrade.md) — move an old release of this project to Gatling 3.13 and compare the runs.
 
