@@ -47,9 +47,14 @@ esac
 # A new user has no settings, so the settings of this machine are left out.
 export GALAXIO_CONFIG=$PWD/target/new-project/no-config.yaml
 galaxio version || exit 2
-rm -rf "$project"
-mkdir -p "$project"
-galaxio template init "gatling/$template" --set Name=orders-api -d "$project" || exit 1
+# galaxio does not repeat a failed download, and GitHub answers 503 now and then.
+for attempt in 1 2 3; do
+  rm -rf "$project"
+  mkdir -p "$project"
+  galaxio template init "gatling/$template" --set Name=orders-api -d "$project" && break
+  [ "$attempt" -lt 3 ] || exit 1
+  sleep $((attempt * 10))
+done
 chmod -R a+rwX "$project"
 
 export COMPOSE_FILE=docker-compose.yml:scripts/docker-compose.new-project.yml
