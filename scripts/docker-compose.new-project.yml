@@ -2,7 +2,7 @@
 # It is added to docker-compose.yml of the stand, so `.` is the root of the repository.
 services:
   runner-maven:
-    image: galaxioteam/gatling-maven-runtime:17-0.8.0
+    image: galaxioteam/gatling-maven-runtime:17-0.11.0
     platform: linux/amd64
     profiles: ["runner"]
     working_dir: /home/nonroot/project
@@ -10,7 +10,7 @@ services:
       - .:/home/nonroot/project
 
   runner-gradle:
-    image: galaxioteam/gatling-gradle-runtime:17-0.8.0
+    image: galaxioteam/gatling-gradle-runtime:17-0.11.0
     platform: linux/amd64
     profiles: ["runner"]
     working_dir: /home/nonroot/project
