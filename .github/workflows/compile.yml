@@ -38,7 +38,7 @@ jobs:
       # `upgrade` belongs to the release v0.3.0: new-project.yml follows its page.
       - name: Compile the code of the tutorials
         run: |
-          for lesson in jdbc kafka amqp checkout; do cp -R "examples/tutorials/$lesson/src" .; done
+          for lesson in jdbc kafka amqp checkout read-report; do cp -R "examples/tutorials/$lesson/src" .; done
           sbt -batch Test/scalafmtCheck Test/compile
           cp -R examples/tutorials/requirements/src .
           sbt -batch Test/scalafmtCheck Test/compile

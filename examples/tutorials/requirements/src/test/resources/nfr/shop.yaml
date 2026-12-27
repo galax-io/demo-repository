@@ -16,3 +16,9 @@ spec:
         loadtest.request.name: Place order
       criteria:
         - {displayName: fast for 99%, metric: loadtest.request.duration, aggregation: p99, op: lt, threshold: 500, unit: ms}
+
+    - name: home-page
+      selector:
+        loadtest.request.name: Home page
+      criteria:
+        - {displayName: fast for 95%, metric: loadtest.request.duration, aggregation: p95, op: lt, threshold: 200, unit: ms}
