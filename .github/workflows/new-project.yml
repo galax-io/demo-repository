@@ -30,7 +30,7 @@ jobs:
       - name: Run every command of the page and compare the output
         env:
           TUTORIAL: ${{ matrix.tutorial }}
-        run: bash .github/ci/tutorial.sh "docs/tutorials/$TUTORIAL.md"
+        run: bash scripts/tutorial.sh "docs/tutorials/$TUTORIAL.md"
 
   templates:
     name: List templates
@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - id: list
-        run: echo "templates=$(bash .github/ci/new-project.sh templates)" >> "$GITHUB_OUTPUT"
+        run: echo "templates=$(bash scripts/new-project.sh templates)" >> "$GITHUB_OUTPUT"
 
   project:
     name: New project ${{ matrix.template }}
@@ -67,4 +67,4 @@ jobs:
       - name: Create a project and run its simulations
         env:
           TEMPLATE: ${{ matrix.template }}
-        run: bash .github/ci/new-project.sh "$TEMPLATE"
+        run: bash scripts/new-project.sh "$TEMPLATE"

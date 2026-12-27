@@ -8,7 +8,7 @@
 #   new-project.sh <template>   scala-sbt, scala-gradle, java-maven, java-gradle, kotlin-maven, kotlin-gradle
 set -uo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 readonly template=${1:?template or templates}
 readonly templates=(scala-sbt scala-gradle java-maven java-gradle kotlin-maven kotlin-gradle)
@@ -52,7 +52,7 @@ mkdir -p "$project"
 galaxio template init "gatling/$template" --set Name=orders-api -d "$project" || exit 1
 chmod -R a+rwX "$project"
 
-export COMPOSE_FILE=docker-compose.yml:.github/ci/docker-compose.yml
+export COMPOSE_FILE=docker-compose.yml:scripts/docker-compose.new-project.yml
 trap 'docker compose --profile all down -v >/dev/null 2>&1' EXIT
 docker compose up -d --wait --wait-timeout 180 || exit 1
 

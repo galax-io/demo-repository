@@ -16,7 +16,7 @@ updates:
   - package-ecosystem: docker-compose
     directories:
       - /
-      - /.github/ci
+      - /scripts
     schedule:
       interval: weekly
       day: wednesday
