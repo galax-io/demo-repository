@@ -39,6 +39,8 @@ The file holds three requirements that a person can read as well:
 
 The first one matters more than it seems: a run that sent nothing has no slow requests either.
 
+We set no requirement on the time of the transaction `Checkout`, because of the [known defect](checkout.md#3-mix-customers-with-visitors) in Picatinny `1.31.0`.
+
 ## 2. Let the Test Judge Itself
 
 We connect the file to the simulation. We replace `src/test/scala/org/galaxio/performance/checkout/Stability.scala`:
@@ -160,10 +162,7 @@ object CheckoutActions {
     http("Pay for order")
       .post("/anything/payments")
       .header("Authorization", "#{Authorization}")
-      .jsonBody(
-        "orderId" ~ "orderId",
-        "amount" ~ "amount",
-      )
+      .body(StringBody("""{"orderId": "#{orderId}", "amount": "#{amount}"}"""))
       .check(status.is(200))
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
       .check(jsonPath("$.json.amount").is("#{amount}")),

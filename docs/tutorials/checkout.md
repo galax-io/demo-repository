@@ -241,10 +241,7 @@ object CheckoutActions {
     http("Pay for order")
       .post("/anything/payments")
       .header("Authorization", "#{Authorization}")
-      .jsonBody(
-        "orderId" ~ "orderId",
-        "amount" ~ "amount",
-      )
+      .body(StringBody("""{"orderId": "#{orderId}", "amount": "#{amount}"}"""))
       .check(status.is(200))
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
       .check(jsonPath("$.json.amount").is("#{amount}")),
@@ -415,7 +412,12 @@ requests    85 (85 ok, 0 failed)
 
 Notice the shares of the three pages: they are close to the profile, but not equal to it, because each visitor chooses at random.
 
-One warning about the time of `Checkout`: Picatinny `1.31.0` mixes up the times when several customers are in the transaction at once. The number of transactions and their failures are right in any case.
+> **Known defect in `gatling-picatinny` `1.31.0`: the time of overlapping transactions.**
+>
+> - **Works now:** when several customers are in a transaction at once, their times are mixed up. In our check 20 customers spent 2 seconds each in a transaction, and the report showed from 6 ms to 11.5 s.
+> - **Expected:** about 2 s for each of them.
+> - **Not affected:** the number of transactions, their failures, and the time while only one customer is in the transaction, as in `Debug`.
+> - **Fix:** planned for Picatinny 2.0.
 
 ## What We Have Now
 

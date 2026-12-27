@@ -53,10 +53,7 @@ object CheckoutActions {
     http("Pay for order")
       .post("/anything/payments")
       .header("Authorization", "#{Authorization}")
-      .jsonBody(
-        "orderId" ~ "orderId",
-        "amount" ~ "amount",
-      )
+      .body(StringBody("""{"orderId": "#{orderId}", "amount": "#{amount}"}"""))
       .check(status.is(200))
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
       .check(jsonPath("$.json.amount").is("#{amount}")),
