@@ -161,6 +161,8 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 
 - [Tutorial: Create a project and get your first report](docs/tutorials/first-report.md)
 - [Tutorial: Turn an OpenAPI description into a load test](docs/tutorials/openapi.md)
+- [Tutorial: Run a load test in GitHub Actions](docs/tutorials/ci.md)
+- [Tutorial: Add a scenario with an AI agent](docs/tutorials/agent.md)
 - [Tutorial: First run](docs/tutorials/first-run.md)
 - Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
 - Tutorials on `gatling-picatinny`: [a realistic checkout](docs/tutorials/checkout.md) and [requirements with a verdict](docs/tutorials/requirements.md)

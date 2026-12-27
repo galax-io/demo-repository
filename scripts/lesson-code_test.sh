@@ -40,6 +40,7 @@ mkdir -p "$tmp/docs/tutorials"
   block src/b/B.yaml third
   block src/b/C.json fourth
   printf 'We replace `project/D.sbt`:\n\n```scala\nfifth\n```\n\n'
+  printf 'We create `.github/workflows/e.yml`:\n\n```yaml\nsixth\n```\n\n'
 } >"$tmp/docs/tutorials/requirements.md"
 echo "no code here" >"$tmp/docs/tutorials/setup.md"
 
@@ -50,6 +51,7 @@ expect "a later block replaces an earlier one" 0 grep -qx second "$tmp/examples/
 expect "a lesson keeps the files of the one it continues" 0 test -f "$tmp/examples/tutorials/requirements/src/A.scala"
 expect "a json block goes into its file" 0 grep -qx fourth "$tmp/examples/tutorials/requirements/src/b/C.json"
 expect "a build file is written as well" 0 grep -qx fifth "$tmp/examples/tutorials/requirements/project/D.sbt"
+expect "a workflow is written as well" 0 grep -qx sixth "$tmp/examples/tutorials/requirements/.github/workflows/e.yml"
 expect "a page without code gets no directory" 1 test -e "$tmp/examples/tutorials/setup"
 
 echo "changed by hand" >"$tmp/examples/tutorials/checkout/src/A.scala"
