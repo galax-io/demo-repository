@@ -6,6 +6,8 @@ Self-contained Gatling multi-protocol E2E load-testing demo stand and Diátaxis 
 
 > **Local-only credentials:** The stand uses fixed demo credentials (`postgres`/`postgres`, `guest`/`guest`) that are acceptable only for local, throwaway runs on `127.0.0.1`. Do not reuse them in shared or production environments.
 
+> **New to Galaxio?** Start with the tutorial [Create a Project and Get Your First Report](docs/tutorials/first-report.md): from an empty directory to a report, with only Docker installed.
+
 ## Prerequisites
 
 - `git`
@@ -131,6 +133,7 @@ The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of e
 
 Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.md):
 
+- [Tutorial: Create a project and get your first report](docs/tutorials/first-report.md)
 - [Tutorial: First run](docs/tutorials/first-run.md)
 - [How-to guides](docs/README.md#how-to-guides)
 - [Reference](docs/README.md#reference)
