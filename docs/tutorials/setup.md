@@ -1,34 +1,33 @@
 # Tutorial: Set Up the Demo Project
 
-In this tutorial we will get the demo project, start PostgreSQL, Kafka, and RabbitMQ, and compile the simulations. The lessons on the protocol plugins begin where this page ends. We will not install Java or `sbt`: they are in the Galaxio runtime image.
+In this tutorial we will get the demo project, start PostgreSQL, Kafka, and RabbitMQ, and compile the simulations. The lessons on the protocol plugins begin where this page ends.
 
 ## Before We Start
 
-We need macOS or Linux with `git` and a running Docker. Let's check Docker Compose in a terminal:
+We need `git`, Docker with Compose v2, [JDK 17](https://adoptium.net/temurin/releases/?version=17), and [`sbt`](https://www.scala-sbt.org/download/). Let's check them in a terminal:
 
 ```bash
-docker compose version --short
+git --version
+docker compose version
+java -version
+sbt --version
 ```
 
-The output is a version number, 2 or newer. If it is an error instead, start Docker and run the command again.
-
-We keep this terminal open for the lessons as well.
+Each command prints a version. For Java it starts with `17`.
 
 ## 1. Get the Project
 
 ```bash
 git clone https://github.com/galax-io/demo-repository.git
 cd demo-repository
-mkdir -p src/test/scala/org/galaxio/performance/tutorial
-chmod -R a+rwX .
 ```
 
-The new directory `tutorial` is for the simulations we will write. The last command lets the container write its reports into the project.
+We open this directory in an editor or an IDE: in the lessons we will add Scala files to it.
 
 ## 2. Start the Systems
 
 ```bash
-docker compose --profile jdbc --profile kafka --profile amqp up -d --wait
+docker compose --profile all up -d --wait
 docker compose ps --format '{{.Service}}: {{.State}}'
 ```
 
@@ -42,29 +41,15 @@ rabbitmq: running
 
 ## 3. Compile the Project
 
-We compile the simulations that are already in the project. This also downloads the plugins, so the lessons start faster:
-
 ```bash
-docker compose run --rm runner 'umask 000 && sbt -batch Test/compile'
+sbt Test/compile
 ```
 
-It takes a few minutes. The project is ready when the last line starts with `[success]`.
-
-## 4. Make a Short Command
-
-In the lessons we run a simulation many times. Let's give that long command a name:
-
-```bash
-simulate() {
-  docker compose run --rm runner "umask 000 && sbt -batch ${*:2} 'Gatling/testOnly org.galaxio.performance.tutorial.$1'"
-}
-```
-
-The command prints nothing. It lives in this terminal: in a new one, go to `demo-repository` and enter it again.
+The first time, `sbt` downloads the libraries, the Galaxio plugins among them. The project is ready when the last line starts with `[success]`.
 
 ## What We Have Now
 
-We have a compiled project next to three running systems. Now we can write a simulation:
+We have a compiled project next to the running systems. Now we can write a simulation:
 
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](jdbc.md)
 - [Load-Test Kafka with `gatling-kafka-plugin`](kafka.md)

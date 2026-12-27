@@ -7,9 +7,9 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 - [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the three lessons below begin here.
-- [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a simulation that inserts orders and checks the rows it reads back.
-- [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a simulation that sends orders and checks the replies.
-- [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a simulation that publishes orders and checks the replies.
+- [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.
+- [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a load test that sends orders and checks the replies.
+- [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 
 ## How-to Guides
 

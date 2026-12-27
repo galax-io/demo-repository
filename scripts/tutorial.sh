@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Follows a tutorial the way a reader does: runs every `bash` block of the given pages in order, in one shell, in an
 # empty directory with an empty home directory, and checks that each `text` block shows what the command
-# before it printed.
+# before it printed. A `scala` block goes into the file that the line before it names, as in: We create `src/A.scala`:
+# Simulations without assertions end with 0 even when requests fail, so a failed request in a report fails the run.
 # Numbers, times, commit hashes, generated order fields and directories differ from run to run, so they are left out of the comparison.
 #
 #   tutorial.sh docs/tutorials/first-report.md
@@ -20,11 +21,18 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/steps" "$work/home" "$work/reader"
 
 awk -v dir="$work/steps" '
-  /^```/ && inside { close(file); inside = 0; next }
+  /^```/ && inside { if (source) print "END_OF_FILE" > file; close(file); inside = 0; source = ""; next }
   /^```bash$/ { step++; file = sprintf("%s/%02d.sh", dir, step); inside = 1; next }
   /^```text$/ { file = sprintf("%s/%02d.txt", dir, step); inside = 1; next }
+  /^```scala$/ && match(before, /`[^`]+\.scala`/) {
+    source = substr(before, RSTART + 1, RLENGTH - 2)
+    step++; file = sprintf("%s/%02d.sh", dir, step); inside = 1
+    printf "mkdir -p \"$(dirname %s)\"\ncat > %s <<\"END_OF_FILE\"\n", source, source > file
+    next
+  }
   /^```/ { file = "/dev/null"; inside = 1; next }
-  inside { print > file }
+  inside { print > file; next }
+  NF { before = $0 }
 ' "$@"
 
 steps=("$work"/steps/*.sh)
@@ -72,6 +80,13 @@ for expected in "$work"/steps/*.txt; do
       problems=1
     }
   done < <(normalize <"$expected")
+done
+for printed in "$work"/steps/*.out; do
+  failed=$(sed $'s/\x1b\\[[0-9;]*[A-Za-z]//g' "$printed" | grep -E '^> request count +\|.*\| +[1-9][0-9]* *$')
+  [ -z "$failed" ] || {
+    echo "FAILED REQUESTS in step $(basename "$printed" .out): $failed" >&2
+    problems=1
+  }
 done
 [ "$problems" -eq 0 ] && echo "OK: $*, ${#steps[@]} steps"
 exit "$problems"
