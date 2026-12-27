@@ -41,14 +41,27 @@
     },
     {
       "customType": "regex",
-      "description": "The runtime image that the first tutorial names.",
+      "description": "The images that the first tutorial and the build of an agent name.",
       "managerFilePatterns": [
-        "docs/tutorials/first-report.md"
+        "docs/tutorials/first-report.md",
+        ".ai-sdlc/verification.yaml"
       ],
       "matchStrings": [
-        "(?<depName>galaxioteam/gatling-sbt-runtime):(?<currentValue>\\d+-\\d+\\.\\d+\\.\\d+)"
+        "(?<depName>galaxioteam/gatling-sbt-(?:runtime|builder)):(?<currentValue>\\d+-\\d+\\.\\d+\\.\\d+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Links to the documents of a library at the version in use.",
+      "managerFilePatterns": [
+        "docs/tutorials/requirements.md"
+      ],
+      "matchStrings": [
+        "galax-io/(?<depName>gatling-picatinny)/blob/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "packageNameTemplate": "org.galaxio:{{{depName}}}_2.13",
+      "datasourceTemplate": "maven"
     }
   ],
   "packageRules": [

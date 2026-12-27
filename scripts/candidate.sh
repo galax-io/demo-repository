@@ -28,10 +28,17 @@ commit_of() {
 }
 
 # Package repositories answer HTTP 429 to repeated downloads from shared runners, so downloads are kept in target/deps,
-# as the canary keeps them, and a failed resolution is tried again.
-readonly sbt_env="umask 000; export COURSIER_CACHE=$workspace/target/deps/coursier/v1; \
-export SBT_OPTS=\"\${SBT_OPTS:-} -Dsbt.boot.directory=$workspace/target/deps/boot\"; \
+# as the canary keeps them, starting with those of the image, and a failed resolution is tried again.
+readonly deps=$workspace/target/deps
+readonly sbt_env="umask 000; mkdir -p $deps/coursier $deps/boot; \
+cp -an \"\$HOME/.cache/coursier/.\" $deps/coursier/ 2>/dev/null; cp -an \"\$HOME/.sbt/boot/.\" $deps/boot/ 2>/dev/null; \
+export COURSIER_CACHE=$deps/coursier/v1; \
+export SBT_OPTS=\"\${SBT_OPTS:-} -Dsbt.boot.directory=$deps/boot -Dcoursier.cache=$deps/coursier/v1\"; \
 again() { for pause in 60 120 0; do \"\$@\" && return 0; [ \$pause = 0 ] || sleep \$pause; done; return 1; }"
+
+open_deps() {
+  mkdir -p target/deps && chmod a+rwX target target/deps
+}
 
 built() {
   [ -f "candidate/org/galaxio/$artifact/$1/$artifact-$1.jar" ] || die "candidate/ has no build $1: run candidate.sh build"
@@ -43,8 +50,9 @@ build() {
   checkout=$(cd "$1" 2>/dev/null && pwd) || die "no directory $1" 2
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$commit" ] || die "$checkout is not at $commit" 2
   rm -rf candidate
-  mkdir -p candidate target/deps
-  chmod a+rwX candidate target target/deps
+  mkdir -p candidate
+  chmod a+rwX candidate
+  open_deps
   docker compose run --rm --no-deps -v "$checkout:/home/nonroot/library" \
     -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' runner "$sbt_env
     cd ../library
@@ -75,8 +83,7 @@ use() {
 resolvers += "candidate" at (baseDirectory.value / "candidate").toURI.toString
 dependencyOverrides += "org.galaxio" %% "gatling-picatinny" % "$version"
 SBT
-  mkdir -p target/deps
-  chmod a+rwX target target/deps
+  open_deps
   docker compose run --rm --no-deps runner "$sbt_env
     again sbt -batch 'export Test/dependencyClasspath' >target/candidate-classpath.txt" || die "the classpath cannot be read"
   only_candidate "$version" target/candidate-classpath.txt
@@ -128,19 +135,20 @@ example() {
   cp -R "$source/$sources/$package" "$project/$sources/$package" || die "the library has no example for $template"
   case $template in
     scala-sbt)
-      cp "$source/$resources"/{logback.xml,opennfr-e2e.yaml} "$project/$resources/"
-      cat >>"$project/build.sbt" <<SBT
+      cp "$source/$resources"/{logback.xml,opennfr-e2e.yaml} "$project/$resources/" &&
+        cat >>"$project/build.sbt" <<SBT
 
 resolvers += "candidate" at "file://$workspace/candidate"
 libraryDependencies += "org.wiremock" % "wiremock" % "$wiremock" % Test
 SBT
       ;;
     java-maven)
-      cp -R "$source/$resources"/{jwtTemplates,phoneTemplates} "$project/$resources/"
-      awk -v version="$wiremock" '
+      cp -R "$source/$resources"/{jwtTemplates,phoneTemplates} "$project/$resources/" &&
+        awk -v version="$wiremock" '
         { line[NR] = $0 }
         /<\/dependencies>/ { last = NR }
         END {
+          if (!last) exit 1
           for (i = 1; i <= NR; i++) {
             if (i == last) print "<dependency><groupId>org.wiremock</groupId><artifactId>wiremock</artifactId><version>" version "</version><scope>test</scope></dependency>"
             print line[i]
@@ -148,8 +156,8 @@ SBT
         }' "$project/pom.xml" >"$project/pom.new" && mv "$project/pom.new" "$project/pom.xml"
       ;;
     kotlin-gradle)
-      cp -R "$source/$resources"/{jwtTemplates,phoneTemplates} "$project/$resources/"
-      cat >>"$project/build.gradle.kts" <<GRADLE
+      cp -R "$source/$resources"/{jwtTemplates,phoneTemplates} "$project/$resources/" &&
+        cat >>"$project/build.gradle.kts" <<GRADLE
 
 repositories { maven { url = uri("$workspace/candidate") } }
 dependencies { gatling("org.wiremock:wiremock:$wiremock") }
@@ -157,28 +165,37 @@ GRADLE
       ;;
   esac || die "the example of $template cannot be put into the project"
   chmod -R a+rwX "$project"
+  open_deps
 
   COMPOSE_FILE=docker-compose.yml:scripts/docker-compose.new-project.yml \
     docker compose run --rm --no-deps "$runner" "$sbt_env
       cd $project && mkdir -p target && $run" || die "the example of $template ended with an error"
   only_candidate "$version" "$project/$resolved"
-  judge "$template" "$project/$reports"
+  judge "$template" "$project/$reports" "$source/$sources/$package"
 }
 
-# judge <template> <directory of runs>: three simulations ran, each sent requests, none failed
+# judge <template> <directory of runs> <directory of the example>: every simulation of the example ran, each sent requests,
+# none failed. Gatling names the directory of a run after the simulation, in lower case.
 judge() {
-  local run ran=0 problems=0
-  for run in "$2"/*/; do
-    [ -f "$run/simulation.log" ] || continue
-    ran=$((ran + 1))
+  local names name run ran=0 problems=0
+  names=$(sed -nE 's/.*class +([A-Za-z0-9]+) *(extends|:) *Simulation.*/\1/p' "$3"/*.*)
+  [ -n "$names" ] || die "the example of $1 has no simulations"
+  for name in $names; do
+    run=$(ls -d "$2/$(tr '[:upper:]' '[:lower:]' <<<"$name")"-* 2>/dev/null | tail -1)
+    if [ ! -f "$run/simulation.log" ]; then
+      echo "FAILED: $name did not run" >&2
+      problems=1
+      continue
+    fi
     rm -f "$run/js/stats.json"
-    galaxio report gatling "${run%/}" -o stats >/dev/null &&
-      jq -e '.stats.numberOfRequests | .total > 0 and .ko == 0' "$run/js/stats.json" >/dev/null || {
+    if galaxio report gatling "$run" -o stats >/dev/null &&
+      jq -e '.stats.numberOfRequests | .total > 0 and .ko == 0' "$run/js/stats.json" >/dev/null; then
+      ran=$((ran + 1))
+    else
       echo "FAILED: $(basename "$run") sent no requests or some of them failed" >&2
       problems=1
-    }
+    fi
   done
-  [ "$ran" -ge 3 ] || die "$ran simulations of $1 ran, not 3"
   [ "$problems" -eq 0 ] || exit 1
   echo "OK: the example of $1 ran $ran simulations"
 }
@@ -187,7 +204,6 @@ case ${1:-}:$# in
   build:3) build "$2" "$3" ;;
   use:2) use "$2" ;;
   example:3) example "$2" "$3" ;;
-  judge:3) judge "$2" "$3" ;;
   *)
     sed -n '/^#   /p' "${BASH_SOURCE[0]}" >&2
     exit 2

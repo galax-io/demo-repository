@@ -140,7 +140,7 @@ Rationale: readers copy from this repository; it must never leak secrets or teac
 - `catalog-info.yaml` relations (`dependsOn` and `galaxio.io/uses.*`) MUST match the components the
   repository actually uses.
 - Documented `-D` parameters, commands, ports (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`,
-  `6379`, `8200`),
+  `6379`, `8200`, `8443`),
   and the `runner` service stay in step with `README.md`, `AGENTS.md`, and `docs/`.
 - The shared Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST
   stay byte-for-byte identical to its upstream template (`scripts/check-speckit.sh`).
