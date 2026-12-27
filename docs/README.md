@@ -6,6 +6,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
+- [Load PostgreSQL, Kafka, and RabbitMQ and Check Delivery](tutorials/check-delivery.md) — send orders through three systems, count what arrived, and see the test catch a broken delivery.
 
 ## How-to Guides
 

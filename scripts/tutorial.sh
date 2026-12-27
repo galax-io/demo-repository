@@ -2,7 +2,7 @@
 # Follows a tutorial the way a reader does: runs every `bash` block of the page in order, in one shell, in an
 # empty directory with an empty home directory, and checks that each `text` block shows what the command
 # before it printed.
-# Numbers, times, commit hashes and directories differ from run to run, so they are left out of the comparison.
+# Numbers, times, commit hashes, generated order fields and directories differ from run to run, so they are left out of the comparison.
 #
 #   tutorial.sh docs/tutorials/first-report.md
 set -uo pipefail
@@ -31,6 +31,7 @@ normalize() {
     -e $'s/\x1b\\[[0-9;]*[A-Za-z]//g' -e $'s/\r//g' \
     -e 's#(^|[[:space:]])/([^[:space:]]*/)?#\1/#g' \
     -e 's/commit [0-9a-f]+/commit #/' \
+    -e 's/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/#/g' -e 's/sku-[[:alnum:]]{10}/sku-#/g' \
     -e 's/[0-9]+(\.[0-9]+)*/#/g' -e 's/#ms/#s/g' \
     -e 's/[[:space:]]+/ /g' -e 's/^ //' -e 's/ $//'
 }
