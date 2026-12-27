@@ -49,10 +49,13 @@ sbt -batch scalafmtCheckAll scalafmtSbtCheck Test/compile
 bash scripts/check-rules.sh
 bash scripts/check-speckit.sh
 bash scripts/lesson-code.sh
+bash scripts/versions.sh
 rc=0; for t in scripts/*_test.sh .githooks/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
 ```
 
 The code of a lesson is written in its page. After you change it there, run `bash scripts/lesson-code.sh --write` to update `examples/tutorials/`.
+
+After you change a version in the build, run `bash scripts/versions.sh --write` to update `docs/reference/versions.md`.
 
 If you change scenarios, feeders, simulations, configuration, or Compose services, run the affected simulations against the running stand:
 

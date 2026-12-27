@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Keeps examples/tutorials/<lesson> equal to the code a reader has at the end of docs/tutorials/<lesson>.md.
-# The page is the source: a `scala`, `yaml` or `json` block goes into the file that the line before it names, as in
+# The page is the source: a `scala`, `yaml`, `json` or `hocon` block goes into the file that the line before it names, as in
 # scripts/tutorial.sh, and a later block replaces an earlier one.
 #
 #   lesson-code.sh            compare, exit 1 when a lesson and its directory differ
@@ -22,7 +22,7 @@ before() {
 extract() {
   awk -v root="$2" '
     /^```/ && inside { close(file); inside = 0; next }
-    /^```(scala|yaml|json)$/ && match(line, /`[^`]+\.(scala|yaml|json)`/) {
+    /^```(scala|yaml|json|hocon)$/ && match(line, /`[^`]+\.(scala|sbt|yaml|json|conf)`/) {
       file = root "/" substr(line, RSTART + 1, RLENGTH - 2)
       dir = file
       sub(/\/[^\/]*$/, "", dir)
