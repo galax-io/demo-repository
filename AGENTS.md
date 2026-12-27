@@ -26,7 +26,7 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 |---|---|
 | stand | end-to-end delivery checks for HTTP, JDBC, Kafka, Kafka Avro, and AMQP; `Stability` for load-shape changes |
 | runtime image | identical execution inside the `runner` service |
-| new project | `scripts/tutorial.sh` runs the commands of a tutorial and compares the output; `scripts/new-project.sh <template>` creates a project from each of the six templates with the released `galaxio` and runs it (`new-project` workflow) |
+| new project | CI only, never a step for a user: the `new-project` workflow runs the commands of a tutorial and compares the output, and creates and runs a project from each of the six templates with the released `galaxio` (`.github/ci/`) |
 | shell | git hooks, shared kit, and rules checks |
 
 ## Boundaries

@@ -143,8 +143,6 @@ Note that `galaxio report gatling` does not return a pass/fail verdict on reques
 
 The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of every protocol in the runtime image on a daily schedule, on pull requests and on pushes to `main`. See [docs/how-to/canary.md](docs/how-to/canary.md).
 
-The [`new-project` workflow](.github/workflows/new-project.yml) runs on the same events with the latest released `galaxio`. It follows the tutorial [Create a Project and Get Your First Report](docs/tutorials/first-report.md) command by command and compares the output, and it creates a new project from each of the six templates (Scala with sbt or Gradle, Java and Kotlin with Maven or Gradle) and runs its simulations in the runtime image of that build tool.
-
 ## Documentation
 
 Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.md):

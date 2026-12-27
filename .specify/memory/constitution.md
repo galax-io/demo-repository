@@ -15,8 +15,8 @@ container, RabbitMQ, Redis, and WireMock.
 - A run MUST NOT need an external service, an account, or a credential beyond pulling container
   images and build dependencies.
 - A change MUST NOT add a service to `docker-compose.yml` that no scenario or profile uses, except
-  the `runner`, `runner-maven`, and `runner-gradle` services, which run simulations in the runtime
-  images and are started only by `docker compose run`.
+  the `runner` service, which runs the simulations in the runtime image and is started only by
+  `docker compose run`.
 - Every protocol profile MUST consist solely of lightweight local containers and demonstrate its
   plugin's full working contract end to end.
 - An auxiliary external system that no Galaxio plugin tests, such as Vault, is a stub that answers
@@ -207,4 +207,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.3.1 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27
+**Version**: 3.3.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26
