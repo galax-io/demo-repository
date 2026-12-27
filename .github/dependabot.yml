@@ -13,6 +13,43 @@ updates:
           - "*"
     commit-message:
       prefix: "ci(deps)"
+  - package-ecosystem: maven
+    directory: /examples/java-maven
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "02:00"
+      timezone: Etc/UTC
+    groups:
+      java-maven:
+        patterns:
+          - "*"
+    # The plugins are built for one line of Gatling: a move to another line changes all of them by hand.
+    ignore:
+      - dependency-name: "io.gatling*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: gradle
+    directory: /examples/kotlin-gradle
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "02:00"
+      timezone: Etc/UTC
+    groups:
+      kotlin-gradle:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "io.gatling*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+    commit-message:
+      prefix: "chore(deps)"
   - package-ecosystem: docker-compose
     directories:
       - /

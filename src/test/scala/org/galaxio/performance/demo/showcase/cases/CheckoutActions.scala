@@ -32,9 +32,11 @@ object CheckoutActions extends Templates {
   /** `setJwtAsBearer` signs the token once per user and keeps it in the session: `Authorization = Bearer eyJhbGciOi...`. */
   val signIn: ChainBuilder = exec(_.setJwtAsBearer(customerToken))
 
-  /** go-httpbin accepts any bearer token and returns it: `{"authenticated": true, "token": "eyJhbGciOi..."}`. */
-  val openAccount: ChainBuilder = exec(
-    http("GET /bearer")
+  /** go-httpbin accepts any bearer token and returns it: `{"authenticated": true, "token": "eyJhbGciOi..."}`. New and returning
+    * customers give the request different names, so the report shows them apart.
+    */
+  def openAccount(requestName: String): ChainBuilder = exec(
+    http(requestName)
       .get("/bearer")
       .header("Authorization", "#{Authorization}")
       .check(status.is(200))
@@ -79,7 +81,11 @@ object CheckoutActions extends Templates {
       )
       .check(status.is(200))
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
-      .check(jsonPath("$.json.customer.email").is("#{email}")),
+      .check(jsonPath("$.json.runId").is("#{runId}"))
+      .check(jsonPath("$.json.customer.id").is("#{customerId}"))
+      .check(jsonPath("$.json.customer.email").is("#{email}"))
+      .check(jsonPath("$.json.sku").is("#{sku}"))
+      .check(jsonPath("$.json.tags[*]").findAll.is(Seq("mixed-load", "checkout"))),
   )
 
   /** The same DSL renders XML, and the WireMock stub of the invoice service answers in XML too.
@@ -124,6 +130,9 @@ object CheckoutActions extends Templates {
       .header("X-Partner-Key", "#{partnerKey}")
       .check(status.is(200))
       .check(jsonPath("$.json.orderId").is("#{orderId}"))
+      .check(jsonPath("$.json.recipient").is("#{fullName}"))
+      .check(jsonPath("$.json.phone").is("#{phone}"))
+      .check(jsonPath("$.json.region").is("#{region}"))
       .check(jsonPath("$.headers['X-Partner-Key'][0]").is("#{partnerKey}")),
   )
 }

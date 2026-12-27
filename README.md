@@ -43,6 +43,18 @@ Stop the stand and remove its containers and volumes when finished:
 docker compose --profile all down -v
 ```
 
+## Java and Kotlin
+
+[`examples/java-maven`](examples/java-maven) and [`examples/kotlin-gradle`](examples/kotlin-gradle) send one order over HTTP and through PostgreSQL, Kafka, and RabbitMQ. Each is a complete project with its own wrapper, so JDK 17 is all you install:
+
+```bash
+docker compose --profile all up -d --wait
+cd examples/java-maven
+./mvnw gatling:test -Dgatling.simulationClass=org.galaxio.performance.demo.orders.Debug
+```
+
+See [How to Load-Test from Java or Kotlin](docs/how-to/java-kotlin.md) for Gradle and for starting your own project.
+
 ## Compose Profiles and `-Dprotocols`
 
 Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Compose profile to start protocol targets, and pass the matching `-Dprotocols` list to `sbt`:

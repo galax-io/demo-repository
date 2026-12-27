@@ -1,6 +1,6 @@
 # How-to: The Canary
 
-The `canary` workflow answers one question: do the published Galaxio pieces still work together? It runs `Debug`, `Stability`, and `MaxPerformance` for every `-Dprotocols` value, and `MixedLoad` once, with `http` and the `picatinny` Compose profile, inside the runtime image of the `runner` service, decodes each `simulation.log` with the `galaxio report gatling` that ships in that image, and writes a summary table to the run page.
+The `canary` workflow answers one question: do the published Galaxio pieces still work together? It runs `Debug`, `Stability`, and `MaxPerformance` for every `-Dprotocols` value, and `MixedLoad` twice, with `http` and the `picatinny` Compose profile, inside the runtime image of the `runner` service, decodes each `simulation.log` with the `galaxio report gatling` that ships in that image, and writes a summary table to the run page.
 
 It runs daily, by hand, on every pull request (forks and Dependabot included) and on pushes to `main`. No secret is needed.
 
@@ -13,6 +13,7 @@ It runs daily, by hand, on every pull request (forks and Dependabot included) an
 | `ok` | requests were made and none failed |
 | `failed-requests` | at least one request or check failed |
 | `no-requests` | the simulation made no request |
+| `no-returning-customers` | the second `MixedLoad` run did not find the sessions the first one saved |
 | `sim-failed` | `sbt` exited with an error |
 | `not-started` | no result directory appeared |
 | `unreadable` | the report could not read the log |

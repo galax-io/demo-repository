@@ -33,7 +33,7 @@ object CheckoutScenario {
     scenario("New customer")
       .feed(CheckoutFeeders.customers)
       .exec(CheckoutActions.signIn)
-      .exec(CheckoutActions.openAccount)
+      .exec(CheckoutActions.openAccount("GET /bearer"))
       .exec(sessions.restoreCookies("loginCookie", baseHost))
       .exec(CheckoutActions.checkCartCookie)
       .exitHereIfFailed
@@ -51,5 +51,5 @@ object CheckoutScenario {
   def returningCustomer(sessions: SessionStorage): ScenarioBuilder =
     scenario("Returning customer")
       .feed(sessions.toFeeder.circular)
-      .exec(CheckoutActions.openAccount)
+      .exec(CheckoutActions.openAccount("GET /bearer with a saved token"))
 }

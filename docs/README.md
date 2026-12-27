@@ -11,6 +11,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
+- [How to Load-Test from Java or Kotlin](how-to/java-kotlin.md) — run the order scenario in Java with Maven or Kotlin with Gradle, and make it your own project.
 - [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside the Galaxio runtime image.
 - [The Canary](how-to/canary.md) — what the `canary` workflow verifies, how to run it locally, and how a new image tag arrives.
 - [Read Simulation Results](how-to/read-results.md) — inspect Gatling HTML reports and `galaxio report gatling`, understand percentile differences, and check verdicts.
