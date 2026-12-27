@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: galaxioteam/gatling-sbt-runtime:17-0.8.0
+      image: galaxioteam/gatling-sbt-runtime:17-0.11.0
       options: --user root
     services:
       orders-api:

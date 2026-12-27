@@ -11,7 +11,8 @@ The image is not required: see [how to use your own image or `sbt`](../tutorials
 - Non-root user UID `65532`
 - Entrypoint `/bin/bash -c`
 - Pre-warmed `sbt` and Maven/Coursier caches (note: the image cache uses different `sbt` and `gatling-sbt` versions than this repository, so the first run downloads `sbt 1.12.15`, `gatling-sbt 4.19.1`, and any uncached dependencies)
-- Published for `linux/amd64` only
+- `git`
+- Published for `linux/amd64` and `linux/arm64`
 
 ## Host Permissions for UID `65532`
 
@@ -23,7 +24,7 @@ chmod -R a+rwX .
 
 ## Apple Silicon (`arm64`)
 
-The image is built for `linux/amd64`, which the `runner` service requests. On `arm64` machines emulation works out of the box but makes compilation and the first run noticeably slower.
+The `sbt` image runs natively on `arm64` machines. The Maven and Gradle images are published for `linux/amd64` only: add `--platform linux/amd64` to `docker run`. Emulation then makes compilation and the first run noticeably slower.
 
 ## Run Default HTTP `Debug`
 

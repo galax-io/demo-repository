@@ -36,9 +36,9 @@ docker compose up -d httpbin
 ```
 
 ```bash
-docker run --rm --platform linux/amd64 --network old-project_default \
+docker run --rm --network old-project_default \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 
@@ -126,9 +126,9 @@ The writer `file` stays: both reports are made from its log.
 ## 5. Run the Test After the Upgrade
 
 ```bash
-docker run --rm --platform linux/amd64 --network old-project_default \
+docker run --rm --network old-project_default \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 

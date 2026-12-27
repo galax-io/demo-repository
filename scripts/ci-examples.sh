@@ -44,7 +44,7 @@ run() {
   }
   : >"$project/summary.md"
   chmod -R a+rwX "$project"
-  docker run --rm --platform linux/amd64 --user "$user" --network "$network" -v "$project":/project -w /project \
+  docker run --rm --user "$user" --network "$network" -v "$project":/project -w /project \
     -e GITHUB_STEP_SUMMARY=/project/summary.md -e BASE_URL=http://orders-api:8080 -e INTENSITY="120 rpm" \
     --entrypoint /bin/bash "$image" \
     -c "set -o pipefail; umask 000; ( set -e; $main

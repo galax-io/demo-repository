@@ -126,8 +126,7 @@ services:
   # and the canary workflow verifies it. `docker compose up` never starts this service.
   # The entrypoint is the one of the Galaxio image, written out so that your own image with JDK 17 and sbt works here too.
   runner:
-    image: galaxioteam/gatling-sbt-runtime:17-0.8.0
-    platform: linux/amd64
+    image: galaxioteam/gatling-sbt-runtime:17-0.11.0
     entrypoint: ["/bin/bash", "-c"]
     profiles: ["runner"]
     working_dir: /home/nonroot/project

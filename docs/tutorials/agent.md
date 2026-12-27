@@ -53,9 +53,9 @@ We run `Debug` before we change anything, so that we know that the project is he
 
 ```bash
 chmod -R a+rwX .
-docker run --rm --platform linux/amd64 --network perf-tests \
+docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 -DdbUrl=jdbc:postgresql://orders-db:5432/postgres "Gatling/testOnly org.galaxio.performance.myservice.Debug" && galaxio report gatling'
 ```
 
@@ -93,9 +93,9 @@ Change nothing else.
 
 Java and sbt are not installed here. Run the test in Docker:
 
-docker run --rm --platform linux/amd64 --network perf-tests \
+docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 -DdbUrl=jdbc:postgresql://orders-db:5432/postgres "Gatling/testOnly org.galaxio.performance.myservice.Debug" && galaxio report gatling'
 
 Run Debug until it passes, and show me the report.
@@ -148,9 +148,9 @@ If an answer is no, we start `claude --continue` and say what is wrong, the way 
 `Debug` sent one order. We run `Stability` ourselves, two users per second for twenty seconds:
 
 ```bash
-docker run --rm --platform linux/amd64 --network perf-tests \
+docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 -DdbUrl=jdbc:postgresql://orders-db:5432/postgres -Dintensity="120 rpm" -DstageDuration="20 seconds" -DtestDuration="1 minute" "Gatling/testOnly org.galaxio.performance.myservice.Stability" && galaxio report gatling'
 ```
 
