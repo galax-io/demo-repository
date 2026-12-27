@@ -6,6 +6,8 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
 - [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
+- [Run a Load Test in GitHub Actions](tutorials/ci.md) — run the test on every push, read the report on the page of the run, and see a missed requirement stop it.
+- [Add a Scenario with an AI Agent](tutorials/agent.md) — let an agent with the plugin `galaxio-gatling` add a PostgreSQL scenario, and review its work.
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 - [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons below begin here.
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.
@@ -18,6 +20,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 ## How-to Guides
 
 - [Upgrade a Project](how-to/upgrade-project.md) — move your own load test to a tested set of versions and compare the runs.
+- [Run a Load Test in CI](how-to/run-in-ci.md) — run your own test in GitHub Actions or GitLab CI, with parameters, secrets, and a report.
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
 - [How to Load-Test from Java or Kotlin](how-to/java-kotlin.md) — run the order scenario in Java with Maven or Kotlin with Gradle, and make it your own project.

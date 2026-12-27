@@ -293,7 +293,7 @@ One customer goes through the shop:
 
 ```bash
 chmod -R a+rwX .
-docker run --rm --platform linux/amd64 --network shop \
+docker run --rm --network shop \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 "Gatling/testOnly org.galaxio.performance.shop.Debug"'
@@ -347,7 +347,7 @@ class Stability extends Simulation {
 We ask for two new customers per second for 20 seconds:
 
 ```bash
-docker run --rm --platform linux/amd64 --network shop \
+docker run --rm --network shop \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 -Dintensity="120 rpm" -DstageDuration="20 seconds" -DtestDuration="1 minute" "Gatling/testOnly org.galaxio.performance.shop.Stability"'
@@ -525,7 +525,7 @@ class ShopScenario {
 ```
 
 ```bash
-docker run --rm --platform linux/amd64 --network shop \
+docker run --rm --network shop \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 "Gatling/testOnly org.galaxio.performance.shop.Debug"'

@@ -27,7 +27,7 @@ docker compose run --rm runner \
   'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 
-The `runner` service in `docker-compose.yml` pins the image tag and the `linux/amd64` platform. The image is not required: see [how to use your own image or `sbt`](docs/tutorials/setup.md#use-your-own-tools). See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
+The `runner` service in `docker-compose.yml` pins the image tag. The image is not required: see [how to use your own image or `sbt`](docs/tutorials/setup.md#use-your-own-tools). See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
 
 ## Quick Start with Host `sbt`
 
@@ -161,6 +161,8 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 
 - [Tutorial: Create a project and get your first report](docs/tutorials/first-report.md)
 - [Tutorial: Turn an OpenAPI description into a load test](docs/tutorials/openapi.md)
+- [Tutorial: Run a load test in GitHub Actions](docs/tutorials/ci.md)
+- [Tutorial: Add a scenario with an AI agent](docs/tutorials/agent.md)
 - [Tutorial: First run](docs/tutorials/first-run.md)
 - Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
 - Tutorials on `gatling-picatinny`: [a realistic checkout](docs/tutorials/checkout.md) and [requirements with a verdict](docs/tutorials/requirements.md)

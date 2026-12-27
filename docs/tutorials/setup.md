@@ -51,7 +51,7 @@ The first time, `sbt` downloads the libraries, the Galaxio plugins among them. T
 
 The Galaxio image is a convenience, not a condition. The lessons work the same way with:
 
-- **your own image** that has `bash`, JDK 17, and `sbt`: put its name into `image` of the service `runner` in `docker-compose.yml`, and its platform into `platform`;
+- **your own image** that has `bash`, JDK 17, and `sbt`: put its name into `image` of the service `runner` in `docker-compose.yml`;
 - **your own JDK 17 and `sbt`**: run `sbt "Gatling/testOnly …"` in the project directory, without the `-D` address, because the defaults already point to `localhost`.
 
 The report at the end of each run needs [`galaxio`](https://github.com/galax-io/galaxio-cli). Without it, leave out `&& galaxio report gatling` and open the HTML report of Gatling in `target/gatling`.

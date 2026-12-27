@@ -5,6 +5,7 @@ Each directory holds the files we have at the end of one lesson, under the same 
 | Directory | Lesson |
 | --- | --- |
 | [`openapi`](openapi) | [Turn an OpenAPI Description into a Load Test](../../docs/tutorials/openapi.md); belongs to the project generated there |
+| [`ci`](ci) | [Run a Load Test in GitHub Actions](../../docs/tutorials/ci.md); belongs to the project of the first lesson |
 | [`jdbc`](jdbc) | [Load-Test PostgreSQL with `gatling-jdbc-plugin`](../../docs/tutorials/jdbc.md) |
 | [`kafka`](kafka) | [Load-Test Kafka with `gatling-kafka-plugin`](../../docs/tutorials/kafka.md) |
 | [`amqp`](amqp) | [Load-Test RabbitMQ with `gatling-amqp-plugin`](../../docs/tutorials/amqp.md) |

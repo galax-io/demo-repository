@@ -1,0 +1,13 @@
+apiVersion: opennfr.io/v1
+kind: RequirementSet
+metadata:
+  name: orders
+
+spec:
+  requirements:
+    - name: whole-run
+      selector: {}
+      criteria:
+        - {displayName: enough requests, aggregation: count, op: gte, threshold: 30, unit: "{request}"}
+        - {displayName: no errors, bad: {error.type: "*"}, aggregation: rate, op: lt, threshold: 1, unit: "%"}
+        - {displayName: fast for 99%, metric: loadtest.request.duration, aggregation: p99, op: lt, threshold: 1000, unit: ms}
