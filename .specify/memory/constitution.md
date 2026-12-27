@@ -49,6 +49,8 @@ generated reports.
 - The feeder data in `src/test/resources/data/search-queries.csv` MUST stay deterministic in shape.
 - Hermetic shell tests under `scripts/` and `.githooks/` stay strictly for shared repository hooks
   and template checks.
+- `scripts/candidate_test.sh` is the one addition: it proves that `candidate.sh` refuses an example
+  that ran in part. It replaces no run on the stand.
 
 Rationale: the demo is only credible if its checks prove real end-to-end delivery across every
 plugin the way a user executes it.
