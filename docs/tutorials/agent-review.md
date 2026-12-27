@@ -114,7 +114,6 @@ We start the service from the first lesson, and run the test:
 ```bash
 docker network create perf-tests
 docker run -d --name orders-api --network perf-tests mccutchen/go-httpbin:2.22.1
-chmod -R a+rwX .
 docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.11.0 \
