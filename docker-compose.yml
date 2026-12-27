@@ -92,7 +92,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7.4.12-alpine
+    image: redis:8.12.2-alpine
     profiles: ["picatinny", "all"]
     restart: unless-stopped
     ports:
