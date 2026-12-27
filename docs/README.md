@@ -5,6 +5,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 ## Tutorials
 
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
+- [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 - [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons below begin here.
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.

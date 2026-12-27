@@ -37,3 +37,8 @@ jobs:
           sbt -batch Test/scalafmtCheck Test/compile
           cp -R examples/tutorials/requirements/src .
           sbt -batch Test/scalafmtCheck Test/compile
+      # `openapi` compiles only inside the project it generates: new-project.yml does that by following the page.
+      - name: Check the format of the code of the OpenAPI tutorial
+        run: |
+          cp -R examples/tutorials/openapi/src .
+          sbt -batch Test/scalafmtCheck

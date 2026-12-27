@@ -1,0 +1,5 @@
+{
+  "orderId": "#{orderId}",
+  "sku": "#{sku}",
+  "quantity": #{quantity}
+}

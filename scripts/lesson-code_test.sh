@@ -36,7 +36,10 @@ mkdir -p "$tmp/docs/tutorials"
   block src/A.scala second
   printf '```text\nnot a file\n```\n'
 } >"$tmp/docs/tutorials/checkout.md"
-block src/b/B.yaml third >"$tmp/docs/tutorials/requirements.md"
+{
+  block src/b/B.yaml third
+  block src/b/C.json fourth
+} >"$tmp/docs/tutorials/requirements.md"
 echo "no code here" >"$tmp/docs/tutorials/setup.md"
 
 expect "a lesson without a directory fails" 1 bash "$script"
@@ -44,6 +47,7 @@ expect "the directories are written" 0 bash "$script" --write
 expect "written directories pass" 0 bash "$script"
 expect "a later block replaces an earlier one" 0 grep -qx second "$tmp/examples/tutorials/checkout/src/A.scala"
 expect "a lesson keeps the files of the one it continues" 0 test -f "$tmp/examples/tutorials/requirements/src/A.scala"
+expect "a json block goes into its file" 0 grep -qx fourth "$tmp/examples/tutorials/requirements/src/b/C.json"
 expect "a page without code gets no directory" 1 test -e "$tmp/examples/tutorials/setup"
 
 echo "changed by hand" >"$tmp/examples/tutorials/checkout/src/A.scala"
