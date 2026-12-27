@@ -75,7 +75,7 @@ orders-api: running
 chmod -R a+rwX .
 docker run --rm --platform linux/amd64 --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.8.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 "Gatling/testOnly org.galaxio.performance.myservice.Debug"'
 ```
 
