@@ -128,19 +128,27 @@ We create `src/test/scala/org/galaxio/performance/shop/feeders/ProductFeeder.sca
 ```scala
 package org.galaxio.performance.shop.feeders
 
-import io.gatling.core.Predef._
+import io.gatling.core.feeder.Feeder
+import org.galaxio.gatling.feeders.faker.Predef._
+import org.galaxio.gatling.feeders.faker._
 
 object ProductFeeder {
 
-  val products = Array(
-    Map("query" -> "coffee", "sku" -> "COFFEE-250", "quantity" -> 2),
-    Map("query" -> "tea", "sku"    -> "TEA-100", "quantity"    -> 1),
-    Map("query" -> "sugar", "sku"  -> "SUGAR-500", "quantity"  -> 3),
-  ).circular
+  private val catalog: Seq[Map[String, Any]] = Seq(
+    Map("query" -> "coffee", "sku" -> "COFFEE-250"),
+    Map("query" -> "tea", "sku"    -> "TEA-100"),
+    Map("query" -> "sugar", "sku"  -> "SUGAR-500"),
+  )
+
+  val products: Feeder[Any] = GeneratedFeeder
+    .records(Faker.oneOf(catalog))
+    .withGenerated("quantity", Faker.number.int(1, 5))
 }
 ```
 
-Every customer takes the next product. We put the values into the body of the order, in `src/test/resources/bodies/createOrder.json`:
+The feeder comes from `gatling-picatinny`, which is already in the generated project. Every customer takes a random product from the catalog, and a quantity from 1 to 5. The products are a list, because a shop sells only what it knows; the quantity can be any number, so Picatinny generates it.
+
+We put the values into the body of the order, in `src/test/resources/bodies/createOrder.json`:
 
 ```json
 {
@@ -545,4 +553,4 @@ We have a load test that came from an OpenAPI file and works as a customer does:
 
 If your own description gives a project that does not compile or fails, see [Project Generated from OpenAPI](../how-to/troubleshoot.md#project-generated-from-openapi).
 
-To start from a browser recording (HAR) or a Postman collection, and for the other ways to generate into an existing project, see the [guide of `galaxio`](https://github.com/galax-io/galaxio-cli/blob/v0.23.0/docs/how-to/generate-gatling-scripts.md). The generator writes Scala with `sbt`. The next lesson on data and load is [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md), after [Set Up the Demo Project](setup.md).
+To start from a browser recording (HAR) or a Postman collection, and for the other ways to generate into an existing project, see the [guide of `galaxio`](https://github.com/galax-io/galaxio-cli/blob/v0.23.0/docs/how-to/generate-gatling-scripts.md). The generator writes Scala with `sbt`. More of what Picatinny generates is in the lesson [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md), after [Set Up the Demo Project](setup.md).
