@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tutorial: [first-report openapi, setup jdbc, setup kafka, setup amqp, setup checkout requirements]
+        tutorial: [first-report openapi, upgrade, setup jdbc, setup kafka, setup amqp, setup checkout requirements]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +45,7 @@ jobs:
           bash scripts/tutorial.sh "${pages[@]/%/.md}"
 
   lesson-code:
-    name: Compare lesson code with the pages
+    name: Compare lesson code and versions with the pages
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -55,6 +55,8 @@ jobs:
           persist-credentials: false
       - run: bash scripts/lesson-code_test.sh
       - run: bash scripts/lesson-code.sh
+      - run: bash scripts/versions_test.sh
+      - run: bash scripts/versions.sh
 
   templates:
     name: List templates

@@ -8,6 +8,9 @@
     "custom.regex"
   ],
   "semanticCommitType": "chore",
+  "ignorePaths": [
+    "examples/tutorials/upgrade/**"
+  ],
   "customManagers": [
     {
       "customType": "regex",
@@ -41,13 +44,15 @@
     },
     {
       "customType": "regex",
-      "description": "The images that the first tutorial and the build of an agent name.",
+      "description": "The images that the tutorials, the page of versions and the build of an agent name.",
       "managerFilePatterns": [
+        "docs/reference/versions.md",
         "docs/tutorials/first-report.md",
+        "docs/tutorials/openapi.md",
         ".ai-sdlc/verification.yaml"
       ],
       "matchStrings": [
-        "(?<depName>galaxioteam/gatling-sbt-(?:runtime|builder)):(?<currentValue>\\d+-\\d+\\.\\d+\\.\\d+)"
+        "(?<depName>galaxioteam/gatling-(?:sbt|maven|gradle)-(?:runtime|builder)):(?<currentValue>\\d+-\\d+\\.\\d+\\.\\d+)"
       ],
       "datasourceTemplate": "docker"
     },

@@ -13,9 +13,11 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 - [Simulate a Realistic Checkout with `gatling-picatinny`](tutorials/checkout.md) — mix browsing visitors with customers who sign in, order, and pay.
 - [Set Requirements and Get a Verdict](tutorials/requirements.md) — write the requirements in an OpenNFR file and let the test pass or fail by them.
+- [Upgrade a Project to a Tested Set of Versions](tutorials/upgrade.md) — move an old release of this project to Gatling 3.13 and compare the runs.
 
 ## How-to Guides
 
+- [Upgrade a Project](how-to/upgrade-project.md) — move your own load test to a tested set of versions and compare the runs.
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
 - [How to Load-Test from Java or Kotlin](how-to/java-kotlin.md) — run the order scenario in Java with Maven or Kotlin with Gradle, and make it your own project.
@@ -27,6 +29,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 ## Reference
 
 - [Project Layout](reference/project-layout.md) — files, packages, and where each responsibility lives.
+- [Versions Tested Together](reference/versions.md) — the set of Gatling, plugins, and images that passes the checks, and the sets of the releases.
 - [Configuration](reference/configuration.md) — `simulation.conf`, `gatling.conf`, `logback.xml`, and load profiles.
 - [Feeders](reference/feeders.md) — CSV search queries, Picatinny `GeneratedFeeder` / `Faker`, and data from HTTP, the environment, and Vault.
 - [Checks](reference/checks.md) — response and delivery verification across all protocols.
