@@ -31,8 +31,15 @@ There is no unit test suite. Verification is running the simulations against the
 across every enabled protocol (`http`, `jdbc`, `kafka`, `kafka-avro`, `amqp`) and inspecting the
 generated reports.
 
-- Every HTTP request in `cases/HttpActions.scala` MUST carry `status.is(200)`, and echoed endpoints
-  MUST verify echoed values with `jsonPath`.
+- Every project in the repository, `examples/` included, MUST compile with warnings as errors, and
+  every simulation MUST run against the live stand in CI on every pull request. A change that adds a
+  project or a simulation adds its run to CI in the same change.
+- Every request MUST check its answer: an HTTP request its status and, where the answer carries data
+  of the request, that data; a query, a message or a file what came back. A request without a check
+  is not merged. Steps that Picatinny builds itself, a YAML load profile and Redis commands, take no
+  checks and are the only exception.
+- CI MUST fail when a simulation does not start, sends no requests, or has a failed one, also when the
+  simulation has no assertions of its own.
 - Every JDBC, Kafka (plain and Avro), and AMQP scenario MUST verify end-to-end delivery (written or
   sent data is read back and checked).
 - `Debug` MUST fail on any failed request and when any selected protocol records zero successful

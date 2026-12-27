@@ -40,7 +40,8 @@ public final class HttpActions {
                     .get("/bearer")
                     .header("Authorization", "#{Authorization}")
                     .check(status().is(200))
-                    .check(jsonPath("$.authenticated").is("true")));
+                    .check(jsonPath("$.authenticated").is("true"))
+                    .check(jsonPath("$.token").transform(token -> "Bearer " + token).isEL("#{Authorization}")));
 
     public static final ChainBuilder placeOrder = exec(
             http("POST /anything/orders")

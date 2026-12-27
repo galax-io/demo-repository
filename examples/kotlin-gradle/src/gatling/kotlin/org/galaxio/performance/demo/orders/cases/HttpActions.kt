@@ -38,7 +38,8 @@ object HttpActions {
                 .get("/bearer")
                 .header("Authorization", "#{Authorization}")
                 .check(status().shouldBe(200))
-                .check(jsonPath("$.authenticated").shouldBe("true")),
+                .check(jsonPath("$.authenticated").shouldBe("true"))
+                .check(jsonPath("$.token").transform { token -> "Bearer $token" }.isEL("#{Authorization}")),
         )
 
     val placeOrder: ChainBuilder = exec(

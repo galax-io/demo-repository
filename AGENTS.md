@@ -20,11 +20,12 @@ One `-Dprotocols` parameter selects scenarios (`http` default; `jdbc`, `kafka`, 
 
 ## Test Model
 
-The test rules are the constitution's Principle II (The Stand Is the Test) and Principle XII (User-Perspective E2E Only). There is no unit test suite: the live stand is the test. CI compiles simulations, runs shared shell/lint/security checks, and the `canary` workflow runs every simulation of every protocol.
+The test rules are the constitution's Principle II (The Stand Is the Test) and Principle XII (User-Perspective E2E Only). There is no unit test suite: the live stand is the test. Every project compiles with warnings as errors, every request checks its answer, and CI runs every simulation against the live stand on every pull request; a change that adds a project or a simulation adds its run to CI. CI also runs shared shell/lint/security checks.
 
 | Layer | What it covers |
 |---|---|
 | stand | end-to-end delivery checks for HTTP, JDBC, Kafka, Kafka Avro, and AMQP; `Stability` for load-shape changes |
+| examples | `Debug` and `Stability` of every project in `examples/` |
 | runtime image | identical execution inside the `runner` service |
 | shell | git hooks, shared kit, and rules checks |
 
@@ -34,7 +35,7 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 
 **Ask first**, when the task or its spec does not already say so: a new or upgraded dependency, a breaking change of documented parameters or request names, a change to how releases are built or published, a license change.
 
-**Never:** add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; leave a user-facing Galaxio feature unexplained (see constitution Principle X); comment every action or generic Gatling basics; use comments to hide a hack or workaround; commit real credentials or private infrastructure details.
+**Never:** merge code that does not compile or a request that does not check its answer; add unit tests or internal plugin tests; reintroduce InfluxDB, Grafana, or Graphite; leave a user-facing Galaxio feature unexplained (see constitution Principle X); comment every action or generic Gatling basics; use comments to hide a hack or workaround; commit real credentials or private infrastructure details.
 
 ## Release
 
