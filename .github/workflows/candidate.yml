@@ -2,7 +2,8 @@ name: candidate
 
 # Checks a commit of gatling-picatinny before its release: every simulation of every protocol, and the examples of the
 # library in new projects of the released templates, all on a build that is published nowhere. gatling-picatinny calls it
-# on its main and release/* branches and by its own button. There is no button here: the code of the commit would run
+# on its main, on pull requests into release/* and by its own button, and with examples-only on pull requests into main:
+# the simulations of the protocols are then left out. There is no button here: the code of the commit would run
 # with the cache of this repository's main. See docs/how-to/canary.md.
 on:
   workflow_call:
@@ -11,6 +12,11 @@ on:
         description: Full SHA of a commit of galax-io/gatling-picatinny
         required: true
         type: string
+      examples-only:
+        description: Run the examples of the library and leave out the simulations of the protocols
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,6 +73,7 @@ jobs:
   stack:
     name: Run ${{ matrix.protocol }}
     needs: build
+    if: ${{ !inputs.examples-only }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -175,17 +182,23 @@ jobs:
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
       - name: Download results
+        if: ${{ !inputs.examples-only }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: candidate-run-*
           merge-multiple: true
           path: target
       - name: Judge the runs
+        if: ${{ !inputs.examples-only }}
         run: bash scripts/canary.sh report target/canary
       - name: Require every job above
         if: ${{ always() }}
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
+          RESULTS: ${{ toJSON(needs) }}
+          EXAMPLES_ONLY: ${{ inputs.examples-only }}
         run: |
-          echo "$RESULTS"
-          jq -e 'all(. == "success")' <<< "$RESULTS"
+          jq -e --argjson examples_only "$EXAMPLES_ONLY" '
+            map_values(.result) | debug
+            | .build == "success" and .examples == "success"
+              and .stack == (if $examples_only then "skipped" else "success" end)
+          ' <<< "$RESULTS"
