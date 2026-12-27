@@ -168,4 +168,4 @@ docker network rm perf-tests
 
 We have a scenario written by an agent, checked by a run and by our own eyes. The same three steps work for the next task: say what to check and how to run it, let the agent work, and read the diff.
 
-There is no finished code for this lesson, because each agent writes its own. To compare, see how we wrote such a scenario by hand in [Load-Test PostgreSQL with `gatling-jdbc-plugin`](jdbc.md). What else the plugin can do, such as reviewing a simulation, is in its [description](https://github.com/galax-io/ai-plugins/tree/main/plugins/galaxio-gatling).
+There is no finished code for this lesson, because each agent writes its own. The next lesson is [Review a Load Test with an AI Agent](agent-review.md). To compare, see how we wrote such a scenario by hand in [Load-Test PostgreSQL with `gatling-jdbc-plugin`](jdbc.md). What else the plugin can do, such as reviewing a simulation, is in its [description](https://github.com/galax-io/ai-plugins/tree/main/plugins/galaxio-gatling).

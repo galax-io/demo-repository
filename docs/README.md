@@ -8,6 +8,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
 - [Run a Load Test in GitHub Actions](tutorials/ci.md) — run the test on every push, read the report on the page of the run, and see a missed requirement stop it.
 - [Add a Scenario with an AI Agent](tutorials/agent.md) — let an agent with the plugin `galaxio-gatling` add a PostgreSQL scenario, and review its work.
+- [Review a Load Test with an AI Agent](tutorials/agent-review.md) — let an agent review a test that is green and still wrong, and check what it says.
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 - [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons below begin here.
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.
