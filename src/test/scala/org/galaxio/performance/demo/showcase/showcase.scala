@@ -10,8 +10,10 @@ import org.galaxio.gatling.amqp.Predef._
 import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.kafka.Predef._
+import org.galaxio.gatling.utils.IntensityConverter.getIntensityFromString
 import org.galaxio.performance.demo.showcase.scenarios._
 
+import java.net.URI
 import java.nio.file.{Files, Paths}
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
 
@@ -35,6 +37,21 @@ package object showcase {
   val amqpLogin: String         = getStringParam("amqpLogin")
   val amqpPassword: String      = getStringParam("amqpPassword")
   val amqpQueue: String         = getStringParam("amqpQueue")
+  val redisHost: String         = getStringParam("redisHost")
+  val redisPort: Int            = getIntParam("redisPort")
+  val picatinnyStand: Boolean   = getBooleanParam("picatinnyStand")
+  val invoiceUrl: String        = getStringParam("invoiceUrl")
+  val vaultUrl: String          = getStringParam("vaultUrl")
+  val vaultRoleId: String       = getStringParam("vaultRoleId")
+  val vaultSecretId: String     = getStringParam("vaultSecretId")
+  val jwtSecret: String         = getStringParam("jwtSecret")
+  val sessionStore: String      = getStringParam("sessionStore")
+  val checkoutIntensity: Double = getIntensityFromString(getStringParam("checkoutIntensity"))
+
+  /** Host of `baseUrl`: `http://localhost:8080` gives `localhost`. Gatling's own `addCookie` takes it from `baseUrl`, but
+    * Picatinny's `restoreCookies` has no default and asks for the cookie domain.
+    */
+  lazy val baseHost: String = URI.create(baseUrl).getHost
 
   final case class ProtocolEntry(
       name: String,

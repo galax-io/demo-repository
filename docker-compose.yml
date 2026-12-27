@@ -91,6 +91,34 @@ services:
       timeout: 10s
       retries: 20
 
+  redis:
+    image: redis:7.4.12-alpine
+    profiles: ["picatinny", "all"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Stands in for the external systems of MixedLoad: Vault (AppRole login and one secret for VaultFeeder) and the
+  # invoice service, which speaks XML. The answers are in stand/wiremock/mappings.
+  wiremock:
+    image: wiremock/wiremock:3.13.3
+    profiles: ["picatinny", "all"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8200:8080"
+    volumes:
+      - ./stand/wiremock/mappings:/home/wiremock/mappings:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/__admin/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Runs the simulations inside the Galaxio runtime image: `docker compose run --rm runner '<command>'`.
   # This is the only place the image tag is written, so Dependabot proposes a new release as one change
   # and the canary workflow verifies it. `docker compose up` never starts this service.
