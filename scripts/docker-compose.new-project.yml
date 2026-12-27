@@ -1,0 +1,18 @@
+# Only for new-project.sh in CI: the runtime images of the build tools this repository does not use itself.
+# It is added to docker-compose.yml of the stand, so `.` is the root of the repository.
+services:
+  runner-maven:
+    image: galaxioteam/gatling-maven-runtime:17-0.8.0
+    platform: linux/amd64
+    profiles: ["runner"]
+    working_dir: /home/nonroot/project
+    volumes:
+      - .:/home/nonroot/project
+
+  runner-gradle:
+    image: galaxioteam/gatling-gradle-runtime:17-0.8.0
+    platform: linux/amd64
+    profiles: ["runner"]
+    working_dir: /home/nonroot/project
+    volumes:
+      - .:/home/nonroot/project
