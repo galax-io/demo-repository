@@ -43,7 +43,29 @@ The runtime image does not hold everything this build needs, so `run` keeps what
 
 ## A New Image Tag
 
-The tag of the stand is written only in the `runner` service. The tutorial [Create a Project and Get Your First Report](../tutorials/first-report.md) runs outside this repository and names the tag it was checked with; it changes when the tutorial is run again. Dependabot proposes a newer release as a pull request, and the canary of that pull request runs in the new image. A move to another JDK (the leading number of the tag) is a manual change.
+The tag of the stand is written only in the `runner` service. The tutorial [Create a Project and Get Your First Report](../tutorials/first-report.md) runs outside this repository and names the tag itself. Renovate proposes a newer release as a pull request that changes both, together with new versions of the Galaxio libraries; the canary of that pull request runs in the new image, and the `new-project` workflow follows the tutorial. A move to another JDK (the leading number of the tag) is a manual change.
+
+## Check `gatling-picatinny` Before Its Release
+
+The `candidate` workflow builds a commit of `gatling-picatinny` under a version that is published nowhere, runs every simulation of every protocol on it, and runs the Scala, Java, and Kotlin examples of the library in new projects of the released templates. `gatling-picatinny` calls it for every commit of its `main` and for pull requests into `release/*`; to check another branch, start the CI of `gatling-picatinny` on it by hand.
+
+It is red when the build fails, when the simulations or an example take another version of the library, and when a request fails or a simulation does not run. The log of the red job names the simulation and the request. Metrics are not sent.
+
+If a failure was accidental, use **Re-run all jobs**: re-running only the failed jobs keeps the older revision of this repository.
+
+To run it locally, with `galaxio` on the `PATH` for the examples:
+
+```bash
+version=0.0.0-candidate-$(git -C ../gatling-picatinny rev-parse HEAD)
+chmod -R a+rwX . ../gatling-picatinny
+bash scripts/candidate.sh build ../gatling-picatinny "$version"
+bash scripts/candidate.sh use "$version"
+bash scripts/canary.sh run http
+bash scripts/canary.sh verdict http
+bash scripts/candidate.sh example java-maven "$version"
+```
+
+Delete `candidate.sbt` to go back to the released library.
 
 ## Optional Delivery
 

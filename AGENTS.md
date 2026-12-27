@@ -28,7 +28,7 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 | examples | `Debug` and `Stability` of every project in `examples/` |
 | runtime image | identical execution inside the `runner` service |
 | tutorials | every page of `docs/tutorials/` with code, followed as a reader does; `examples/tutorials/` equals the pages |
-| shell | git hooks, shared kit, rules, and lesson code checks |
+| shell | git hooks, shared kit, rules, and lesson code checks; the refusals of `scripts/candidate.sh` |
 
 ## Boundaries
 

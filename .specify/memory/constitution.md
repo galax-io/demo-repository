@@ -49,6 +49,8 @@ generated reports.
 - The feeder data in `src/test/resources/data/search-queries.csv` MUST stay deterministic in shape.
 - Hermetic shell tests under `scripts/` and `.githooks/` stay strictly for shared repository hooks
   and template checks.
+- `scripts/candidate_test.sh` is the one addition: it proves that `candidate.sh` refuses an example
+  that ran in part. It replaces no run on the stand.
 
 Rationale: the demo is only credible if its checks prove real end-to-end delivery across every
 plugin the way a user executes it.
@@ -56,8 +58,10 @@ plugin the way a user executes it.
 ### III. Faithful to templates-gatling
 
 The base layout (`cases/`, `feeders/`, `scenarios/`, `Debug`, `Stability`, `MaxPerformance`,
-`GatlingRunner`, `showcase.scala`) and baseline versions of Gatling, `gatling-sbt`, `sbt`, Scala,
-and `gatling-picatinny` follow `templates-gatling` (`scala-sbt`).
+`GatlingRunner`, `showcase.scala`) and baseline versions of Gatling, `gatling-sbt`, `sbt` and Scala
+follow `templates-gatling` (`scala-sbt`). The versions of the Galaxio libraries go the other way:
+a release comes to the demo first, and `templates-gatling` takes it from the commit whose canary is
+green.
 
 - The demo MAY extend the generated skeleton to demonstrate end-to-end cases across plugins (for
   example `-Dprotocols`, delivery checks, omitting `kafka-streams`, Avro with Schema Registry,
@@ -138,7 +142,7 @@ Rationale: readers copy from this repository; it must never leak secrets or teac
 - `catalog-info.yaml` relations (`dependsOn` and `galaxio.io/uses.*`) MUST match the components the
   repository actually uses.
 - Documented `-D` parameters, commands, ports (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`,
-  `6379`, `8200`),
+  `6379`, `8200`, `8443`),
   and the `runner` service stay in step with `README.md`, `AGENTS.md`, and `docs/`.
 - The shared Spec Kit kit (`.claude/skills/`, `.agents/skills/`, `.specify/` except `memory/`) MUST
   stay byte-for-byte identical to its upstream template (`scripts/check-speckit.sh`).
@@ -204,6 +208,9 @@ Gatling HTML report and `galaxio report gatling`.
   `.specify/memory/tdd-profile.md`, with failure evidence recorded before the change that makes it
   pass.
 - Checks are never weakened, skipped, deleted, or filtered out to reach green.
+- The same simulations check a commit of `gatling-picatinny` before its release
+  (`.github/workflows/candidate.yml`). That build is published nowhere and changes no version
+  written here.
 
 Rationale: the demo proves how the Galaxio Gatling ecosystem behaves for end users rather than
 duplicating internal plugin test suites.
@@ -217,4 +224,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.4.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27
+**Version**: 4.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27

@@ -104,13 +104,15 @@ services:
       retries: 12
 
   # Stands in for the external systems of MixedLoad: Vault (AppRole login and one secret for VaultFeeder) and the
-  # invoice service, which speaks XML. The answers are in stand/wiremock/mappings.
+  # invoice service, which speaks XML over HTTPS with a self-signed certificate. The answers are in stand/wiremock/mappings.
   wiremock:
     image: wiremock/wiremock:3.13.3
+    command: ["--https-port", "8443"]
     profiles: ["picatinny", "all"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:8200:8080"
+      - "127.0.0.1:8443:8443"
     volumes:
       - ./stand/wiremock/mappings:/home/wiremock/mappings:ro
     healthcheck:
@@ -120,7 +122,7 @@ services:
       retries: 20
 
   # Runs the simulations inside the Galaxio runtime image: `docker compose run --rm runner '<command>'`.
-  # This is the only place the image tag is written, so Dependabot proposes a new release as one change
+  # The first tutorial names the same tag: Renovate proposes a new release as one change of both,
   # and the canary workflow verifies it. `docker compose up` never starts this service.
   # The entrypoint is the one of the Galaxio image, written out so that your own image with JDK 17 and sbt works here too.
   runner:

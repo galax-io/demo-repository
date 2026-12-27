@@ -26,6 +26,8 @@ updates:
           - "*"
     # The plugins are built for one line of Gatling: a move to another line changes all of them by hand.
     ignore:
+      # Renovate offers the Galaxio libraries (renovate.json).
+      - dependency-name: "org.galaxio*"
       - dependency-name: "io.gatling*"
         update-types:
           - "version-update:semver-major"
@@ -44,6 +46,8 @@ updates:
         patterns:
           - "*"
     ignore:
+      # Renovate offers the Galaxio libraries (renovate.json).
+      - dependency-name: "org.galaxio*"
       - dependency-name: "io.gatling*"
         update-types:
           - "version-update:semver-major"
@@ -59,10 +63,8 @@ updates:
       day: wednesday
       time: "02:00"
       timezone: Etc/UTC
-    # The leading number of the runtime image tag is the JDK: a move to another JDK is a manual change.
+    # Renovate offers the Galaxio images (renovate.json).
     ignore:
-      - dependency-name: galaxioteam/gatling-*-runtime
-        update-types:
-          - "version-update:semver-major"
+      - dependency-name: "galaxioteam/*"
     commit-message:
       prefix: "chore(deps)"

@@ -6,6 +6,7 @@
 #
 #   canary.sh protocols        the protocols the canary covers, as a JSON list
 #   canary.sh run <protocol>   start the stand, run every simulation in the `runner` service, stop it
+#   canary.sh verdict <protocol>   say how each simulation of the protocol ended, fail when one is not ok
 #   canary.sh report <dir>     verdict, Markdown summary and <dir>/metrics.prom from the results
 #   canary.sh push <file>      send metrics.prom to CANARY_METRICS_URL with CANARY_METRICS_TOKEN
 set -uo pipefail
@@ -86,7 +87,7 @@ in_runtime() {
     -DpicatinnyStand=true
     -DsessionStore=redis
     -DredisHost=redis
-    -DinvoiceUrl=http://wiremock:8080
+    -DinvoiceUrl=https://wiremock:8443
     -DvaultUrl=http://wiremock:8080
   )
   reuse_downloads
@@ -135,6 +136,20 @@ status_of() {
     elif $stats[0].stats.numberOfRequests.ko > 0 then "failed-requests"
     elif .sim_exit != 0 then "sim-failed"
     else "ok" end' "$out/result.json"
+}
+
+verdict() {
+  local protocol=$1 simulation out status failed=0
+  for simulation in $(simulations "$protocol"); do
+    out=$results/$protocol/$simulation
+    status=$(status_of "$out")
+    echo "$protocol $simulation: $status"
+    [ "$status" = ok ] && continue
+    failed=1
+    [ "$status" = failed-requests ] &&
+      jq -r "$nodes"' rows | select(.s.numberOfRequests.ko > 0) | "  failed \(.s.numberOfRequests.ko) of \(.s.numberOfRequests.total): \(.request)"' "$out/stats.json"
+  done
+  return "$failed"
 }
 
 series() {
@@ -259,6 +274,7 @@ case ${1:-} in
     ;;
   run) run "${2:?protocol}" ;;
   in-runtime) in_runtime "${2:?protocol}" ;;
+  verdict) verdict "${2:?protocol}" ;;
   report) report "${2:?directory}" ;;
   push) push "${2:?metrics file}" ;;
   *)

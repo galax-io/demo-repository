@@ -10,6 +10,8 @@
 /report/
 *.log
 /results/
+/candidate/
+/candidate.sbt
 .DS_Store
 
 # Spec Kit: Python caches and the CLI state, which the kit does not ship (scripts/check-speckit.sh)

@@ -2,7 +2,7 @@ name: canary
 
 # Runs every simulation of every protocol against the local stand, inside the Galaxio runtime image pinned
 # in docker-compose.yml, and reads each run with `galaxio report gatling`. A new image tag arrives as a
-# Dependabot pull request and is verified by this same run. See docs/how-to/canary.md.
+# Renovate pull request and is verified by this same run. See docs/how-to/canary.md.
 on:
   schedule:
     - cron: '17 3 * * *'
