@@ -60,6 +60,9 @@ and `gatling-picatinny` follow `templates-gatling` (`scala-sbt`).
   `docs/explanation/templates-gatling.md`.
 - The project is Scala 2.13 built with sbt and `gatling-sbt`; simulations live under `src/test/scala`
   and run with `Gatling/testOnly`.
+- `examples/` holds one order scenario as separate projects for other languages and build tools: Java
+  with Maven and Kotlin with Gradle. Each follows its template of `templates-gatling`, runs against the
+  same stand, and is complete on its own, so a reader can copy it.
 
 Rationale: readers coming from `galaxio template init gatling/scala-sbt` recognize the structure
 immediately, while the stand stays free to showcase full multi-protocol E2E delivery.
@@ -207,4 +210,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.3.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26
+**Version**: 3.4.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27

@@ -1,0 +1,99 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.galaxio.performance.demo</groupId>
+    <artifactId>java-maven</artifactId>
+    <version>0.1.0</version>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>17</maven.compiler.release>
+        <gatling.version>3.13.5</gatling.version>
+        <gatling.maven.plugin.version>4.21.10</gatling.maven.plugin.version>
+        <picatinny.version>1.31.0</picatinny.version>
+        <gatling.jdbc.version>1.8.0</gatling.jdbc.version>
+        <gatling.kafka.version>2.2.0</gatling.kafka.version>
+        <gatling.amqp.version>1.4.0</gatling.amqp.version>
+        <postgresql.version>42.7.13</postgresql.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.galaxio</groupId>
+            <artifactId>gatling-picatinny_2.13</artifactId>
+            <version>${picatinny.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.galaxio</groupId>
+            <artifactId>gatling-jdbc-plugin_2.13</artifactId>
+            <version>${gatling.jdbc.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- gatling-jdbc-plugin brings no vendor driver, so the one of PostgreSQL is declared next to it. -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${postgresql.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.galaxio</groupId>
+            <artifactId>gatling-kafka-plugin_2.13</artifactId>
+            <version>${gatling.kafka.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Temporary: remove the exclusion with gatling-amqp-plugin 1.4.1. The amqp-client of 1.4.0 replaces the
+             Netty of Gatling, and the first HTTPS request ends the run with NoSuchMethodError. -->
+        <dependency>
+            <groupId>org.galaxio</groupId>
+            <artifactId>gatling-amqp-plugin_2.13</artifactId>
+            <version>${gatling.amqp.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.gatling.highcharts</groupId>
+            <artifactId>gatling-charts-highcharts</artifactId>
+            <version>${gatling.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.gatling</groupId>
+            <artifactId>gatling-test-framework</artifactId>
+            <version>${gatling.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.codehaus.janino</groupId>
+            <artifactId>janino</artifactId>
+            <version>3.1.12</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.15.0</version>
+                <configuration>
+                    <release>${maven.compiler.release}</release>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>io.gatling</groupId>
+                <artifactId>gatling-maven-plugin</artifactId>
+                <version>${gatling.maven.plugin.version}</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

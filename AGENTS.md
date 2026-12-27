@@ -1,6 +1,6 @@
 # demo-repository — Agent Guide
 
-Self-contained Gatling multi-protocol E2E demo stand and reference guide: Scala/sbt scenarios for HTTP, JDBC/PostgreSQL, Kafka (plain and Avro with Confluent Schema Registry), and AMQP/RabbitMQ, running against local Docker Compose profiles and inspected with Gatling HTML reports and `galaxio report gatling`.
+Self-contained Gatling multi-protocol E2E demo stand and reference guide: one order scenario in Java/Maven and Kotlin/Gradle (`examples/`), and Scala/sbt scenarios for HTTP, JDBC/PostgreSQL, Kafka (plain and Avro with Confluent Schema Registry), and AMQP/RabbitMQ, running against local Docker Compose profiles and inspected with Gatling HTML reports and `galaxio report gatling`.
 
 ## Role
 
@@ -12,7 +12,7 @@ Scala 2.13.18, sbt 1.12.15, Gatling 3.13.5, `gatling-sbt` 4.19.1, `gatling-picat
 
 ## Structure
 
-`src/test/scala/org/galaxio/performance/demo/showcase/` -> `showcase.scala` (protocol catalog and `-Dprotocols` selector), simulations (`Debug`, `Stability`, `MaxPerformance`, `MixedLoad`, `GatlingRunner`), `cases/` (`HttpActions`, `OrderPayload`, `JdbcActions`, `KafkaActions`, `KafkaAvroActions`, `AmqpActions`, `CheckoutActions`, `StockActions`), `feeders/` (`HttpFeeders`, `OrderFeeder`, `CheckoutFeeders`), `scenarios/`, `storage/` (`CustomerSessions`); `src/test/resources/` -> `gatling.conf`, `logback.xml`, `simulation.conf`, `avro/order.avsc`, `data/search-queries.csv`, `profiles/storefront.yaml`, `templates/shipment.json`; `stand/wiremock/mappings/` -> answers of the Vault and invoice service stubs; `docker-compose.yml` -> local stand with profiles `jdbc`, `kafka`, `amqp`, `picatinny`, `all`; `docs/` -> English Diátaxis reference documentation; `build.sbt`, `project/` -> build and dependencies.
+`src/test/scala/org/galaxio/performance/demo/showcase/` -> `showcase.scala` (protocol catalog and `-Dprotocols` selector), simulations (`Debug`, `Stability`, `MaxPerformance`, `MixedLoad`, `GatlingRunner`), `cases/` (`HttpActions`, `OrderPayload`, `JdbcActions`, `KafkaActions`, `KafkaAvroActions`, `AmqpActions`, `CheckoutActions`, `StockActions`), `feeders/` (`HttpFeeders`, `OrderFeeder`, `CheckoutFeeders`), `scenarios/`, `storage/` (`CustomerSessions`); `src/test/resources/` -> `gatling.conf`, `logback.xml`, `simulation.conf`, `avro/order.avsc`, `data/search-queries.csv`, `profiles/storefront.yaml`, `templates/shipment.json`; `stand/wiremock/mappings/` -> answers of the Vault and invoice service stubs; `docker-compose.yml` -> local stand with profiles `jdbc`, `kafka`, `amqp`, `picatinny`, `all`; `examples/java-maven/`, `examples/kotlin-gradle/` -> complete projects of their own, with the same versions of Gatling and the plugins as `project/Dependencies.scala`; `docs/` -> English Diátaxis reference documentation; `build.sbt`, `project/` -> build and dependencies.
 
 ## Architecture
 
