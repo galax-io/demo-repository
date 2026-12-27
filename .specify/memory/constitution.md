@@ -56,8 +56,10 @@ plugin the way a user executes it.
 ### III. Faithful to templates-gatling
 
 The base layout (`cases/`, `feeders/`, `scenarios/`, `Debug`, `Stability`, `MaxPerformance`,
-`GatlingRunner`, `showcase.scala`) and baseline versions of Gatling, `gatling-sbt`, `sbt`, Scala,
-and `gatling-picatinny` follow `templates-gatling` (`scala-sbt`).
+`GatlingRunner`, `showcase.scala`) and baseline versions of Gatling, `gatling-sbt`, `sbt` and Scala
+follow `templates-gatling` (`scala-sbt`). The versions of the Galaxio libraries go the other way:
+a release comes to the demo first, and `templates-gatling` takes it from the commit whose canary is
+green.
 
 - The demo MAY extend the generated skeleton to demonstrate end-to-end cases across plugins (for
   example `-Dprotocols`, delivery checks, omitting `kafka-streams`, Avro with Schema Registry,
@@ -204,6 +206,9 @@ Gatling HTML report and `galaxio report gatling`.
   `.specify/memory/tdd-profile.md`, with failure evidence recorded before the change that makes it
   pass.
 - Checks are never weakened, skipped, deleted, or filtered out to reach green.
+- The same simulations check a commit of `gatling-picatinny` before its release
+  (`.github/workflows/candidate.yml`). That build is published nowhere and changes no version
+  written here.
 
 Rationale: the demo proves how the Galaxio Gatling ecosystem behaves for end users rather than
 duplicating internal plugin test suites.
@@ -217,4 +222,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 3.4.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27
+**Version**: 4.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27

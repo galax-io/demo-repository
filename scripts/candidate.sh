@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Checks a build of gatling-picatinny that is not released: nothing is published, and the versions written in this
+# repository stay as they are. Everything runs in the runtime images of the stand.
+#
+#   candidate.sh build <checkout> <version>     build the library into candidate/, with its examples
+#   candidate.sh use <version>                  make the simulations of this repository take that build
+#   candidate.sh example <template> <version>   run an example of the library in a new project of a released template:
+#                                               scala-sbt, java-maven or kotlin-gradle
+#
+# <version> is 0.0.0-candidate-<commit>, the full commit of the checkout. `use` writes candidate.sbt: delete it to go back.
+# The images run as UID 65532, so this directory and the checkout must be writable: chmod -R a+rwX.
+set -uo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+
+readonly workspace=/home/nonroot/project
+readonly artifact=gatling-picatinny_2.13
+readonly package=org/galaxio/performance/picatinny
+
+die() {
+  echo "candidate: $1" >&2
+  exit "${2:-1}"
+}
+
+commit_of() {
+  [[ $1 =~ ^0\.0\.0-candidate-([0-9a-f]{40})$ ]] || die "not a candidate version: $1" 2
+  echo "${BASH_REMATCH[1]}"
+}
+
+# Package repositories answer HTTP 429 to repeated downloads from shared runners, so downloads are kept in target/deps,
+# as the canary keeps them, and a failed resolution is tried again.
+readonly sbt_env="umask 000; export COURSIER_CACHE=$workspace/target/deps/coursier/v1; \
+export SBT_OPTS=\"\${SBT_OPTS:-} -Dsbt.boot.directory=$workspace/target/deps/boot\"; \
+again() { for pause in 60 120 0; do \"\$@\" && return 0; [ \$pause = 0 ] || sleep \$pause; done; return 1; }"
+
+built() {
+  [ -f "candidate/org/galaxio/$artifact/$1/$artifact-$1.jar" ] || die "candidate/ has no build $1: run candidate.sh build"
+}
+
+build() {
+  local checkout version=$2 commit
+  commit=$(commit_of "$version") || exit
+  checkout=$(cd "$1" 2>/dev/null && pwd) || die "no directory $1" 2
+  [ "$(git -C "$checkout" rev-parse HEAD)" = "$commit" ] || die "$checkout is not at $commit" 2
+  rm -rf candidate
+  mkdir -p candidate target/deps
+  chmod a+rwX candidate target target/deps
+  docker compose run --rm --no-deps -v "$checkout:/home/nonroot/library" \
+    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' runner "$sbt_env
+    cd ../library
+    command -v git >/dev/null || { echo 'the image of the runner has no git: it is there since 17-0.11.0' >&2; exit 1; }
+    again sbt -batch update &&
+    sbt -batch 'set ThisBuild / version := \"$version\"' publishM2 &&
+    cp -R \"\$HOME/.m2/repository/org\" $workspace/candidate/" || die "the build of $commit failed"
+  built "$version"
+  cp -R "$checkout/examples" candidate/examples
+}
+
+# only_candidate <version> <file>: every gatling-picatinny the build tool resolved is the candidate. Gradle writes a
+# version it replaced as `asked -> taken`.
+only_candidate() {
+  local found
+  found=$(sed -E 's/:[^: ]+ -> /:/' "$2" |
+    grep -oE "${artifact//./\\.}[-:/](jar:)?[0-9]+\.[0-9]+\.[0-9]+(-candidate-[0-9a-f]{40})?" |
+    sed -E 's/^.*_2\.13[-:\/](jar:)?//' | sort -u)
+  [ "$found" = "$1" ] || die "the build takes gatling-picatinny ${found:-from nowhere}, not $1"
+  echo "gatling-picatinny $found"
+}
+
+use() {
+  local version=$1
+  commit_of "$version" >/dev/null || exit
+  built "$version"
+  cat >candidate.sbt <<SBT
+resolvers += "candidate" at (baseDirectory.value / "candidate").toURI.toString
+dependencyOverrides += "org.galaxio" %% "gatling-picatinny" % "$version"
+SBT
+  mkdir -p target/deps
+  chmod a+rwX target target/deps
+  docker compose run --rm --no-deps runner "$sbt_env
+    again sbt -batch 'export Test/dependencyClasspath' >target/candidate-classpath.txt" || die "the classpath cannot be read"
+  only_candidate "$version" target/candidate-classpath.txt
+}
+
+example() {
+  local template=$1 version=$2 project=target/candidate/$1 source sources resources reports runner resolved run wiremock attempt
+  commit_of "$version" >/dev/null || exit
+  built "$version"
+  source=candidate/examples/$template-example
+  resolved=target/resolved.txt
+  wiremock=$(sed -nE 's/.*"wiremock" *% *"([0-9.]+)".*/\1/p' candidate/examples/scala-sbt-example/build.sbt)
+  [ -n "$wiremock" ] || die "the examples name no version of WireMock"
+  case $template in
+    scala-sbt)
+      runner=runner sources=src/test/scala resources=src/test/resources reports=target/gatling
+      run="again sbt -batch 'export Test/dependencyClasspath' >$resolved && sbt -batch 'Gatling/testOnly *'"
+      ;;
+    java-maven)
+      runner=runner-maven sources=src/test/java resources=src/test/resources reports=target/gatling
+      run="mkdir -p ~/.m2/repository/org && cp -R $workspace/candidate/org/. ~/.m2/repository/org/ &&
+        again mvn -B dependency:list -DoutputFile=$resolved && mvn -B test-compile gatling:test"
+      ;;
+    kotlin-gradle)
+      runner=runner-gradle sources=src/gatling/kotlin resources=src/gatling/resources reports=build/reports/gatling
+      run="mkdir -p target && again gradle --no-daemon dependencies --configuration gatlingRuntimeClasspath >$resolved &&
+        gradle --no-daemon gatlingRun --all"
+      ;;
+    *) die "no example for the template $template" 2 ;;
+  esac
+
+  export GALAXIO_CONFIG=$PWD/target/candidate/no-config.yaml
+  galaxio version || die "galaxio is not on the PATH" 2
+  for attempt in 1 2 3; do
+    rm -rf "$project"
+    mkdir -p "$project"
+    galaxio template init "gatling/$template" -d "$project" \
+      --set Name="$template-example" --set NameWord=picatinny \
+      --set Package=org.galaxio.performance --set PackagePath=org/galaxio/performance \
+      --set GatlingPicatinnyVersion="$version" \
+      --set BaseUrl=http://localhost --set BaseAuthUrl=http://localhost/auth --set WsBaseUrl=ws://localhost/ws \
+      --set Intensity="60 rpm" --set StagesNumber=2 --set RampDuration="1 second" --set StageDuration="1 second" \
+      --set TestDuration="5 seconds" --set StartupBannerEnabled=true --set DiagnosticsEnabled=true && break
+    [ "$attempt" -lt 3 ] || die "no project from the template $template"
+    sleep $((attempt * 10))
+  done
+
+  rm -rf "${project:?}/$sources/$package"
+  cp -R "$source/$sources/$package" "$project/$sources/$package" || die "the library has no example for $template"
+  case $template in
+    scala-sbt)
+      cp "$source/$resources"/{logback.xml,opennfr-e2e.yaml} "$project/$resources/"
+      cat >>"$project/build.sbt" <<SBT
+
+resolvers += "candidate" at "file://$workspace/candidate"
+libraryDependencies += "org.wiremock" % "wiremock" % "$wiremock" % Test
+SBT
+      ;;
+    java-maven)
+      cp -R "$source/$resources"/{jwtTemplates,phoneTemplates} "$project/$resources/"
+      awk -v version="$wiremock" '
+        { line[NR] = $0 }
+        /<\/dependencies>/ { last = NR }
+        END {
+          for (i = 1; i <= NR; i++) {
+            if (i == last) print "<dependency><groupId>org.wiremock</groupId><artifactId>wiremock</artifactId><version>" version "</version><scope>test</scope></dependency>"
+            print line[i]
+          }
+        }' "$project/pom.xml" >"$project/pom.new" && mv "$project/pom.new" "$project/pom.xml"
+      ;;
+    kotlin-gradle)
+      cp -R "$source/$resources"/{jwtTemplates,phoneTemplates} "$project/$resources/"
+      cat >>"$project/build.gradle.kts" <<GRADLE
+
+repositories { maven { url = uri("$workspace/candidate") } }
+dependencies { gatling("org.wiremock:wiremock:$wiremock") }
+GRADLE
+      ;;
+  esac || die "the example of $template cannot be put into the project"
+  chmod -R a+rwX "$project"
+
+  COMPOSE_FILE=docker-compose.yml:scripts/docker-compose.new-project.yml \
+    docker compose run --rm --no-deps "$runner" "$sbt_env
+      cd $project && mkdir -p target && $run" || die "the example of $template ended with an error"
+  only_candidate "$version" "$project/$resolved"
+  judge "$template" "$project/$reports"
+}
+
+# judge <template> <directory of runs>: three simulations ran, each sent requests, none failed
+judge() {
+  local run ran=0 problems=0
+  for run in "$2"/*/; do
+    [ -f "$run/simulation.log" ] || continue
+    ran=$((ran + 1))
+    rm -f "$run/js/stats.json"
+    galaxio report gatling "${run%/}" -o stats >/dev/null &&
+      jq -e '.stats.numberOfRequests | .total > 0 and .ko == 0' "$run/js/stats.json" >/dev/null || {
+      echo "FAILED: $(basename "$run") sent no requests or some of them failed" >&2
+      problems=1
+    }
+  done
+  [ "$ran" -ge 3 ] || die "$ran simulations of $1 ran, not 3"
+  [ "$problems" -eq 0 ] || exit 1
+  echo "OK: the example of $1 ran $ran simulations"
+}
+
+case ${1:-}:$# in
+  build:3) build "$2" "$3" ;;
+  use:2) use "$2" ;;
+  example:3) example "$2" "$3" ;;
+  judge:3) judge "$2" "$3" ;;
+  *)
+    sed -n '/^#   /p' "${BASH_SOURCE[0]}" >&2
+    exit 2
+    ;;
+esac

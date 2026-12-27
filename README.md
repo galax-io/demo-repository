@@ -121,7 +121,7 @@ Defaults are defined in `src/test/resources/simulation.conf` and overridden via 
 | `picatinnyStand` | `false` | — |
 | `redisHost` | `localhost` | `redis` |
 | `redisPort` | `6379` | — |
-| `invoiceUrl` | `http://localhost:8200` | `http://wiremock:8080` |
+| `invoiceUrl` | `https://localhost:8443` | `https://wiremock:8443` |
 | `vaultUrl` | `http://localhost:8200` | `http://wiremock:8080` |
 | `vaultRoleId` | `demo-role` | — |
 | `vaultSecretId` | `demo-secret-id` | — |
@@ -140,7 +140,7 @@ Every port binds strictly to `127.0.0.1`:
 | `rabbitmq` | `5672` | AMQP 0-9-1 broker |
 | `rabbitmq` | `15672` | RabbitMQ management UI |
 | `redis` | `6379` | Shared stock and saved sessions of `MixedLoad` |
-| `wiremock` | `8200` | Stubs of Vault and of the XML invoice service |
+| `wiremock` | `8200`, `8443` | Stubs of Vault (HTTP) and of the XML invoice service (HTTPS) |
 
 ## Reading Results
 

@@ -1,0 +1,196 @@
+name: candidate
+
+# Checks a commit of gatling-picatinny before its release: every simulation of every protocol, and the examples of the
+# library in new projects of the released templates, all on a build that is published nowhere. gatling-picatinny calls it
+# on its main and release/* branches; the button takes any commit. See docs/how-to/canary.md.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: Full SHA of a commit of galax-io/gatling-picatinny
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of a commit of galax-io/gatling-picatinny
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 0.0.0-candidate-${{ inputs.commit }}
+
+jobs:
+  build:
+    name: Build the library
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      protocols: ${{ steps.list.outputs.protocols }}
+    steps:
+      - name: Check the commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit SHA"; exit 1; }
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Checkout gatling-picatinny
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: galax-io/gatling-picatinny
+          ref: ${{ inputs.commit }}
+          path: library
+          persist-credentials: false
+      - id: list
+        run: echo "protocols=$(bash scripts/canary.sh protocols)" >> "$GITHUB_OUTPUT"
+      - name: Keep the downloaded dependencies between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/deps
+          key: candidate-build-${{ hashFiles('library/build.sbt', 'library/project/*.sbt', 'library/project/*.scala', 'library/project/build.properties') }}
+          restore-keys: candidate-build-
+      - name: Let the runtime image user write the workspace
+        run: chmod -R a+rwX .
+      - name: Build
+        run: bash scripts/candidate.sh build library "$VERSION"
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate
+          path: candidate
+          if-no-files-found: error
+          retention-days: 3
+
+  stack:
+    name: Run ${{ matrix.protocol }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        protocol: ${{ fromJSON(needs.build.outputs.protocols) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate
+          path: candidate
+      - name: Keep the downloaded dependencies between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/deps
+          key: candidate-stack-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'docker-compose.yml') }}
+          restore-keys: candidate-stack-
+      - name: Let the runtime image user write the workspace
+        run: chmod -R a+rwX .
+      - name: Take the build instead of the released library
+        run: bash scripts/candidate.sh use "$VERSION"
+      - name: Run every simulation
+        env:
+          PROTOCOL: ${{ matrix.protocol }}
+        run: bash scripts/canary.sh run "$PROTOCOL"
+      - name: Judge the runs
+        if: ${{ !cancelled() }}
+        env:
+          PROTOCOL: ${{ matrix.protocol }}
+        run: bash scripts/canary.sh verdict "$PROTOCOL"
+      - name: Upload results and Gatling reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-run-${{ matrix.protocol }}
+          path: |
+            target/canary
+            target/gatling
+
+  examples:
+    name: Example ${{ matrix.template }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [scala-sbt, java-maven, kotlin-gradle]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate
+          path: candidate
+      # Runners share addresses, and GitHub limits anonymous requests by address: curl signs in and tries again.
+      - name: Let curl sign in to the GitHub API
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/curl"
+          (umask 077 && echo "machine api.github.com login x-access-token password $GITHUB_TOKEN" > "$RUNNER_TEMP/curl/netrc")
+          printf '%s\n' "netrc-file = \"$RUNNER_TEMP/curl/netrc\"" 'retry = 5' 'retry-all-errors' > "$RUNNER_TEMP/curl/.curlrc"
+          echo "CURL_HOME=$RUNNER_TEMP/curl" >> "$GITHUB_ENV"
+      - name: Install the latest galaxio
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/galax-io/galaxio-cli/main/scripts/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Let the runtime image user write the workspace
+        run: mkdir -p target/deps && chmod -R a+rwX .
+      - name: Run the example in a new project
+        env:
+          TEMPLATE: ${{ matrix.template }}
+        run: bash scripts/candidate.sh example "$TEMPLATE" "$VERSION"
+      - name: Upload the project
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-example-${{ matrix.template }}
+          path: target/candidate
+
+  verdict:
+    name: Verdict
+    needs: [build, stack, examples]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Download results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: candidate-run-*
+          merge-multiple: true
+          path: target
+      - name: Judge the runs
+        run: bash scripts/canary.sh report target/canary
+      - name: Require every job above
+        if: ${{ always() }}
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'all(. == "success")' <<< "$RESULTS"
