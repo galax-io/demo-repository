@@ -61,6 +61,18 @@ sbt -batch -DpicatinnyStand=true "Gatling/testOnly org.galaxio.performance.demo.
 galaxio report gatling
 ```
 
+If you change a tutorial that the `new-project` workflow follows, run its commands from the page and compare the output:
+
+```bash
+bash scripts/tutorial.sh docs/tutorials/first-report.md
+```
+
+If you change a `runner` service, also create and run a new project with the `galaxio` on your `PATH`:
+
+```bash
+bash scripts/new-project.sh scala-sbt     # or scala-gradle, java-maven, java-gradle, kotlin-maven, kotlin-gradle
+```
+
 For load-shape changes (`Stability`, `MaxPerformance`, or injection parameters), also run `Stability` and verify the Picatinny load banner prints in the console.
 
 ## Proposing a Change

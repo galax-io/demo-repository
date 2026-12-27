@@ -58,13 +58,13 @@ We start `go-httpbin`, a small HTTP service, and give it a Docker network, so th
 ```bash
 docker network create perf-tests
 docker run -d --name orders-api --network perf-tests mccutchen/go-httpbin:2.22.1
-docker ps --filter name=orders-api --format '{{.Names}}: {{.Status}}'
+docker ps --filter name=orders-api --format '{{.Names}}: {{.State}}'
 ```
 
-After the download, the last line should start with `orders-api: Up`:
+After the download, the last line should be:
 
 ```text
-orders-api: Up 1 second
+orders-api: running
 ```
 
 ## 4. Run the Test
@@ -86,7 +86,6 @@ Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0
 Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
 [info] Simulation Debug successful.
 [info] Simulation(s) execution ended.
-[success] Total time: 20 s, completed Dec 27, 2026, 12:10:52 AM
 ```
 
 Notice the two lines that start with `Global`: the project checks by itself that no request failed and that at least one succeeded.
