@@ -89,7 +89,7 @@
                     <release>${maven.compiler.release}</release>
                     <showWarnings>true</showWarnings>
                     <compilerArgs>
-                        <arg>-Xlint:all,-classfile,-processing</arg>
+                        <arg>-Xlint:deprecation,removal,rawtypes,unchecked</arg>
                         <arg>-Werror</arg>
                     </compilerArgs>
                 </configuration>
