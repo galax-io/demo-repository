@@ -214,6 +214,8 @@ Global: count of successful events is greater than or equal to 1.0 : true (actua
 requests    1 (1 ok, 0 failed)
 ```
 
+If the run fails with `Reply timeout`, run it again: version `1.4.0` of the plugin sometimes loses a fast reply, see [Reply Timeout in RabbitMQ](../how-to/troubleshoot.md#reply-timeout-in-rabbitmq).
+
 Notice that there is still one request: publishing, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
 
 ## 3. Put It Under Load
@@ -259,7 +261,7 @@ docker compose run --rm runner \
 requests    37 (37 ok, 0 failed)
 ```
 
-Notice that all users wait for replies in one queue, and each gets its own. If one request failed with `Reply timeout`, see [Reply Timeout in RabbitMQ](../how-to/troubleshoot.md#reply-timeout-in-rabbitmq).
+Notice that all users wait for replies in one queue, and each gets its own.
 
 ## What We Have Now
 
