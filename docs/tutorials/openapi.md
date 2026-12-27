@@ -222,7 +222,26 @@ class ShopScenario {
 }
 ```
 
-`Debug` still sends the only request of the template, `GET /`. We give it our scenario and replace `src/test/scala/org/galaxio/performance/shop/Debug.scala`:
+Now let's see which scenario `Debug` runs:
+
+```bash
+grep inject src/test/scala/org/galaxio/performance/shop/Debug.scala
+```
+
+```text
+    HttpScenario().inject(atOnceUsers(1)),
+```
+
+`HttpScenario` belongs to the template and sends only `GET /`.
+
+> **Known defect in `galaxio` `0.23.0`: the generated scenario does not run.**
+>
+> - **Works now:** `Debug`, `Stability`, and `MaxPerformance` run `HttpScenario`, and pass without a single request of our description.
+> - **Expected:** they run the generated `ShopScenario`.
+> - **What to do:** put `ShopScenario` into the simulations. We do it now.
+> - **Fix:** comes with a later version of `galaxio`.
+
+We replace `src/test/scala/org/galaxio/performance/shop/Debug.scala`:
 
 ```scala
 package org.galaxio.performance.shop
