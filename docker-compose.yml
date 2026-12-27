@@ -122,9 +122,11 @@ services:
   # Runs the simulations inside the Galaxio runtime image: `docker compose run --rm runner '<command>'`.
   # This is the only place the image tag is written, so Dependabot proposes a new release as one change
   # and the canary workflow verifies it. `docker compose up` never starts this service.
+  # The entrypoint is the one of the Galaxio image, written out so that your own image with JDK 17 and sbt works here too.
   runner:
     image: galaxioteam/gatling-sbt-runtime:17-0.8.0
     platform: linux/amd64
+    entrypoint: ["/bin/bash", "-c"]
     profiles: ["runner"]
     working_dir: /home/nonroot/project
     volumes:

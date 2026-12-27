@@ -1,138 +1,270 @@
 # Tutorial: Load-Test RabbitMQ with `gatling-amqp-plugin`
 
-In this tutorial we will write a simulation that publishes orders to RabbitMQ, then waits for the reply to each order and checks it. Each step uses one more part of `gatling-amqp-plugin`.
+In this tutorial we will write a load test that publishes orders to RabbitMQ, then waits for the reply to each order and checks it.
 
-We continue in the terminal where we finished [Set Up the Demo Project](setup.md): the systems are running, and the command `simulate` is defined.
+We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled. The simulations run in the Galaxio runtime image; [your own image or `sbt`](setup.md#use-your-own-tools) works as well.
 
 ## 1. Publish an Order
 
-We create the file `OrdersAmqp.scala`:
+We put the code where every Galaxio project keeps it: the connection in the package object, requests in `cases`, the flow in `scenarios`, and the simulations next to them.
 
-```bash
-cat > src/test/scala/org/galaxio/performance/tutorial/OrdersAmqp.scala <<'EOF'
-package org.galaxio.performance.tutorial
+First, the connection. We create `src/test/scala/org/galaxio/performance/amqporders/amqporders.scala`:
+
+```scala
+package org.galaxio.performance
 
 import io.gatling.core.Predef._
+import io.gatling.core.protocol.Protocol
 import org.galaxio.gatling.amqp.Predef._
-import org.galaxio.gatling.config.SimulationConfig.getIntParam
-import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
+import org.galaxio.gatling.config.SimulationConfig._
 
-import scala.concurrent.duration.DurationInt
+package object amqporders {
 
-class OrdersAmqp extends Simulation {
-
-  private val broker = amqp
-    .connectionFactory(rabbitmq.host("rabbitmq").port(5672).username("guest").password("guest").vhost("/"))
-    .declare(queue("tutorial-orders", durable = true, exclusive = false, autoDelete = false))
+  val amqpProtocol: Protocol = amqp
+    .connectionFactory(
+      rabbitmq
+        .host(getStringParam("amqpHost"))
+        .port(getIntParam("amqpPort"))
+        .username(getStringParam("amqpLogin"))
+        .password(getStringParam("amqpPassword"))
+        .vhost("/"),
+    )
+    .usePersistentDeliveryMode
     .usePublisherConfirms
-
-  private val publishOrder = amqp("publish order").publish
-    .queueExchange("tutorial-orders")
-    .textMessage("""{"orderId": "#{orderId}", "sku": "#{sku}"}""")
-    .contentType("application/json")
-
-  private val orders = scenario("Orders").feed(OrderFeeder.orders).exec(publishOrder)
-
-  setUp(orders.inject(rampUsers(getIntParam("users", 1)).during(10.seconds))).protocols(broker)
-    .assertions(global.failedRequests.count.is(0))
+    .declare(queue(getStringParam("amqpQueue"), durable = true, exclusive = false, autoDelete = false))
 }
-EOF
 ```
 
-The plugin gives us four things here:
+`rabbitmq` describes the connection, and `declare` creates the queue before the first message. With `usePublisherConfirms` a request ends when RabbitMQ confirms the message. The address and the credentials come from `src/test/resources/simulation.conf`.
 
-- `rabbitmq` describes the connection.
-- `declare` creates the queue before the first message.
-- `usePublisherConfirms` waits until RabbitMQ confirms the message.
-- `publish` with `queueExchange` and `textMessage` sends a text to the queue. The text takes `#{orderId}` from the session of the user.
+Now the request. We create `src/test/scala/org/galaxio/performance/amqporders/cases/AmqpActions.scala`:
 
-We run it:
+```scala
+package org.galaxio.performance.amqporders.cases
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ChainBuilder
+import org.galaxio.gatling.amqp.Predef._
+import org.galaxio.gatling.config.SimulationConfig._
+
+object AmqpActions {
+
+  val publishOrder: ChainBuilder = exec(
+    amqp("AMQP publish order").publish
+      .queueExchange(getStringParam("amqpQueue"))
+      .textMessage("""{"orderId": "#{orderId}", "sku": "#{sku}"}""")
+      .contentType("application/json"),
+  )
+}
+```
+
+`publish` with `queueExchange` sends the text to the queue. The text takes the values of each user: `#{orderId}` is different for everyone.
+
+Then the scenario. We create `src/test/scala/org/galaxio/performance/amqporders/scenarios/AmqpScenario.scala`:
+
+```scala
+package org.galaxio.performance.amqporders.scenarios
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ScenarioBuilder
+import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
+import org.galaxio.performance.amqporders.cases.AmqpActions
+
+object AmqpScenario {
+  def apply(): ScenarioBuilder = scenario("AMQP order flow")
+    .feed(OrderFeeder.orders)
+    .exec(AmqpActions.publishOrder)
+}
+```
+
+`OrderFeeder` is already in the project and gives every user a new order.
+
+And the simulation. We create `src/test/scala/org/galaxio/performance/amqporders/Debug.scala`:
+
+```scala
+package org.galaxio.performance.amqporders
+
+import io.gatling.core.Predef._
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.performance.amqporders.scenarios.AmqpScenario
+
+class Debug extends Simulation {
+
+  setUp(
+    AmqpScenario().inject(atOnceUsers(1)),
+  ).protocols(amqpProtocol)
+    .maxDuration(testDuration)
+    .assertions(
+      global.failedRequests.count.lte(0),
+      global.successfulRequests.count.gte(1),
+    )
+}
+```
+
+`Debug` publishes one order. We run it in the Galaxio image, and `galaxio` reads the result:
 
 ```bash
-simulate OrdersAmqp
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.amqporders.Debug" && galaxio report gatling'
 ```
 
-Near the end of the output we find our request, with the columns total, successful, and failed, and then the verdict:
+Near the end of the output we find our request, with the columns total, successful, and failed, then the verdict, and then the report of `galaxio`:
 
 ```text
-> publish order |    1 |    1 |    0
-Global: count of failed events is 0.0 : true (actual : 0.0)
+> AMQP publish order |    1 |    1 |    0
+Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
+Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
+[info] Simulation Debug successful.
+requests    1 (1 ok, 0 failed)
 ```
 
 Notice that the name in the report is the one we gave to `amqp(...)`.
 
 ## 2. Wait for the Reply and Check It
 
-Services often answer through RabbitMQ: a request goes to one queue, and the reply comes to another. The plugin measures such a pair as one request. Our stand has no service that answers, so we use one queue for both, and every message is its own reply. This is the whole file again:
+Services often answer through RabbitMQ: a request goes to one queue, and the reply comes to another. The plugin measures such a pair as one request. Our stand has no service that answers, so we use one queue for both, and every message is its own reply.
 
-```bash
-cat > src/test/scala/org/galaxio/performance/tutorial/OrdersAmqp.scala <<'EOF'
-package org.galaxio.performance.tutorial
+Now the plugin also reads, so the connection needs to know how to find a reply and how long to wait for it. We replace `src/test/scala/org/galaxio/performance/amqporders/amqporders.scala`:
+
+```scala
+package org.galaxio.performance
 
 import io.gatling.core.Predef._
+import io.gatling.core.protocol.Protocol
 import org.galaxio.gatling.amqp.Predef._
-import org.galaxio.gatling.config.SimulationConfig.getIntParam
-import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
+import org.galaxio.gatling.config.SimulationConfig._
 
-import scala.concurrent.duration.DurationInt
+package object amqporders {
 
-class OrdersAmqp extends Simulation {
-
-  private val broker = amqp
-    .connectionFactory(rabbitmq.host("rabbitmq").port(5672).username("guest").password("guest").vhost("/"))
-    .declare(queue("tutorial-orders", durable = true, exclusive = false, autoDelete = false))
+  val amqpProtocol: Protocol = amqp
+    .connectionFactory(
+      rabbitmq
+        .host(getStringParam("amqpHost"))
+        .port(getIntParam("amqpPort"))
+        .username(getStringParam("amqpLogin"))
+        .password(getStringParam("amqpPassword"))
+        .vhost("/"),
+    )
     .matchByMessageId
     .replyTimeout(10000)
-
-  private val orderReply = amqp("order and reply").requestReply
-    .queueExchange("tutorial-orders")
-    .replyExchange("tutorial-orders")
-    .textMessage("""{"orderId": "#{orderId}", "sku": "#{sku}"}""")
-    .contentType("application/json")
-    .messageId("#{orderId}")
-    .check(jsonPath("$.sku").is("#{sku}"))
-
-  private val orders = scenario("Orders").feed(OrderFeeder.orders).exec(orderReply)
-
-  setUp(orders.inject(rampUsers(getIntParam("users", 1)).during(10.seconds))).protocols(broker)
-    .assertions(global.failedRequests.count.is(0))
+    .consumerThreadsCount(1)
+    .usePersistentDeliveryMode
+    .declare(queue(getStringParam("amqpQueue"), durable = true, exclusive = false, autoDelete = false))
 }
-EOF
 ```
 
-- `requestReply` publishes the message and waits for its reply in the queue of `replyExchange`.
-- `matchByMessageId` finds the reply by the `messageId`, which we set to the `orderId`.
-- `replyTimeout` says how many milliseconds to wait before the request fails.
-- `check` is an ordinary Gatling check on the reply: the article number must be the one we sent.
+`replyTimeout` is in milliseconds: after it the request fails.
+
+We replace the request in `src/test/scala/org/galaxio/performance/amqporders/cases/AmqpActions.scala`:
+
+```scala
+package org.galaxio.performance.amqporders.cases
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ChainBuilder
+import org.galaxio.gatling.amqp.Predef._
+import org.galaxio.gatling.config.SimulationConfig._
+
+object AmqpActions {
+
+  val orderRoundTrip: ChainBuilder = exec(
+    amqp("AMQP order round trip").requestReply
+      .queueExchange(getStringParam("amqpQueue"))
+      .replyExchange(getStringParam("amqpQueue"))
+      .textMessage("""{"orderId": "#{orderId}", "sku": "#{sku}"}""")
+      .contentType("application/json")
+      .messageId("#{orderId}")
+      .check(
+        jsonPath("$.orderId").is("#{orderId}"),
+        jsonPath("$.sku").is("#{sku}"),
+      ),
+  )
+}
+```
+
+`requestReply` publishes the message and waits in the queue of `replyExchange` for the one with the same `messageId`. `check` holds ordinary Gatling checks on the reply: the order must be the one we sent.
+
+We call the new request in `src/test/scala/org/galaxio/performance/amqporders/scenarios/AmqpScenario.scala`:
+
+```scala
+package org.galaxio.performance.amqporders.scenarios
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ScenarioBuilder
+import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
+import org.galaxio.performance.amqporders.cases.AmqpActions
+
+object AmqpScenario {
+  def apply(): ScenarioBuilder = scenario("AMQP order flow")
+    .feed(OrderFeeder.orders)
+    .exec(AmqpActions.orderRoundTrip)
+}
+```
 
 ```bash
-simulate OrdersAmqp
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.amqporders.Debug" && galaxio report gatling'
 ```
 
 ```text
-> order and reply |    1 |    1 |    0
-Global: count of failed events is 0.0 : true (actual : 0.0)
+> AMQP order round trip |    1 |    1 |    0
+Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
+Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
+[info] Simulation Debug successful.
+requests    1 (1 ok, 0 failed)
 ```
 
-Notice that there is still one request: publishing, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and the verdict becomes `false`.
+If the run fails with `Reply timeout`, run it again: version `1.4.0` of the plugin sometimes loses a fast reply, see [Reply Timeout in RabbitMQ](../how-to/troubleshoot.md#reply-timeout-in-rabbitmq).
 
-## 3. Add Users
+Notice that there is still one request: publishing, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
 
-`getIntParam("users", 1)` reads the number of users from the command line, so we change the load without touching the code. We send 50 users in 10 seconds:
+## 3. Put It Under Load
+
+`Debug` sends one user. For a load we write a second simulation, and the connection, the requests, and the scenario stay as they are.
+
+We create `src/test/scala/org/galaxio/performance/amqporders/Stability.scala`:
+
+```scala
+package org.galaxio.performance.amqporders
+
+import io.gatling.core.Predef._
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.gatling.utils.Utility
+import org.galaxio.performance.amqporders.scenarios.AmqpScenario
+
+class Stability extends Simulation {
+
+  private val injector = Seq(
+    rampUsersPerSec(0) to intensity during rampDuration,
+    constantUsersPerSec(intensity) during stageDuration,
+  )
+
+  Utility.banner(injector)
+
+  setUp(
+    AmqpScenario().inject(injector),
+  ).protocols(amqpProtocol)
+    .maxDuration(testDuration)
+}
+```
+
+`intensity`, `rampDuration`, `stageDuration`, and `testDuration` come from `src/test/resources/simulation.conf`: the number of new users grows for 15 seconds to 60 per minute and stays there for 30 seconds. `Utility.banner` prints this plan at the start.
 
 ```bash
-simulate OrdersAmqp -Dusers=50
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.amqporders.Stability" && galaxio report gatling'
 ```
 
 ```text
-> order and reply |   50 |   50 |    0
-Global: count of failed events is 0.0 : true (actual : 0.0)
+> AMQP order round trip |   37 |   37 |    0
+[info] Simulation Stability successful.
+requests    37 (37 ok, 0 failed)
 ```
 
-Notice that 50 users wait for replies in one queue, and each gets its own. If one request failed with `Reply timeout`, see [Reply Timeout in RabbitMQ](../how-to/troubleshoot.md#reply-timeout-in-rabbitmq).
+Notice that all users wait for replies in one queue, and each gets its own.
 
 ## What We Have Now
 
-We have a simulation of our own that publishes orders to RabbitMQ, waits for the reply to each, and checks it.
+We have a load test of our own that publishes orders to RabbitMQ, waits for the reply to each, and checks it.
 
-In a real project we split such a file into protocols, requests, and scenarios, as in [Project Layout](../reference/project-layout.md). See [AMQP Protocol](../reference/amqp.md) for the same plugin there, and the [documentation of `gatling-amqp-plugin`](https://github.com/galax-io/gatling-amqp-plugin) for everything it can do.
+To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [AMQP Protocol](../reference/amqp.md), and the [documentation of `gatling-amqp-plugin`](https://github.com/galax-io/gatling-amqp-plugin) describes everything it can do.

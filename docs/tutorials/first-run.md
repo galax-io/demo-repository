@@ -6,14 +6,18 @@ In this tutorial you will clone `demo-repository`, start the default local HTTP 
 
 - `git`
 - Docker with Compose v2 (`docker compose`)
-- JDK 17, `sbt`, and `galaxio` (`0.21.0` or newer) — or skip these and follow [Run in the Runtime Image](../how-to/run-in-runtime-image.md)
+
+Java, `sbt`, and `galaxio` are in the Galaxio runtime image. You can use [your own image or `sbt`](setup.md#use-your-own-tools) instead.
 
 ## 1. Clone the Repository
 
 ```bash
 git clone https://github.com/galax-io/demo-repository.git
 cd demo-repository
+chmod -R a+rwX .
 ```
+
+The last command lets the container write its results into the project.
 
 ## 2. Start the Base HTTP Stand
 
@@ -28,10 +32,11 @@ Only `httpbin` starts, bound to `127.0.0.1:8080`. No database, broker, or dashbo
 
 ## 3. Run the `Debug` Simulation
 
-Run `Debug` with the default `http` protocol:
+Run `Debug` with the default `http` protocol in the Galaxio image:
 
 ```bash
-sbt "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"'
 ```
 
 Expected outcome:
@@ -45,16 +50,16 @@ Expected outcome:
 Gatling writes a timestamped directory under `target/gatling/`.
 
 1. Open `target/gatling/<run>/index.html` in your browser to view the native Gatling HTML report.
-2. Run `galaxio report gatling` from the repository root to decode `simulation.log` in the terminal:
+2. Run `galaxio report gatling` in the same image to decode `simulation.log` in the terminal:
 
 ```bash
-galaxio report gatling
+docker compose run --rm runner 'galaxio report gatling'
 ```
 
 To also generate `<run>/js/stats.json`:
 
 ```bash
-galaxio report gatling -o stats --overwrite
+docker compose run --rm runner 'umask 000 && galaxio report gatling -o stats --overwrite'
 ```
 
 ## 5. Stop the Stand
@@ -67,4 +72,4 @@ docker compose down -v
 
 - Write your own simulations for PostgreSQL, Kafka, and RabbitMQ: start with [Set Up the Demo Project](setup.md).
 - Try Schema Registry and Avro in [Register, Download, and Evolve Avro Schemas](../how-to/avro-schema-registry.md).
-- Run without host JDK or `sbt` using [Run in the Runtime Image](../how-to/run-in-runtime-image.md).
+- Learn more about the image in [Run in the Runtime Image](../how-to/run-in-runtime-image.md).

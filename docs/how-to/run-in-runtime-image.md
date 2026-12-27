@@ -2,6 +2,8 @@
 
 You can run every simulation and inspect results with `galaxio report gatling` without installing JDK 17, `sbt`, or `galaxio` locally by using the Galaxio runtime image through the `runner` service of [docker-compose.yml](../../docker-compose.yml), which is the only place the tag of the stand is written.
 
+The image is not required: see [how to use your own image or `sbt`](../tutorials/setup.md#use-your-own-tools).
+
 ## What Is Inside the Image
 
 - JDK 17

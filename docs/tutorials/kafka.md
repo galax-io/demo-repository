@@ -1,129 +1,265 @@
 # Tutorial: Load-Test Kafka with `gatling-kafka-plugin`
 
-In this tutorial we will write a simulation that sends orders to Kafka, then waits for the reply to each order and checks it. Each step uses one more part of `gatling-kafka-plugin`.
+In this tutorial we will write a load test that sends orders to Kafka, then waits for the reply to each order and checks it.
 
-We continue in the terminal where we finished [Set Up the Demo Project](setup.md): the systems are running, and the command `simulate` is defined.
+We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled. The simulations run in the Galaxio runtime image; [your own image or `sbt`](setup.md#use-your-own-tools) works as well.
 
 ## 1. Send an Order
 
-We create the file `OrdersKafka.scala`:
+We put the code where every Galaxio project keeps it: the connection in the package object, requests in `cases`, the flow in `scenarios`, and the simulations next to them.
 
-```bash
-cat > src/test/scala/org/galaxio/performance/tutorial/OrdersKafka.scala <<'EOF'
-package org.galaxio.performance.tutorial
+First, the connection. We create `src/test/scala/org/galaxio/performance/kafkaorders/kafkaorders.scala`:
+
+```scala
+package org.galaxio.performance
 
 import io.gatling.core.Predef._
-import org.galaxio.gatling.config.SimulationConfig.getIntParam
+import io.gatling.core.protocol.Protocol
+import org.apache.kafka.clients.producer.ProducerConfig
+import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.kafka.Predef._
-import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
 
-import scala.concurrent.duration.DurationInt
+package object kafkaorders {
 
-class OrdersKafka extends Simulation {
-
-  private val broker = kafka.properties("bootstrap.servers" -> "kafka:19092", "acks" -> "1")
-
-  private val sendOrder = kafka("send order")
-    .topic("tutorial-orders")
-    .send[String, String]("#{orderId}", """{"orderId": "#{orderId}", "sku": "#{sku}"}""")
-
-  private val orders = scenario("Orders").feed(OrderFeeder.orders).exec(sendOrder)
-
-  setUp(orders.inject(rampUsers(getIntParam("users", 1)).during(10.seconds))).protocols(broker)
-    .assertions(global.failedRequests.count.is(0))
+  val kafkaProtocol: Protocol = kafka
+    .properties(
+      Map(
+        ProducerConfig.ACKS_CONFIG              -> "1",
+        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"),
+      ),
+    )
 }
-EOF
 ```
 
-The plugin gives us two things here:
+`properties` takes the settings of the Kafka producer. The address is the parameter `kafkaUrl`: its default is in `src/test/resources/simulation.conf`, and `-DkafkaUrl` replaces it.
 
-- `kafka.properties` takes the settings of the Kafka producer under their usual names.
-- `topic` with `send` sends one message: first the key, then the value. Both take `#{orderId}` from the session of the user.
+Now the request. We create `src/test/scala/org/galaxio/performance/kafkaorders/cases/KafkaActions.scala`:
 
-We run it:
+```scala
+package org.galaxio.performance.kafkaorders.cases
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ChainBuilder
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.gatling.kafka.Predef._
+
+object KafkaActions {
+
+  val sendOrder: ChainBuilder = exec(
+    kafka("Kafka send order")
+      .topic(getStringParam("kafkaTopic"))
+      .send[String, String]("#{orderId}", """{"orderId": "#{orderId}", "sku": "#{sku}"}"""),
+  )
+}
+```
+
+`topic` with `send` sends one message: first the key, then the value. Both take the values of each user: `#{orderId}` is different for everyone.
+
+Then the scenario. We create `src/test/scala/org/galaxio/performance/kafkaorders/scenarios/KafkaScenario.scala`:
+
+```scala
+package org.galaxio.performance.kafkaorders.scenarios
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ScenarioBuilder
+import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
+import org.galaxio.performance.kafkaorders.cases.KafkaActions
+
+object KafkaScenario {
+  def apply(): ScenarioBuilder = scenario("Kafka order flow")
+    .feed(OrderFeeder.orders)
+    .exec(KafkaActions.sendOrder)
+}
+```
+
+`OrderFeeder` is already in the project and gives every user a new order.
+
+And the simulation. We create `src/test/scala/org/galaxio/performance/kafkaorders/Debug.scala`:
+
+```scala
+package org.galaxio.performance.kafkaorders
+
+import io.gatling.core.Predef._
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.performance.kafkaorders.scenarios.KafkaScenario
+
+class Debug extends Simulation {
+
+  setUp(
+    KafkaScenario().inject(atOnceUsers(1)),
+  ).protocols(kafkaProtocol)
+    .maxDuration(testDuration)
+    .assertions(
+      global.failedRequests.count.lte(0),
+      global.successfulRequests.count.gte(1),
+    )
+}
+```
+
+`Debug` sends one order. We run it in the Galaxio image, and `galaxio` reads the result:
 
 ```bash
-simulate OrdersKafka
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DkafkaUrl=kafka:19092 "Gatling/testOnly org.galaxio.performance.kafkaorders.Debug" && galaxio report gatling'
 ```
 
-Near the end of the output we find our request, with the columns total, successful, and failed, and then the verdict:
+Near the end of the output we find our request, with the columns total, successful, and failed, then the verdict, and then the report of `galaxio`:
 
 ```text
-> send order |    1 |    1 |    0
-Global: count of failed events is 0.0 : true (actual : 0.0)
+> Kafka send order |    1 |    1 |    0
+Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
+Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
+[info] Simulation Debug successful.
+requests    1 (1 ok, 0 failed)
 ```
 
 Notice what is measured: the time until Kafka confirms the message.
 
 ## 2. Wait for the Reply and Check It
 
-Services often answer through Kafka: a request goes to one topic, and the reply comes to another. The plugin measures such a pair as one request. Our stand has no service that answers, so we use one topic for both, and every message is its own reply. This is the whole file again:
+Services often answer through Kafka: a request goes to one topic, and the reply comes to another. The plugin measures such a pair as one request. Our stand has no service that answers, so we use one topic for both, and every message is its own reply.
 
-```bash
-cat > src/test/scala/org/galaxio/performance/tutorial/OrdersKafka.scala <<'EOF'
-package org.galaxio.performance.tutorial
+Now the plugin also reads, so the connection needs the settings of a consumer. We replace `src/test/scala/org/galaxio/performance/kafkaorders/kafkaorders.scala`:
+
+```scala
+package org.galaxio.performance
 
 import io.gatling.core.Predef._
-import org.galaxio.gatling.config.SimulationConfig.getIntParam
+import io.gatling.core.protocol.Protocol
+import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.clients.producer.ProducerConfig
+import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.kafka.Predef._
-import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
 
 import scala.concurrent.duration.DurationInt
 
-class OrdersKafka extends Simulation {
+package object kafkaorders {
 
-  private val broker = kafka
-    .producerSettings("bootstrap.servers" -> "kafka:19092", "acks" -> "1")
-    .consumeSettings("bootstrap.servers" -> "kafka:19092", "auto.offset.reset" -> "latest")
+  val kafkaProtocol: Protocol = kafka
+    .producerSettings(
+      Map(
+        ProducerConfig.ACKS_CONFIG              -> "1",
+        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"),
+      ),
+    )
+    .consumeSettings(
+      Map(
+        ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"),
+        ConsumerConfig.AUTO_OFFSET_RESET_CONFIG -> "latest",
+      ),
+    )
     .timeout(10.seconds)
-
-  private val orderReply = kafka("order and reply").requestReply
-    .requestTopic("tutorial-orders")
-    .replyTopic("tutorial-orders")
-    .send[String, String]("#{orderId}", """{"orderId": "#{orderId}", "sku": "#{sku}"}""")
-    .check(jsonPath("$.sku").is("#{sku}"))
-
-  private val orders = scenario("Orders").feed(OrderFeeder.orders).exec(orderReply)
-
-  setUp(orders.inject(rampUsers(getIntParam("users", 1)).during(10.seconds))).protocols(broker)
-    .assertions(global.failedRequests.count.is(0))
 }
-EOF
 ```
 
-- `producerSettings` and `consumeSettings` configure the two sides, because now the plugin also reads.
-- `timeout` says how long to wait for a reply before the request fails.
-- `requestReply` sends the message and finds its reply by the key.
-- `check` is an ordinary Gatling check on the reply: the article number must be the one we sent.
+`timeout` says how long to wait for a reply before the request fails.
+
+We replace the request in `src/test/scala/org/galaxio/performance/kafkaorders/cases/KafkaActions.scala`:
+
+```scala
+package org.galaxio.performance.kafkaorders.cases
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ChainBuilder
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.gatling.kafka.Predef._
+
+object KafkaActions {
+
+  val orderRoundTrip: ChainBuilder = exec(
+    kafka("Kafka order round trip").requestReply
+      .requestTopic(getStringParam("kafkaTopic"))
+      .replyTopic(getStringParam("kafkaTopic"))
+      .send[String, String]("#{orderId}", """{"orderId": "#{orderId}", "sku": "#{sku}"}""")
+      .check(
+        jsonPath("$.orderId").is("#{orderId}"),
+        jsonPath("$.sku").is("#{sku}"),
+      ),
+  )
+}
+```
+
+`requestReply` sends the message and finds its reply by the key. `check` holds ordinary Gatling checks on the reply: the order must be the one we sent.
+
+We call the new request in `src/test/scala/org/galaxio/performance/kafkaorders/scenarios/KafkaScenario.scala`:
+
+```scala
+package org.galaxio.performance.kafkaorders.scenarios
+
+import io.gatling.core.Predef._
+import io.gatling.core.structure.ScenarioBuilder
+import org.galaxio.performance.demo.showcase.feeders.OrderFeeder
+import org.galaxio.performance.kafkaorders.cases.KafkaActions
+
+object KafkaScenario {
+  def apply(): ScenarioBuilder = scenario("Kafka order flow")
+    .feed(OrderFeeder.orders)
+    .exec(KafkaActions.orderRoundTrip)
+}
+```
 
 ```bash
-simulate OrdersKafka
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DkafkaUrl=kafka:19092 "Gatling/testOnly org.galaxio.performance.kafkaorders.Debug" && galaxio report gatling'
 ```
 
 ```text
-> order and reply |    1 |    1 |    0
-Global: count of failed events is 0.0 : true (actual : 0.0)
+> Kafka order round trip |    1 |    1 |    0
+Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
+Global: count of successful events is greater than or equal to 1.0 : true (actual : 1.0)
+[info] Simulation Debug successful.
+requests    1 (1 ok, 0 failed)
 ```
 
-Notice that there is still one request: sending, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and the verdict becomes `false`.
+Notice that there is still one request: sending, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
 
-## 3. Add Users
+## 3. Put It Under Load
 
-`getIntParam("users", 1)` reads the number of users from the command line, so we change the load without touching the code. We send 50 users in 10 seconds:
+`Debug` sends one user. For a load we write a second simulation, and the connection, the requests, and the scenario stay as they are.
+
+We create `src/test/scala/org/galaxio/performance/kafkaorders/Stability.scala`:
+
+```scala
+package org.galaxio.performance.kafkaorders
+
+import io.gatling.core.Predef._
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.gatling.utils.Utility
+import org.galaxio.performance.kafkaorders.scenarios.KafkaScenario
+
+class Stability extends Simulation {
+
+  private val injector = Seq(
+    rampUsersPerSec(0) to intensity during rampDuration,
+    constantUsersPerSec(intensity) during stageDuration,
+  )
+
+  Utility.banner(injector)
+
+  setUp(
+    KafkaScenario().inject(injector),
+  ).protocols(kafkaProtocol)
+    .maxDuration(testDuration)
+}
+```
+
+`intensity`, `rampDuration`, `stageDuration`, and `testDuration` come from `src/test/resources/simulation.conf`: the number of new users grows for 15 seconds to 60 per minute and stays there for 30 seconds. `Utility.banner` prints this plan at the start.
 
 ```bash
-simulate OrdersKafka -Dusers=50
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DkafkaUrl=kafka:19092 "Gatling/testOnly org.galaxio.performance.kafkaorders.Stability" && galaxio report gatling'
 ```
 
 ```text
-> order and reply |   50 |   50 |    0
-Global: count of failed events is 0.0 : true (actual : 0.0)
+> Kafka order round trip |   37 |   37 |    0
+[info] Simulation Stability successful.
+requests    37 (37 ok, 0 failed)
 ```
 
-Notice that 50 users wait for replies in one topic, and each gets its own: the key is the `orderId`, which is different for everyone.
+Notice that all users wait for replies in one topic, and each gets its own: the key is the `orderId`, which is different for everyone.
 
 ## What We Have Now
 
-We have a simulation of our own that sends orders to Kafka, waits for the reply to each, and checks it.
+We have a load test of our own that sends orders to Kafka, waits for the reply to each, and checks it.
 
-In a real project we split such a file into protocols, requests, and scenarios, as in [Project Layout](../reference/project-layout.md). See [Kafka Protocol](../reference/kafka.md) for the same plugin there, and the [documentation of `gatling-kafka-plugin`](https://github.com/galax-io/gatling-kafka-plugin) for everything it can do.
+To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [Kafka Protocol](../reference/kafka.md), and the [documentation of `gatling-kafka-plugin`](https://github.com/galax-io/gatling-kafka-plugin) describes everything it can do.

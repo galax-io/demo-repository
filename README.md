@@ -27,7 +27,7 @@ docker compose run --rm runner \
   'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling'
 ```
 
-The `runner` service in `docker-compose.yml` pins the image tag and the `linux/amd64` platform. See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
+The `runner` service in `docker-compose.yml` pins the image tag and the `linux/amd64` platform. The image is not required: see [how to use your own image or `sbt`](docs/tutorials/setup.md#use-your-own-tools). See [docs/how-to/run-in-runtime-image.md](docs/how-to/run-in-runtime-image.md) for all-protocol commands, UID `65532` permissions, and first-run dependency download notes.
 
 ## Quick Start with Host `sbt`
 
