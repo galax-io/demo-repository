@@ -1,7 +1,7 @@
 name: new-project
 
-# What a new user does with the published pieces: follows the first tutorial, and creates a project from
-# every template of the pack and runs it. Both take the latest released galaxio, so the daily run notices a release that breaks them.
+# What a new user does with the published pieces: follows the tutorials, and creates a project from
+# every template of the pack and runs it. A new project takes the latest released galaxio, so the daily run notices a release that breaks it.
 on:
   schedule:
     - cron: '47 3 * * *'
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tutorial: [first-report]
+        tutorial: [first-report, setup jdbc, setup kafka, setup amqp]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,7 +39,10 @@ jobs:
       - name: Run every command of the page and compare the output
         env:
           TUTORIAL: ${{ matrix.tutorial }}
-        run: bash scripts/tutorial.sh "docs/tutorials/$TUTORIAL.md"
+        run: |
+          read -ra pages <<< "$TUTORIAL"
+          pages=("${pages[@]/#/docs/tutorials/}")
+          bash scripts/tutorial.sh "${pages[@]/%/.md}"
 
   templates:
     name: List templates

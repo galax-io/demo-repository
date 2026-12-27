@@ -51,3 +51,11 @@ See [Register, Download, and Evolve Avro Schemas](avro-schema-registry.md).
 ## Kafka Connection Refused from Inside the Runtime Container
 
 Use `-DkafkaUrl=kafka:19092` inside the `gatling-demo_default` Compose network and `-DkafkaUrl=localhost:9092` from the host. The broker advertises separate listeners (`INTERNAL://kafka:19092` and `HOST://localhost:9092`).
+
+## Reply Timeout in RabbitMQ
+
+If a run ends with a failed `AMQP order round trip` and the error `Reply timeout after …ms`, the message was most likely delivered: `gatling-amqp-plugin` `1.4.0` sometimes loses a reply that comes back very fast ([fix](https://github.com/galax-io/gatling-amqp-plugin/pull/173), not released yet). Run the simulation again. If every request fails, check that `rabbitmq` is healthy:
+
+```bash
+docker compose --profile all ps
+```

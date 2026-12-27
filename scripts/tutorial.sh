@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Follows a tutorial the way a reader does: runs every `bash` block of the page in order, in one shell, in an
+# Follows a tutorial the way a reader does: runs every `bash` block of the given pages in order, in one shell, in an
 # empty directory with an empty home directory, and checks that each `text` block shows what the command
 # before it printed.
-# Numbers, times, commit hashes and directories differ from run to run, so they are left out of the comparison.
+# Numbers, times, commit hashes, generated order fields and directories differ from run to run, so they are left out of the comparison.
 #
 #   tutorial.sh docs/tutorials/first-report.md
+#   tutorial.sh docs/tutorials/setup.md docs/tutorials/jdbc.md    # a lesson after the setup it needs
 set -uo pipefail
 
-page=$(realpath "${1:?tutorial page}") || exit 2
+: "${1:?tutorial page}"
+for page in "$@"; do
+  [ -f "$page" ] || {
+    echo "no such page: $page" >&2
+    exit 2
+  }
+done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/steps" "$work/home" "$work/reader"
@@ -18,11 +25,11 @@ awk -v dir="$work/steps" '
   /^```text$/ { file = sprintf("%s/%02d.txt", dir, step); inside = 1; next }
   /^```/ { file = "/dev/null"; inside = 1; next }
   inside { print > file }
-' "$page"
+' "$@"
 
 steps=("$work"/steps/*.sh)
 [ -f "${steps[0]}" ] || {
-  echo "no bash blocks in $1" >&2
+  echo "no bash blocks in $*" >&2
   exit 2
 }
 
@@ -31,6 +38,7 @@ normalize() {
     -e $'s/\x1b\\[[0-9;]*[A-Za-z]//g' -e $'s/\r//g' \
     -e 's#(^|[[:space:]])/([^[:space:]]*/)?#\1/#g' \
     -e 's/commit [0-9a-f]+/commit #/' \
+    -e 's/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/#/g' -e 's/sku-[[:alnum:]]{10}/sku-#/g' \
     -e 's/[0-9]+(\.[0-9]+)*/#/g' -e 's/#ms/#s/g' \
     -e 's/[[:space:]]+/ /g' -e 's/^ //' -e 's/ $//'
 }
@@ -49,20 +57,21 @@ status=$?
 sleep 1
 
 [ "$status" -eq 0 ] || {
-  echo "FAILED: a command of $1 ended with $status; what it started is still running" >&2
+  echo "FAILED: a command of $* ended with $status; what it started is still running" >&2
   exit 1
 }
 
 problems=0
 for expected in "$work"/steps/*.txt; do
   [ -f "$expected" ] || continue
+  # Not grep -q: it stops at the first match, and under pipefail the broken pipe would count as "not found".
   while IFS= read -r line; do
     [ -n "$line" ] || continue
-    normalize <"${expected%.txt}.out" | grep -qxF -- "$line" || {
+    normalize <"${expected%.txt}.out" | grep -xF -- "$line" >/dev/null || {
       echo "NOT PRINTED by step $(basename "$expected" .txt): $line" >&2
       problems=1
     }
   done < <(normalize <"$expected")
 done
-[ "$problems" -eq 0 ] && echo "OK: $1, ${#steps[@]} steps"
+[ "$problems" -eq 0 ] && echo "OK: $*, ${#steps[@]} steps"
 exit "$problems"
