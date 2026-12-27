@@ -1,0 +1,17 @@
+# Code of the Tutorials
+
+Each directory holds the files we have at the end of one lesson, under the same paths as in the project:
+
+| Directory | Lesson |
+| --- | --- |
+| [`jdbc`](jdbc) | [Load-Test PostgreSQL with `gatling-jdbc-plugin`](../../docs/tutorials/jdbc.md) |
+| [`kafka`](kafka) | [Load-Test Kafka with `gatling-kafka-plugin`](../../docs/tutorials/kafka.md) |
+| [`amqp`](amqp) | [Load-Test RabbitMQ with `gatling-amqp-plugin`](../../docs/tutorials/amqp.md) |
+| [`checkout`](checkout) | [Simulate a Realistic Checkout with `gatling-picatinny`](../../docs/tutorials/checkout.md) |
+| [`requirements`](requirements) | [Set Requirements and Get a Verdict](../../docs/tutorials/requirements.md), with the files of `checkout` |
+
+To run a lesson without typing it, copy its files into the project from the root of the repository, and then use the commands of the lesson:
+
+```bash
+cp -R examples/tutorials/kafka/src .
+```

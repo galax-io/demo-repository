@@ -118,7 +118,7 @@ Global: count of successful events is greater than or equal to 1.0 : true (actua
 requests    1 (1 ok, 0 failed)
 ```
 
-Notice that the name in the report is the one we gave to `amqp(...)`.
+Notice what the success means here: RabbitMQ confirmed the message. It confirms a message for a queue that does not exist as well, and then drops it. To be sure that the order arrived, we need the next step.
 
 ## 2. Wait for the Reply and Check It
 
@@ -214,7 +214,12 @@ Global: count of successful events is greater than or equal to 1.0 : true (actua
 requests    1 (1 ok, 0 failed)
 ```
 
-If the run fails with `Reply timeout`, run it again: version `1.4.0` of the plugin sometimes loses a fast reply, see [Reply Timeout in RabbitMQ](../how-to/troubleshoot.md#reply-timeout-in-rabbitmq).
+> **Known defect in `gatling-amqp-plugin` `1.4.0`: a lost reply.**
+>
+> - **Works now:** a reply that comes back very fast is sometimes missed, and the request fails with `Reply timeout`, though RabbitMQ delivered the message. In our runs it was 1 of 37 requests, and not in every run.
+> - **Expected:** every reply finds its request.
+> - **What to do:** run the simulation again.
+> - **Fix:** [ready](https://github.com/galax-io/gatling-amqp-plugin/pull/173), comes with version `1.5.0`.
 
 Notice that there is still one request: publishing, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
 
@@ -265,6 +270,6 @@ Notice that all users wait for replies in one queue, and each gets its own.
 
 ## What We Have Now
 
-We have a load test of our own that publishes orders to RabbitMQ, waits for the reply to each, and checks it.
+We have a load test of our own that publishes orders to RabbitMQ, waits for the reply to each, and checks it. The finished code is in [`examples/tutorials/amqp`](../../examples/tutorials/amqp): we can compare it with ours.
 
 To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [AMQP Protocol](../reference/amqp.md), and the [documentation of `gatling-amqp-plugin`](https://github.com/galax-io/gatling-amqp-plugin) describes everything it can do.

@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#
+# lesson-code_test.sh — tests for scripts/lesson-code.sh.
+#
+# Hermetic: every case works on small pages in a temporary directory.
+
+set -uo pipefail
+
+script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lesson-code.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+export LESSONS_ROOT=$tmp
+failed=0
+
+expect() {
+  local name=$1 want=$2 got
+  shift 2
+  "$@" >"$tmp/out" 2>&1
+  got=$?
+  if [ "$got" -eq "$want" ]; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name: exit $got, expected $want"
+    cat "$tmp/out"
+    failed=1
+  fi
+}
+
+block() {
+  printf 'We create `%s`:\n\n```%s\n%s\n```\n\n' "$1" "${1##*.}" "$2"
+}
+
+mkdir -p "$tmp/docs/tutorials"
+{
+  block src/A.scala first
+  block src/A.scala second
+  printf '```text\nnot a file\n```\n'
+} >"$tmp/docs/tutorials/checkout.md"
+block src/b/B.yaml third >"$tmp/docs/tutorials/requirements.md"
+echo "no code here" >"$tmp/docs/tutorials/setup.md"
+
+expect "a lesson without a directory fails" 1 bash "$script"
+expect "the directories are written" 0 bash "$script" --write
+expect "written directories pass" 0 bash "$script"
+expect "a later block replaces an earlier one" 0 grep -qx second "$tmp/examples/tutorials/checkout/src/A.scala"
+expect "a lesson keeps the files of the one it continues" 0 test -f "$tmp/examples/tutorials/requirements/src/A.scala"
+expect "a page without code gets no directory" 1 test -e "$tmp/examples/tutorials/setup"
+
+echo "changed by hand" >"$tmp/examples/tutorials/checkout/src/A.scala"
+expect "a changed file fails" 1 bash "$script"
+bash "$script" --write >/dev/null
+echo "extra" >"$tmp/examples/tutorials/checkout/src/C.scala"
+expect "a file no page names fails" 1 bash "$script"
+
+exit "$failed"

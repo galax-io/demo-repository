@@ -30,3 +30,10 @@ jobs:
           disk-cache: false
       - name: Compile simulations
         run: sbt -batch Test/compile
+      # The lessons share one project here; `requirements` replaces files of `checkout`, so it goes in second.
+      - name: Compile the code of the tutorials
+        run: |
+          for lesson in jdbc kafka amqp checkout; do cp -R "examples/tutorials/$lesson/src" .; done
+          sbt -batch Test/scalafmtCheck Test/compile
+          cp -R examples/tutorials/requirements/src .
+          sbt -batch Test/scalafmtCheck Test/compile

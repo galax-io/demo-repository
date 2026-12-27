@@ -18,7 +18,7 @@ The demo uses `gatling-picatinny` `1.31.0`. `MixedLoad` runs the features below 
 | Redis commands | `SETNX`, `DECRBY` | [`StockActions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/cases/StockActions.scala) | `picatinny` |
 | Session storage | `SessionStorage`, `restoreCookies`, `JsonFileBackend`, `RedisBackend`, `JdbcStorageBackend` | [`CustomerSessions.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/storage/CustomerSessions.scala), [`CheckoutScenario.scala`](../../src/test/scala/org/galaxio/performance/demo/showcase/scenarios/CheckoutScenario.scala) | `picatinny` for Redis, `jdbc` for PostgreSQL |
 
-Not used in the demo: OpenNFR assertions, and the deprecated `Random*Feeder`, `assertionFromYaml`, and `ProfileBuilder`. `SessionStorage`, `postTemplate`, `EnvFeeder`, and `HttpJsonFeeder` have no Java or Kotlin API.
+OpenNFR assertions are shown in the tutorial [Set Requirements and Get a Verdict](../tutorials/requirements.md). Not used in the demo: the deprecated `Random*Feeder`, `assertionFromYaml`, and `ProfileBuilder`. `SessionStorage`, `postTemplate`, `EnvFeeder`, and `HttpJsonFeeder` have no Java or Kotlin API.
 
 ## `MixedLoad`
 

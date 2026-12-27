@@ -1,6 +1,6 @@
 # Tutorial: Set Up the Demo Project
 
-In this tutorial we will get the demo project, start PostgreSQL, Kafka, and RabbitMQ, and compile the simulations in the Galaxio runtime image. The lessons on the protocol plugins begin where this page ends.
+In this tutorial we will get the demo project, start PostgreSQL, Kafka, and RabbitMQ, and compile the simulations in the Galaxio runtime image. The lessons on the Galaxio plugins begin where this page ends.
 
 ## Before We Start
 
@@ -63,5 +63,6 @@ We have a compiled project next to the running systems. Now we can write a simul
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](jdbc.md)
 - [Load-Test Kafka with `gatling-kafka-plugin`](kafka.md)
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](amqp.md)
+- [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md)
 
 After the last lesson, `docker compose --profile all down -v` stops the systems and removes their data.

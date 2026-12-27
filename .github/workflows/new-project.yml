@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tutorial: [first-report, setup jdbc, setup kafka, setup amqp]
+        tutorial: [first-report, setup jdbc, setup kafka, setup amqp, setup checkout requirements]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +43,18 @@ jobs:
           read -ra pages <<< "$TUTORIAL"
           pages=("${pages[@]/#/docs/tutorials/}")
           bash scripts/tutorial.sh "${pages[@]/%/.md}"
+
+  lesson-code:
+    name: Compare lesson code with the pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/lesson-code_test.sh
+      - run: bash scripts/lesson-code.sh
 
   templates:
     name: List templates

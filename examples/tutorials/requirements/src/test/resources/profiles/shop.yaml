@@ -1,0 +1,26 @@
+apiVersion: galaxio.org/v1alpha1
+kind: PerformanceTestProfiles
+metadata:
+  name: shop
+  description: What visitors of the shop do
+spec:
+  profiles:
+    - name: visitors
+      period: any day
+      protocol: http
+      profile:
+        - request: Home page
+          intensity: 500 rph
+          params:
+            method: GET
+            path: /get?page=home
+        - request: Search
+          intensity: 300 rph
+          params:
+            method: GET
+            path: /get?page=search
+        - request: Product page
+          intensity: 200 rph
+          params:
+            method: GET
+            path: /get?page=product
