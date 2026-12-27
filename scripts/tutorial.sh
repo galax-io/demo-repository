@@ -5,6 +5,8 @@
 # as in: We create `src/A.scala`:
 # A step may fail only when the next one is `echo $?`: then it has to fail.
 # Follows a page up to the first step that needs an account: a `bash` block with a `gh` or `claude` command.
+# A lesson after the setup runs on the last commit of this checkout, not on the published main: a change of the project and
+# of its lesson is checked together.
 # Simulations without assertions end with 0 even when requests fail, so a failed request in a report fails the run.
 # Numbers, times, commit hashes, generated order fields and directories differ from run to run, so they are left out of the comparison.
 #
@@ -81,6 +83,13 @@ normalize() {
 
 export GIT_AUTHOR_NAME=reader GIT_AUTHOR_EMAIL=reader@example.com GIT_COMMITTER_NAME=reader GIT_COMMITTER_EMAIL=reader@example.com
 export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker}
+case " $* " in
+  *setup.md*)
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_VALUE_0=https://github.com/galax-io/demo-repository.git
+    GIT_CONFIG_KEY_0="url.file://$(git rev-parse --show-toplevel).insteadOf"
+    export GIT_CONFIG_KEY_0
+    ;;
+esac
 (cd "$work/reader" && HOME=$work/home bash "$work/run.sh" </dev/null)
 status=$?
 sleep 1

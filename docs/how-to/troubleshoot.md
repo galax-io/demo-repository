@@ -2,7 +2,7 @@
 
 ## Occupied Ports (Port Already in Use)
 
-If `docker compose up` fails because a port is already bound on `127.0.0.1` (`8080`, `5432`, `9092`, `8081`, `5672`, `15672`, `6379`, `8200`, or `8443`), identify the process holding the port:
+If `docker compose up` fails because a port is already bound on `127.0.0.1` (`8080`, `5432`, `9092`, `8081`, `8082`, `5672`, `15672`, `6379`, `8200`, or `8443`), identify the process holding the port:
 
 ```bash
 lsof -nP -iTCP:8080 -sTCP:LISTEN
