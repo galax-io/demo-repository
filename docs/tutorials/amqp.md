@@ -216,7 +216,7 @@ requests    1 (1 ok, 0 failed)
 
 > **Known defect in `gatling-amqp-plugin` `1.4.0`: a lost reply.**
 >
-> - **Works now:** a reply that comes back very fast is sometimes missed, and the request fails with `Reply timeout`, though RabbitMQ delivered the message. In our runs it was 1 of 37 requests, and not in every run.
+> - **Works now:** a reply that comes back very fast is sometimes missed, and the request fails with `Reply timeout`, though RabbitMQ delivered the message. In our runs it was one or two of 37 requests, and not in every run.
 > - **Expected:** every reply finds its request.
 > - **What to do:** run the simulation again.
 > - **Fix:** [ready](https://github.com/galax-io/gatling-amqp-plugin/pull/173), comes with version `1.5.0`.

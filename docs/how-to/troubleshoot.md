@@ -59,3 +59,16 @@ If a run ends with a failed `AMQP order round trip` and the error `Reply timeout
 ```bash
 docker compose --profile all ps
 ```
+
+## Project Generated from OpenAPI
+
+These are known defects of `galaxio generate swagger` in `galaxio` `0.23.0`. Fixes come with a later version.
+
+| Works now | Expected | What to do |
+| --- | --- | --- |
+| Variables are written as `${orderId}`, and Gatling 3.13 sends this text as it is | `#{orderId}` | Replace `${...}` with `#{...}` in `cases/` and `resources/bodies/` |
+| `Debug` and `Stability` send only `GET /` of the template, and pass without a single request of the description | They run the generated scenario | Replace `HttpScenario()` with the generated one, for example `ShopScenario()` |
+| An `operationId` that is a Scala keyword, such as `type`, gives code that does not compile | A valid name | Rename the request in `cases/` and `scenarios/` |
+| Bodies of forms (`application/x-www-form-urlencoded`, `multipart/form-data`) are sent as JSON | A form | Write the request with `formParam` or `bodyPart` |
+| Cookie parameters are left out without a message | A cookie or a warning | Add the cookie by hand |
+| Generating again into the project: `suffix` adds second copies of the same classes, and the project does not compile; `merge` puts conflict markers into every file, also an unchanged one; `overwrite` replaces your changes | Only what is new is added | Generate into a separate directory and copy the new requests, as in [Turn an OpenAPI Description into a Load Test](../tutorials/openapi.md#6-follow-a-change-of-the-api) |

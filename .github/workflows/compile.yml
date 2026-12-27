@@ -31,6 +31,7 @@ jobs:
       - name: Compile simulations
         run: sbt -batch Test/compile
       # The lessons share one project here; `requirements` replaces files of `checkout`, so it goes in second.
+      # `openapi` belongs to the project `galaxio` generates: new-project.yml runs it there.
       - name: Compile the code of the tutorials
         run: |
           for lesson in jdbc kafka amqp checkout; do cp -R "examples/tutorials/$lesson/src" .; done
