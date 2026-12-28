@@ -168,7 +168,6 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 - [Tutorial: First run](docs/tutorials/first-run.md)
 - Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
 - Tutorials on `gatling-picatinny`: [a realistic checkout](docs/tutorials/checkout.md) and [requirements with a verdict](docs/tutorials/requirements.md)
-- [Tutorial: Read the numbers of a report](docs/tutorials/read-report.md)
 - [Tutorial: Find the maximum and confirm stability](docs/tutorials/limit.md)
 - [Tutorial: Upgrade a project](docs/tutorials/upgrade.md) and the [versions tested together](docs/reference/versions.md)
 - [How-to guides](docs/README.md#how-to-guides)

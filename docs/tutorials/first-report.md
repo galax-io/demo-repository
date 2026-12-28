@@ -143,7 +143,50 @@ ls "$PWD"/target/gatling/*/index.html
 /home/you/perf-tests/target/gatling/debug-20261227001050202/index.html
 ```
 
-## 6. Clean Up
+## 6. Read the Numbers of a Load
+
+One request says little about a service. `Stability`, another simulation of the project, sends a steady load: we ask for 10 customers per second for 20 seconds.
+
+```bash
+docker run --rm --network perf-tests \
+  -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
+  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 -Dintensity="10 rps" -DstageDuration="20 seconds" -DtestDuration="1 minute" "Gatling/testOnly org.galaxio.performance.myservice.Stability"'
+galaxio report gatling
+```
+
+```text
+[info] Simulation Stability successful.
+requests    205 (205 ok, 0 failed)
+response time, ms       min   mean    std    p50    p75    p95    p99    max
+all                       0      3      5      1      2      8     10     70
+```
+
+Now every number of the line `all` tells us something:
+
+| Column | What it says |
+| --- | --- |
+| `p50` | half of the customers waited no longer than this |
+| `p95` | 95 of 100 waited no longer than this; the other five waited longer |
+| `max` | the longest wait of all, often the very first request |
+| `mean` | the average |
+
+Notice that the average is higher than `p50`: a few slow answers pull it up. With slower services this misleads. If nine orders take 3 ms and the tenth takes a second, the average is about 100 ms, and nobody waited that long. So we decide by the percentiles, not by the average.
+
+We can ask for other percentiles, and for the share of customers who waited too long. The test does not run again: `galaxio` reads the last run as often as we like.
+
+```bash
+galaxio report gatling --percentiles 50,90,99.9 --bounds 500,1000
+```
+
+```text
+response time, ms       min   mean    std    p50    p90  p99.9    max
+████████████████████    100 %   205  ok under 500 ms
+```
+
+This is a sentence that everybody understands: all customers got their answer within half a second.
+
+## 7. Clean Up
 
 We stop the service and remove its network. The project and its reports stay:
 
@@ -159,8 +202,8 @@ perf-tests
 
 ## What We Have Now
 
-We have a load-test project of our own in `perf-tests`, one successful run, and two reports of it.
+We have a load-test project of our own in `perf-tests`, two successful runs, and we can read their reports.
 
 The next lesson is [Turn an OpenAPI Description into a Load Test](openapi.md): there we generate the requests of a project from an API description. With the project we have now, we can also [run the test in GitHub Actions](ci.md) or [add a scenario with an AI agent](agent.md). To run a larger, ready-made project instead, see [Your First Run](first-run.md).
 
-One request says little about a service. How to read the numbers of a real run, we learn in [Read the Numbers of a Report](read-report.md).
+To turn a sentence like "within half a second" into a rule that the test checks by itself, see [Set Requirements and Get a Verdict](requirements.md). To find out which requests are slow, see [Read Simulation Results](../how-to/read-results.md).

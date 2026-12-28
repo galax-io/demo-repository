@@ -11,7 +11,6 @@ Each directory holds the files we have at the end of one lesson, under the same 
 | [`amqp`](amqp) | [Load-Test RabbitMQ with `gatling-amqp-plugin`](../../docs/tutorials/amqp.md) |
 | [`checkout`](checkout) | [Simulate a Realistic Checkout with `gatling-picatinny`](../../docs/tutorials/checkout.md) |
 | [`requirements`](requirements) | [Set Requirements and Get a Verdict](../../docs/tutorials/requirements.md), with the files of `checkout` |
-| [`read-report`](read-report) | [Read the Numbers of a Report](../../docs/tutorials/read-report.md) |
 | [`limit`](limit) | [Find the Maximum and Confirm Stability](../../docs/tutorials/limit.md) |
 | [`upgrade`](upgrade) | [Upgrade a Project to a Tested Set of Versions](../../docs/tutorials/upgrade.md); belongs to the release `v0.3.0` of this repository |
 
