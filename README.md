@@ -161,15 +161,9 @@ The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of e
 
 Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.md):
 
-- [Tutorial: Create a project and get your first report](docs/tutorials/first-report.md)
-- [Tutorial: Turn an OpenAPI description into a load test](docs/tutorials/openapi.md)
-- [Tutorial: Run a load test in GitHub Actions](docs/tutorials/ci.md)
-- [Tutorial: Add a scenario with an AI agent](docs/tutorials/agent.md)
-- [Tutorial: First run](docs/tutorials/first-run.md)
-- Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
-- Tutorials on `gatling-picatinny`: [a realistic checkout](docs/tutorials/checkout.md) and [requirements with a verdict](docs/tutorials/requirements.md)
-- [Tutorial: Find the maximum and confirm stability](docs/tutorials/limit.md)
-- [Tutorial: Upgrade a project](docs/tutorials/upgrade.md) and the [versions tested together](docs/reference/versions.md)
+- Tutorials, your own project: [first report](docs/tutorials/first-report.md), then [OpenAPI](docs/tutorials/openapi.md), [GitHub Actions](docs/tutorials/ci.md), or [an AI agent](docs/tutorials/agent.md)
+- Tutorials, the demo project: [setup](docs/tutorials/setup.md), then [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), [RabbitMQ](docs/tutorials/amqp.md), [a realistic checkout](docs/tutorials/checkout.md), [requirements with a verdict](docs/tutorials/requirements.md), or [the maximum and stability](docs/tutorials/limit.md)
+- [Versions tested together](docs/reference/versions.md)
 - [How-to guides](docs/README.md#how-to-guides)
 - [Reference](docs/README.md#reference)
 - [Explanation](docs/README.md#explanation)
