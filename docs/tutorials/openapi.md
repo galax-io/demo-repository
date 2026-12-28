@@ -10,6 +10,8 @@ cd ..
 
 The test runs in the Galaxio runtime image; [your own image](first-report.md#4-run-the-test) works as well.
 
+This lesson needs a `galaxio` newer than `0.24.0`. If `galaxio version` names an older one, `galaxio update` installs the latest.
+
 ## 1. Describe the Shop
 
 We create `openapi.yaml`:
@@ -80,7 +82,7 @@ galaxio generate swagger --from ./openapi.yaml --init --dest ./shop-tests \
 
 ```text
 Generated 1 action files, 1 scenario files, 1 body files in /home/you/shop-tests
-Files written: 21, skipped: 0, conflicts: 0, overwritten: 0
+Files written: 20, skipped: 0, conflicts: 0, overwritten: 0
 ```
 
 We move the description into the project, so that they stay together, and look at the generated requests:
@@ -93,37 +95,63 @@ cat src/test/scala/org/galaxio/performance/shop/cases/ShopActions.scala
 
 ```text
 object ShopActions {
+
   val searchProducts = http("GET /get")
     .get("/get")
-    .queryParam("query", "${query}")
+    .queryParam("query", "#{query}")
     .check(status is 200)
+
   val newOrderId = http("GET /uuid")
     .get("/uuid")
     .check(status is 200)
+
   val createOrder = http("POST /anything/orders")
     .post("/anything/orders")
-    .body(ElFileBody("bodies/createOrder.json")).asJson
+    .body(ElFileBody("bodies/createOrder.json"))
+    .asJson
     .check(status is 200)
+
   val getOrder = http("GET /anything/orders/{orderId}")
-    .get("/anything/orders/${orderId}")
+    .get("/anything/orders/#{orderId}")
     .check(status is 200)
+
 }
 ```
 
 Notice that every `operationId` became a request. Around them we have a complete project from the Galaxio template, with a scenario that sends the requests in the order of the file.
 
-> **Known defect in `galaxio` `0.23.0`: variables in generated code.**
->
-> - **Works now:** a variable is written as `${orderId}`. Gatling 3.13 does not read this old form, and sends the text `${orderId}` itself. A request can even succeed with it.
-> - **Expected:** `#{orderId}`, which Gatling replaces with the value.
-> - **What to do:** write `#{...}`. We do it in the next step.
-> - **Fix:** comes with a later version of `galaxio`.
+`#{query}` and `#{orderId}` are variables: Gatling puts a value in their place. The values have a file of their own:
+
+```bash
+cat src/test/scala/org/galaxio/performance/shop/feeders/ShopFeeder.scala
+```
+
+```text
+  val shop = Array(
+    Map[String, Any](
+      // GET /get, query "query": made up from the type string
+      "query" -> "text",
+
+      // TODO GET /anything/orders/{orderId}, path "orderId": the specification has no value
+      // POST /anything/orders, body "orderId"
+      // "orderId" -> "",
+
+      // POST /anything/orders, body "sku": made up from the type string
+      "sku" -> "text",
+
+      // POST /anything/orders, body "quantity": made up from the type integer
+      "quantity" -> 1,
+    ),
+  ).circular
+```
+
+The comment above a value says which requests use it and where it comes from. Our description has no examples, so `galaxio` made the values up from their types. Notice the `TODO`: which order to read, `galaxio` cannot know, and leaves the number to us.
 
 ## 3. Connect the Requests
 
 The description does not say that the number from `/uuid` belongs into the order, or which products exist. We add both.
 
-We create `src/test/scala/org/galaxio/performance/shop/feeders/ProductFeeder.scala`:
+First the products. We replace `src/test/scala/org/galaxio/performance/shop/feeders/ShopFeeder.scala`:
 
 ```scala
 package org.galaxio.performance.shop.feeders
@@ -132,7 +160,7 @@ import io.gatling.core.feeder.Feeder
 import org.galaxio.gatling.feeders.faker.Predef._
 import org.galaxio.gatling.feeders.faker._
 
-object ProductFeeder {
+object ShopFeeder {
 
   private val catalog: Seq[Map[String, Any]] = Seq(
     Map("query" -> "coffee", "sku" -> "COFFEE-250"),
@@ -140,25 +168,15 @@ object ProductFeeder {
     Map("query" -> "sugar", "sku"  -> "SUGAR-500"),
   )
 
-  val products: Feeder[Any] = GeneratedFeeder
+  val shop: Feeder[Any] = GeneratedFeeder
     .records(Faker.oneOf(catalog))
     .withGenerated("quantity", Faker.number.int(1, 5))
 }
 ```
 
-The feeder comes from `gatling-picatinny`, which is already in the generated project. Every customer takes a random product from the catalog, and a quantity from 1 to 5. The products are a list, because a shop sells only what it knows; the quantity can be any number, so Picatinny generates it.
+This feeder comes from `gatling-picatinny`, which is already in the generated project. Every customer takes a random product from the catalog, and a quantity from 1 to 5. The products are a list, because a shop sells only what it knows; the quantity can be any number, so Picatinny generates it.
 
-We put the values into the body of the order, in `src/test/resources/bodies/createOrder.json`:
-
-```json
-{
-  "orderId": "#{orderId}",
-  "sku": "#{sku}",
-  "quantity": #{quantity}
-}
-```
-
-We save the number from the first answer, use it in the next requests, and check the answers. We replace `src/test/scala/org/galaxio/performance/shop/cases/ShopActions.scala`:
+The feeder has no `orderId`: the shop gives us the number. We save it from the first answer, use it in the next requests, and check the answers. We replace `src/test/scala/org/galaxio/performance/shop/cases/ShopActions.scala`:
 
 ```scala
 package org.galaxio.performance.shop.cases
@@ -202,78 +220,21 @@ object ShopActions {
 }
 ```
 
-`saveAs("orderId")` keeps the number for this customer, and `#{orderId}` reads it.
+`saveAs("orderId")` keeps the number for this customer, and `#{orderId}` reads it. The body of the order needs no change: `bodies/createOrder.json` has the same variables.
 
-The scenario gives a product to each customer. We replace `src/test/scala/org/galaxio/performance/shop/scenarios/ShopScenario.scala`:
-
-```scala
-package org.galaxio.performance.shop.scenarios
-
-import io.gatling.core.Predef._
-import io.gatling.core.structure.ScenarioBuilder
-import org.galaxio.performance.shop.cases._
-import org.galaxio.performance.shop.feeders._
-
-object ShopScenario {
-  def apply(): ScenarioBuilder = new ShopScenario().scn
-}
-
-class ShopScenario {
-
-  val scn: ScenarioBuilder = scenario("Shop Scenario")
-    .feed(ProductFeeder.products)
-    .exec(ShopActions.searchProducts)
-    .exec(ShopActions.newOrderId)
-    .exec(ShopActions.createOrder)
-    .exec(ShopActions.getOrder)
-
-}
-```
-
-Now let's see which scenario `Debug` runs:
+The scenario and the simulations need no change either. Let's see what `Debug` runs:
 
 ```bash
-grep inject src/test/scala/org/galaxio/performance/shop/Debug.scala
+grep -E 'inject|count' src/test/scala/org/galaxio/performance/shop/Debug.scala
 ```
 
 ```text
-    HttpScenario().inject(atOnceUsers(1)),
-```
-
-`HttpScenario` belongs to the template and sends only `GET /`.
-
-> **Known defect in `galaxio` `0.23.0`: the generated scenario does not run.**
->
-> - **Works now:** `Debug`, `Stability`, and `MaxPerformance` run `HttpScenario`, and pass without a single request of our description.
-> - **Expected:** they run the generated `ShopScenario`.
-> - **What to do:** put `ShopScenario` into the simulations. We do it now.
-> - **Fix:** comes with a later version of `galaxio`.
-
-We replace `src/test/scala/org/galaxio/performance/shop/Debug.scala`:
-
-```scala
-package org.galaxio.performance.shop
-
-import io.gatling.core.Predef._
-import io.gatling.http.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
-import org.galaxio.performance.shop.scenarios._
-
-class Debug extends Simulation {
-  org.galaxio.gatling.utils.Utility.diagnostics()
-
-  setUp(
     ShopScenario().inject(atOnceUsers(1)),
-  ).protocols(
-    httpProtocol,
-  ).maxDuration(testDuration)
-    .assertions(
       global.failedRequests.count.lte(0),
-      global.successfulRequests.count.gte(1),
-    )
-
-}
+      global.successfulRequests.count.gte(4),
 ```
+
+`ShopScenario` is the generated scenario: it takes the values from `ShopFeeder` and sends our four requests. `Debug` passes only when all four succeed. A request without a value for its variable is not sent, so `Debug` notices it too.
 
 ## 4. Run the Test
 
@@ -305,6 +266,7 @@ docker run --rm --network shop \
 > POST /anything/orders              |    1 |    1 |    0
 > GET /anything/orders/{orderId}     |    1 |    1 |    0
 Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0)
+Global: count of successful events is greater than or equal to 4.0 : true (actual : 4.0)
 [info] Simulation Debug successful.
 ```
 
@@ -312,7 +274,7 @@ Notice the last request: it asked for the very order that this customer had crea
 
 ## 5. Add Load
 
-`Stability` sends a steady flow of customers. We give it the same scenario and the same requirements, and replace `src/test/scala/org/galaxio/performance/shop/Stability.scala`:
+`Stability` sends a steady flow of customers through the same scenario. It has no requirements yet, so a failed request would not fail it. We add them, and replace `src/test/scala/org/galaxio/performance/shop/Stability.scala`:
 
 ```scala
 package org.galaxio.performance.shop
@@ -431,21 +393,50 @@ paths:
         "200": {description: The order was cancelled}
 ```
 
-We have changed the generated files, and do not want to lose that. So we generate into a separate directory, without `--init`, and take from there only what is new:
+We have changed some of the generated files, and do not want to lose that. We generate into the project again, and `--if-exists suffix` tells `galaxio` to leave our files alone and to write a copy next to each file that differs:
 
 ```bash
-galaxio generate swagger --from ./openapi.yaml --dest ../generated \
-  --package org.galaxio.performance.shop
-grep -A 2 cancelOrder ../generated/cases/ShopActions.scala
+galaxio generate swagger --from ./openapi.yaml --init --dest . --if-exists suffix \
+  --package org.galaxio.performance --set Name=shop
+find src -name '*.generated' | sort
+```
+
+```text
+Files written: 5, skipped: 15, conflicts: 0, overwritten: 0
+src/test/scala/org/galaxio/performance/shop/Debug.scala.generated
+src/test/scala/org/galaxio/performance/shop/Stability.scala.generated
+src/test/scala/org/galaxio/performance/shop/cases/ShopActions.scala.generated
+src/test/scala/org/galaxio/performance/shop/feeders/ShopFeeder.scala.generated
+src/test/scala/org/galaxio/performance/shop/scenarios/ShopScenario.scala.generated
+```
+
+`sbt` does not compile the copies, so the project still works. We never touched `Debug` and `ShopScenario`, so we take their new versions as they are:
+
+```bash
+shop=src/test/scala/org/galaxio/performance/shop
+mv $shop/Debug.scala.generated $shop/Debug.scala
+mv $shop/scenarios/ShopScenario.scala.generated $shop/scenarios/ShopScenario.scala
+grep -E 'gte|cancelOrder' $shop/Debug.scala $shop/scenarios/ShopScenario.scala
+```
+
+```text
+src/test/scala/org/galaxio/performance/shop/Debug.scala:      global.successfulRequests.count.gte(5),
+src/test/scala/org/galaxio/performance/shop/scenarios/ShopScenario.scala:    .exec(ShopActions.cancelOrder)
+```
+
+`Debug` now asks for five requests, and the customer cancels the order at the end. In `ShopActions` we have checks of our own, so we take only the new request from the copy:
+
+```bash
+grep -A 2 cancelOrder $shop/cases/ShopActions.scala.generated
 ```
 
 ```text
   val cancelOrder = http("DELETE /anything/orders/{orderId}")
-    .delete("/anything/orders/${orderId}")
+    .delete("/anything/orders/#{orderId}")
     .check(status is 200)
 ```
 
-We add `cancelOrder` to our requests, with `#{orderId}` and checks, and replace `src/test/scala/org/galaxio/performance/shop/cases/ShopActions.scala`:
+We add `cancelOrder` to our requests, with checks of the answer, and replace `src/test/scala/org/galaxio/performance/shop/cases/ShopActions.scala`:
 
 ```scala
 package org.galaxio.performance.shop.cases
@@ -497,31 +488,10 @@ object ShopActions {
 }
 ```
 
-The customer cancels the order at the end. We replace `src/test/scala/org/galaxio/performance/shop/scenarios/ShopScenario.scala`:
+The other copies have nothing new for us: they differ only where we made changes. We delete them and run the test:
 
-```scala
-package org.galaxio.performance.shop.scenarios
-
-import io.gatling.core.Predef._
-import io.gatling.core.structure.ScenarioBuilder
-import org.galaxio.performance.shop.cases._
-import org.galaxio.performance.shop.feeders._
-
-object ShopScenario {
-  def apply(): ScenarioBuilder = new ShopScenario().scn
-}
-
-class ShopScenario {
-
-  val scn: ScenarioBuilder = scenario("Shop Scenario")
-    .feed(ProductFeeder.products)
-    .exec(ShopActions.searchProducts)
-    .exec(ShopActions.newOrderId)
-    .exec(ShopActions.createOrder)
-    .exec(ShopActions.getOrder)
-    .exec(ShopActions.cancelOrder)
-
-}
+```bash
+find src -name '*.generated' -delete
 ```
 
 ```bash
@@ -539,18 +509,17 @@ docker run --rm --network shop \
 
 ## 7. Clean Up
 
-We stop the shop, and remove its network and the directory we compared with. The project stays:
+We stop the shop and remove its network. The project stays:
 
 ```bash
 docker rm -f shop
 docker network rm shop
-rm -r ../generated
 ```
 
 ## What We Have Now
 
-We have a load test that came from an OpenAPI file and works as a customer does: it searches, orders, reads the order, and cancels it. The finished code is in [`examples/tutorials/openapi`](../../examples/tutorials/openapi): we can compare it with ours.
+We have a load test that came from an OpenAPI file and works as a customer does: it searches, orders, reads the order, and cancels it. The description and the files we wrote are in [`examples/tutorials/openapi`](../../examples/tutorials/openapi): we can compare them with ours.
 
-If your own description gives a project that does not compile or fails, see [Project Generated from OpenAPI](../how-to/troubleshoot.md#project-generated-from-openapi).
+If the project from your own description fails, see [Project Generated from OpenAPI](../how-to/troubleshoot.md#project-generated-from-openapi).
 
-To start from a browser recording (HAR) or a Postman collection, and for the other ways to generate into an existing project, see the [guide of `galaxio`](https://github.com/galax-io/galaxio-cli/blob/v0.23.0/docs/how-to/generate-gatling-scripts.md). The generator writes Scala with `sbt`. More of what Picatinny generates is in the lesson [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md), after [Set Up the Demo Project](setup.md).
+To start from a browser recording (HAR) or a Postman collection, and for the other ways to generate into an existing project, see the [guide of `galaxio`](https://github.com/galax-io/galaxio-cli/blob/main/docs/how-to/generate-gatling-scripts.md). The generator writes Scala with `sbt`. More of what Picatinny generates is in the lesson [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md), after [Set Up the Demo Project](setup.md).
