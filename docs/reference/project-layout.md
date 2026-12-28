@@ -9,6 +9,7 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 ├── docker-compose.yml                 # local stand (httpbin default + jdbc/kafka/amqp/picatinny/all profiles)
 ├── docs/                              # English Diátaxis handbook
 ├── examples/
+│   ├── how-to/                        # code of the guides in docs/how-to/ that have some
 │   ├── java-maven/                    # one order through all four protocols, in Java with Maven
 │   ├── kotlin-gradle/                 # the same scenario in Kotlin with Gradle
 │   └── tutorials/                     # finished code of each lesson in docs/tutorials/

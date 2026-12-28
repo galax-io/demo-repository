@@ -59,6 +59,16 @@ Inside the Compose network (runtime image), add `-DkafkaUrl=kafka:19092 -Dschema
 
 If `target/schemas/myTopic.avro-value-1.avsc` does not exist when `-Dprotocols=kafka-avro` is selected, the simulation fails immediately and prints the two `sbt` tasks above.
 
+## Check That a New Schema Breaks Nobody
+
+Before you register a changed `order.avsc`, ask the registry whether consumers can still read the old messages:
+
+```bash
+sbt "Compile / schemaRegistryTestCompatibility"
+```
+
+The task fails when they cannot, for example after `quantity` changes from `int` to `string`, and the log says why: `TYPE_MISMATCH`. A new field with a default value passes. Run the task on every pull request that changes a schema.
+
 ## Evolve the Schema on a Running Stand
 
 When you add a backward-compatible field (for example, a field with a default value) to `src/test/resources/avro/order.avsc` on a running stand:

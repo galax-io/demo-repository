@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Follows a tutorial the way a reader does: runs every `bash` block of the given pages in order, in one shell, in an
 # empty directory with an empty home directory, and checks that each `text` block shows what the command
-# before it printed. A `scala`, `yaml`, `json`, `hocon` or `csv` block goes into the file that the line before it names,
+# before it printed. A `scala`, `yaml`, `json` or `hocon` block goes into the file that the line before it names,
 # as in: We create `src/A.scala`:
 # A step may fail only when the next one is `echo $?`: then it has to fail.
 # Follows a page up to the first step that needs an account: a `bash` block with a `gh` or `claude` command.
+# A lesson after the setup runs on the last commit of this checkout, not on the published main: a change of the project and
+# of its lesson is checked together.
 # Simulations without assertions end with 0 even when requests fail, so a failed request in a report fails the run,
 # except in a step that has to fail.
 # Numbers, times, commit hashes, generated order fields and directories differ from run to run, so they are left out of the comparison.
@@ -28,7 +30,7 @@ awk -v dir="$work/steps" '
   /^```/ && inside { if (source) print "END_OF_FILE" > file; close(file); inside = 0; source = ""; next }
   /^```bash$/ { step++; file = sprintf("%s/%02d.sh", dir, step); inside = 1; next }
   /^```text$/ { file = sprintf("%s/%02d.txt", dir, step); inside = 1; next }
-  /^```(scala|yaml|json|hocon|csv)$/ && match(before, /`[^`]+\.(scala|sbt|ya?ml|json|avsc|csv|har|conf)`/) {
+  /^```(scala|yaml|json|hocon)$/ && match(before, /`[^`]+\.(scala|sbt|ya?ml|json|conf)`/) {
     source = substr(before, RSTART + 1, RLENGTH - 2)
     step++; file = sprintf("%s/%02d.sh", dir, step); inside = 1
     printf "mkdir -p \"$(dirname %s)\"\ncat > %s <<\"END_OF_FILE\"\n", source, source > file
@@ -82,6 +84,13 @@ normalize() {
 
 export GIT_AUTHOR_NAME=reader GIT_AUTHOR_EMAIL=reader@example.com GIT_COMMITTER_NAME=reader GIT_COMMITTER_EMAIL=reader@example.com
 export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker}
+case " $* " in
+  *setup.md*)
+    checkout=$(git rev-parse --show-toplevel)
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$checkout.insteadOf"
+    export GIT_CONFIG_VALUE_0=https://github.com/galax-io/demo-repository.git
+    ;;
+esac
 (cd "$work/reader" && HOME=$work/home bash "$work/run.sh" </dev/null)
 status=$?
 sleep 1

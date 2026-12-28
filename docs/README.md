@@ -11,9 +11,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
 - [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons below begin here.
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.
-- [Write to PostgreSQL in Transactions and Call a Procedure](tutorials/jdbc-transactions.md) — write an order and its items together, see them roll back, and pay with a stored procedure.
 - [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a load test that sends orders and checks the replies.
-- [Load-Test Kafka with Avro and a Schema Registry](tutorials/kafka-avro.md) — send Avro messages, and see the registry refuse a schema that breaks old readers.
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 - [Simulate a Realistic Checkout with `gatling-picatinny`](tutorials/checkout.md) — mix browsing visitors with customers who sign in, order, and pay.
 - [Read the Numbers of a Report](tutorials/read-report.md) — see why the average hides slow requests, and choose percentiles and limits with `galaxio report gatling`.
@@ -25,6 +23,9 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Upgrade a Project](how-to/upgrade-project.md) — move your own load test to a tested set of versions and compare the runs.
 - [Run a Load Test in CI](how-to/run-in-ci.md) — run your own test in GitHub Actions or GitLab CI, with parameters, secrets, and a report.
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
+- [How to Load-Test Typical Database Operations](how-to/jdbc-operations.md) — transactions, checks, large answers, procedures, pool and timeouts with `gatling-jdbc-plugin`.
+- [How to Match Kafka Replies to Requests](how-to/kafka-replies.md) — by key, by value, or by a header, and sending without a reply, with `gatling-kafka-plugin`.
+- [How to Send Avro Messages with a Schema Registry](how-to/kafka-avro.md) — as a record or as a case class, with the schema from the registry.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
 - [How to Load-Test from Java or Kotlin](how-to/java-kotlin.md) — run the order scenario in Java with Maven or Kotlin with Gradle, and make it your own project.
 - [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside the Galaxio runtime image.
