@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Keeps examples/tutorials/<lesson> equal to the code a reader has at the end of docs/tutorials/<lesson>.md, and
 # examples/how-to/<guide> equal to the code of docs/how-to/<guide>.md, for every guide that links to that directory.
-# The page is the source: a `scala`, `yaml`, `json` or `hocon` block goes into the file that the line before it names, as in
+# The page is the source: a `scala`, `yaml`, `json`, `hocon` or `csv` block goes into the file that the line before it names, as in
 # scripts/tutorial.sh, and a later block replaces an earlier one.
 #
 #   lesson-code.sh            compare, exit 1 when a lesson and its directory differ
@@ -19,13 +19,14 @@ readonly guide_code=examples/how-to
 before() {
   case $1 in
     requirements) echo checkout ;;
+    har) echo postman ;;
   esac
 }
 
 extract() {
   awk -v root="$2" '
     /^```/ && inside { close(file); inside = 0; next }
-    /^```(scala|yaml|json|hocon)$/ && match(line, /`[^`]+\.(scala|sbt|ya?ml|json|conf)`/) {
+    /^```(scala|yaml|json|hocon|csv)$/ && match(line, /`[^`]+\.(scala|sbt|ya?ml|json|avsc|csv|conf)`/) {
       file = root "/" substr(line, RSTART + 1, RLENGTH - 2)
       dir = file
       sub(/\/[^\/]*$/, "", dir)

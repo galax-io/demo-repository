@@ -33,7 +33,7 @@ jobs:
       - name: Compile simulations
         run: sbt -batch Test/compile
       # The lessons share one project here; `requirements` replaces files of `checkout`, so it goes in second.
-      # `openapi` belongs to the project `galaxio` generates: new-project.yml runs it there.
+      # `openapi`, `postman`, and `har` belong to projects `galaxio` generates: new-project.yml runs them there.
       # `ci` belongs to a new project from the template: new-project.yml runs it there.
       - name: Compile the code of the tutorials
         run: |
