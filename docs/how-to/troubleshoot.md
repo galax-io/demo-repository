@@ -62,13 +62,14 @@ docker compose --profile all ps
 
 ## Project Generated from OpenAPI
 
-These are known defects of `galaxio generate swagger` in `galaxio` `0.23.0`. Fixes come with a later version.
+`Debug` of a new project often fails at first: it passes only when every request of the description succeeds, and `galaxio` does not know every value. The same goes for a project from a HAR recording or a Postman collection.
 
-| Works now | Expected | What to do |
+| What you see | Why | What to do |
 | --- | --- | --- |
-| Variables are written as `${orderId}`, and Gatling 3.13 sends this text as it is | `#{orderId}` | Replace `${...}` with `#{...}` in `cases/` and `resources/bodies/` |
-| `Debug` and `Stability` send only `GET /` of the template, and pass without a single request of the description | They run the generated scenario | Replace `HttpScenario()` with the generated one, for example `ShopScenario()` |
-| An `operationId` that is a Scala keyword, such as `type`, gives code that does not compile | A valid name | Rename the request in `cases/` and `scenarios/` |
-| Bodies of forms (`application/x-www-form-urlencoded`, `multipart/form-data`) are sent as JSON | A form | Write the request with `formParam` or `bodyPart` |
-| Cookie parameters are left out without a message | A cookie or a warning | Add the cookie by hand |
-| Generating again into the project: `suffix` adds second copies of the same classes, and the project does not compile; `merge` puts conflict markers into every file, also an unchanged one; `overwrite` replaces your changes | Only what is new is added | Generate into a separate directory and copy the new requests, as in [Turn an OpenAPI Description into a Load Test](../tutorials/openapi.md#6-follow-a-change-of-the-api) |
+| `No attribute named 'orderId' is defined`, and fewer successful requests than `Debug` asks for | The description has no value for `orderId`, so the request was not sent | Fill in the lines marked `TODO` in `feeders/`, or save the value from an earlier answer, as in [Turn an OpenAPI Description into a Load Test](../tutorials/openapi.md#3-connect-the-requests) |
+| A request fails with `400`, `404`, or `422` | Its value is `made up from the type`, and the service refuses it | Replace the value in `feeders/`, or add an `example` to the description before you generate |
+| Fewer successful requests than `Debug` asks for, and no other error | `Debug` stopped after `testDuration`, 5 seconds in a new project | Add `-DtestDuration="1 minute"` to the `sbt` command |
+| `warning: template gatling/scala-sbt has no inputs ScenarioObject, …` from `galaxio` | The template is older than `galaxio`: its simulations send only `GET /` | Generate with the published template, without `--registry`, or put the generated scenario into the simulations |
+| Another `warning:` from `galaxio` that names a request | This part of the description is not generated | Add it to the request by hand |
+| `InvalidPathException: Malformed input or input contains unmappable characters` from `sbt` | The description has names in letters outside ASCII, and the locale is not UTF-8 | Run `sbt` with `LC_ALL=C.UTF-8` |
+| Variables are written as `${orderId}`, or `Debug` sends only `GET /` without that warning | The project comes from `galaxio` `0.24.0` or older | Run `galaxio update` and generate the project again |

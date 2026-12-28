@@ -8,6 +8,8 @@ We continue where [Create a Project and Get Your First Report](first-report.md) 
 cd ..
 ```
 
+This lesson needs `galaxio` `0.25.0` or newer. If `galaxio version` names an older one, `galaxio update` installs the latest.
+
 The test runs in the Galaxio runtime image; [your own image](first-report.md#4-run-the-test) works as well.
 
 ## 1. Take a Collection
@@ -70,7 +72,7 @@ galaxio generate postman --from ./shop.postman_collection.json --init --dest ./p
 
 ```text
 Generated 1 action files, 1 scenario files, 1 body files in /home/you/postman-tests
-Files written: 21, skipped: 0, conflicts: 0, overwritten: 0
+Files written: 20, skipped: 0, conflicts: 0, overwritten: 0
 ```
 
 This is a complete project. We move the collection into it and look at what became of our requests:
@@ -79,37 +81,46 @@ This is a complete project. We move the collection into it and look at what beca
 mv shop.postman_collection.json postman-tests/
 cd postman-tests
 cat src/test/scala/org/galaxio/performance/shop/cases/OrdersActions.scala
-cat src/test/scala/org/galaxio/performance/shop/scenarios/OrdersScenario.scala
 ```
 
 ```text
   val searchProducts = http("GET /get")
     .get("/get")
-    .queryParam("query", "${query}")
+    .queryParam("query", "#{query}")
+
   val getOrderNumber = http("GET /uuid")
     .get("/uuid")
+
   val createOrder = http("POST /anything/orders")
     .post("/anything/orders")
     .header("Content-Type", "application/json")
-    .body(ElFileBody("bodies/createOrder.json")).asJson
-    .exec(OrdersActions.searchProducts)
-    .exec(OrdersActions.getOrderNumber)
-    .exec(OrdersActions.createOrder)
+    .body(ElFileBody("bodies/createOrder.json"))
+    .asJson
 ```
 
-The folder of the collection became a file with requests, a scenario that sends them in the same order, and a file with the body.
+The folder of the collection became a file with requests. `#{query}` is a variable: Gatling puts a value in its place. The values have a file of their own:
+
+```bash
+cat src/test/scala/org/galaxio/performance/shop/feeders/OrdersFeeder.scala
+```
+
+```text
+      // GET /get, query "query": value from the collection
+      "query" -> "coffee",
+
+      // TODO POST /anything/orders, body "orderId": the specification has no value
+      // "orderId" -> "",
+```
+
+The collection knows what to search for, and `galaxio` took that over. Notice the `TODO`: the number of the order comes from the shop, so the collection has no value for it.
+
+There is also a scenario that sends the requests in the order of the collection, and `Debug` and `Stability` run it.
 
 ## 3. Connect the Requests
 
-Three things are left for us. Two of them are known defects of `galaxio`, which a later version will fix:
+Two things are left for us: to pass the number of the order from one request to the next, and to check the answers. The tests of a collection are JavaScript and stay in Postman.
 
-| | Works now | What we do |
-| --- | --- | --- |
-| Variables | written as `${orderId}`, which Gatling 3.13 does not read: it sends this text itself | write `#{orderId}`, or the value |
-| Simulations | run a request of the template, `GET /`, and not ours | put our scenario into them |
-| Checks | none: the tests of a collection are JavaScript and stay in Postman | write our own |
-
-First the requests: the search gets its value, the number of the order is saved for the next request, and each answer is checked. We replace `src/test/scala/org/galaxio/performance/shop/cases/OrdersActions.scala`:
+We replace `src/test/scala/org/galaxio/performance/shop/cases/OrdersActions.scala`:
 
 ```scala
 package org.galaxio.performance.shop.cases
@@ -121,10 +132,10 @@ object OrdersActions {
 
   val searchProducts = http("GET /get")
     .get("/get")
-    .queryParam("query", "coffee")
+    .queryParam("query", "#{query}")
     .check(
       status.is(200),
-      jsonPath("$.args.query[0]").is("coffee"),
+      jsonPath("$.args.query[0]").is("#{query}"),
     )
 
   val getOrderNumber = http("GET /uuid")
@@ -145,41 +156,9 @@ object OrdersActions {
 }
 ```
 
-We replace `src/test/resources/bodies/createOrder.json`:
+`saveAs("orderId")` keeps the number for this customer, and the body of the order reads it: `bodies/createOrder.json` has this variable already.
 
-```json
-{
-  "orderId": "#{orderId}",
-  "sku": "COFFEE-250",
-  "quantity": 2
-}
-```
-
-Then the simulations. We replace `src/test/scala/org/galaxio/performance/shop/Debug.scala`:
-
-```scala
-package org.galaxio.performance.shop
-
-import io.gatling.core.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
-import org.galaxio.performance.shop.scenarios._
-
-class Debug extends Simulation {
-
-  setUp(
-    OrdersScenario().inject(atOnceUsers(1)),
-  ).protocols(
-    httpProtocol,
-  ).maxDuration(testDuration)
-    .assertions(
-      global.failedRequests.count.lte(0),
-      global.successfulRequests.count.gte(1),
-    )
-
-}
-```
-
-We replace `src/test/scala/org/galaxio/performance/shop/Stability.scala`:
+`Debug` needs no change: it passes only when all three requests succeed. `Stability` has no requirements yet, so a failed request would not fail it. We add them. We replace `src/test/scala/org/galaxio/performance/shop/Stability.scala`:
 
 ```scala
 package org.galaxio.performance.shop
@@ -273,8 +252,8 @@ docker network rm shop
 
 ## What We Have Now
 
-We have a load test that began as a Postman collection: one command brought the addresses, the bodies, and the order of the requests, and we added the checks. The finished code is in [`examples/tutorials/postman`](../../examples/tutorials/postman): we can compare it with ours.
+We have a load test that began as a Postman collection: one command brought the requests, their values, and their order, and we connected them and added the checks. The finished code is in [`examples/tutorials/postman`](../../examples/tutorials/postman): we can compare it with ours.
 
-If your collection signs in, look at its requests after `galaxio generate`. The header for a bearer token or an API key is taken over, together with its value, so a token written in the collection gets into the code. Basic and OAuth 2.0 are not taken over yet, and `galaxio` does not warn about it. How to sign in with a token from the environment, we learn in the next lesson, [Add a Browser Recording to a Load Test](har.md).
+If your collection signs in, `galaxio` does not copy its passwords and tokens into the code: the request gets a variable, and the file in `feeders/` a line marked `TODO`. OAuth 2.0 is not generated, and `galaxio` warns about it. How to pass a token from the environment, we learn in the next lesson, [Add a Browser Recording to a Load Test](har.md).
 
 If there is an OpenAPI description of your service, start with it instead: see [Turn an OpenAPI Description into a Load Test](openapi.md).

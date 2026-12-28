@@ -1,6 +1,6 @@
 # Tutorial: Add a Browser Recording to a Load Test
 
-In this tutorial we will take a recording of a browser, a HAR file, and add what it shows to our load test: customers who sign in. A recording also holds things that must not get into a repository, and we will find them and take them out.
+In this tutorial we will take a recording of a browser, a HAR file, and add what it shows to our load test: customers who sign in. A recording also holds things that must not get into a repository, and we will keep them out.
 
 We continue where [Turn a Postman Collection into a Load Test](postman.md) ended: we are in the directory `postman-tests`. The test runs in the Galaxio runtime image; [your own image](first-report.md#4-run-the-test) works as well.
 
@@ -90,26 +90,38 @@ cat ../recorded/cases/ShopActions.scala
 ```
 
 ```text
-object ShopActions {
   val getBearer = http("GET /bearer")
     .get("/bearer")
-    .header("Accept", "application/json")
-    .header("Authorization", "Bearer my-personal-token")
+    .header("Accept", "#{accept}")
+    .header("Authorization", "#{authorization}")
     .check(status is 200)
+
   val postAnythingOrders = http("POST /anything/orders")
     .post("/anything/orders")
     .header("Content-Type", "application/json")
-    .header("Authorization", "Bearer my-personal-token")
-    .body(ElFileBody("bodies/postAnythingOrders.json")).asJson
+    .header("Authorization", "#{authorization}")
+    .body(ElFileBody("bodies/postAnythingOrders.json"))
+    .asJson
     .check(status is 200)
-}
 ```
 
-Notice two things. The picture is not here: `galaxio` leaves out images, styles, scripts, and fonts, unless we add `--include-static`. And our token *is* here, in the source code: if we committed this file, everybody with access to the repository could use the account.
+Notice two things. The picture is not here: `galaxio` leaves out images, styles, scripts, and fonts, unless we add `--include-static`. And the token is not here either. `galaxio` left a variable in its place, and tells us so next to the other values:
 
-## 3. Take the Token Out
+```bash
+grep -A 2 TODO ../recorded/feeders/ShopFeeder.scala
+```
 
-The request for signing in is new for us. We take it over, with a parameter in place of the token. We create `src/test/scala/org/galaxio/performance/shop/cases/AccountActions.scala`:
+```text
+      // TODO GET /bearer, header "Authorization": a secret, put your own
+      // POST /anything/orders, header "Authorization"
+      // "authorization" -> "",
+```
+
+If we wrote a token there and committed the file, everybody with access to the repository could use the account. So we pass it from outside.
+
+## 3. Pass the Token
+
+The request for signing in is new for us. We take it over, with a parameter for the token. We create `src/test/scala/org/galaxio/performance/shop/cases/AccountActions.scala`:
 
 ```scala
 package org.galaxio.performance.shop.cases
@@ -165,10 +177,10 @@ object OrdersActions {
 
   val searchProducts = http("GET /get")
     .get("/get")
-    .queryParam("query", "coffee")
+    .queryParam("query", "#{query}")
     .check(
       status.is(200),
-      jsonPath("$.args.query[0]").is("coffee"),
+      jsonPath("$.args.query[0]").is("#{query}"),
     )
 
   val getOrderNumber = http("GET /uuid")
@@ -198,9 +210,11 @@ package org.galaxio.performance.shop.scenarios
 import io.gatling.core.Predef._
 import io.gatling.core.structure.ScenarioBuilder
 import org.galaxio.performance.shop.cases._
+import org.galaxio.performance.shop.feeders._
 
 object OrdersScenario {
   def apply(): ScenarioBuilder = scenario("Orders Scenario")
+    .feed(OrdersFeeder.orders)
     .exec(AccountActions.signIn)
     .exec(OrdersActions.searchProducts)
     .exec(OrdersActions.getOrderNumber)
@@ -208,7 +222,7 @@ object OrdersScenario {
 }
 ```
 
-Now we delete the recording and what we generated from it, and make sure that the token is nowhere in our code:
+Now we delete the recording and what we generated from it, and make sure that the token of the recording is nowhere in our code:
 
 ```bash
 rm -r shop.har ../recorded

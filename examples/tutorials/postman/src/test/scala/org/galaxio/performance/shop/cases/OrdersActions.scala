@@ -7,10 +7,10 @@ object OrdersActions {
 
   val searchProducts = http("GET /get")
     .get("/get")
-    .queryParam("query", "coffee")
+    .queryParam("query", "#{query}")
     .check(
       status.is(200),
-      jsonPath("$.args.query[0]").is("coffee"),
+      jsonPath("$.args.query[0]").is("#{query}"),
     )
 
   val getOrderNumber = http("GET /uuid")
