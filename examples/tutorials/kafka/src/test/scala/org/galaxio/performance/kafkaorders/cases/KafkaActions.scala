@@ -10,8 +10,8 @@ object KafkaActions {
 
   val orderRoundTrip: ChainBuilder = exec(
     kafka("Kafka order round trip").requestReply
-      .requestTopic(getStringParam("kafkaTopic"))
-      .replyTopic(getStringParam("kafkaTopic"))
+      .requestTopic("orders.in")
+      .replyTopic("orders.out")
       .send[String, String]("#{orderId}", """{"orderId": "#{orderId}", "sku": "#{sku}"}""")
       .check(
         jsonPath("$.orderId").is("#{orderId}"),
