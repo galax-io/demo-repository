@@ -2,26 +2,52 @@ name: new-project
 
 # What a new user does with the published pieces: follows the tutorials, and creates a project from
 # every template of the pack and from the OpenAPI example, and runs it. The pipelines that the documents offer for copying run too. A new project takes the latest released galaxio, so the daily run notices a release that breaks it.
+# A pull request runs the jobs that its change can reach (scripts/affected.sh).
 on:
   schedule:
     - cron: '47 3 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
   pull_request:
+
+# A newer push to a pull request cancels the run of the one before it.
+concurrency:
+  group: new-project-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Choose what to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tutorials: ${{ steps.affected.outputs.tutorials }}
+      pipelines: ${{ steps.affected.outputs.pipelines }}
+      templates: ${{ steps.affected.outputs.templates }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: affected
+        shell: bash
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: bash scripts/affected.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   tutorial:
     name: Follow tutorial ${{ matrix.tutorial }}
+    needs: changes
+    if: needs.changes.outputs.tutorials != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        tutorial: [first-report openapi, first-report postman har, first-report ci, first-report agent, setup jdbc, setup kafka, setup how-to/jdbc-operations, setup how-to/kafka-replies how-to/kafka-avro, setup amqp, setup checkout requirements, setup limit]
+        tutorial: ${{ fromJSON(needs.changes.outputs.tutorials) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,6 +73,8 @@ jobs:
 
   pipeline:
     name: Run the ${{ matrix.system }} example
+    needs: changes
+    if: needs.changes.outputs.pipelines == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -91,29 +119,16 @@ jobs:
       - run: bash scripts/versions_test.sh
       - run: bash scripts/versions.sh
 
-  templates:
-    name: List templates
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      templates: ${{ steps.list.outputs.templates }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: list
-        run: echo "templates=$(bash scripts/new-project.sh templates)" >> "$GITHUB_OUTPUT"
-
   project:
     name: New project ${{ matrix.template }}
-    needs: templates
+    needs: changes
+    if: needs.changes.outputs.templates != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        template: ${{ fromJSON(needs.templates.outputs.templates) }}
+        template: ${{ fromJSON(needs.changes.outputs.templates) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -7,6 +7,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer push to a pull request cancels the run of the one before it.
+concurrency:
+  group: compile-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -22,6 +27,8 @@ jobs:
           persist-credentials: false
       - name: Test the check of an unreleased gatling-picatinny
         run: bash scripts/candidate_test.sh
+      - name: Test the choice of checks for a pull request
+        run: bash scripts/affected_test.sh
       - name: Setup Java (Temurin 17)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

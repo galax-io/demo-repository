@@ -155,7 +155,7 @@ Note that `galaxio report gatling` does not return a pass/fail verdict on reques
 
 ## Canary
 
-The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of every protocol in the runtime image on a daily schedule, on pull requests and on pushes to `main`. See [docs/how-to/canary.md](docs/how-to/canary.md).
+The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of every protocol in the runtime image on a daily schedule, and on a pull request whose change can reach them. See [docs/how-to/canary.md](docs/how-to/canary.md).
 
 ## Documentation
 

@@ -20,7 +20,7 @@ One `-Dprotocols` parameter selects scenarios (`http` default; `jdbc`, `kafka`, 
 
 ## Test Model
 
-The test rules are the constitution's Principle II (The Stand Is the Test) and Principle XII (User-Perspective E2E Only). There is no unit test suite: the live stand is the test. Every project compiles with warnings as errors, every request checks its answer, and CI runs every simulation against the live stand on every pull request; a change that adds a project or a simulation adds its run to CI. CI also runs shared shell/lint/security checks.
+The test rules are the constitution's Principle II (The Stand Is the Test) and Principle XII (User-Perspective E2E Only). There is no unit test suite: the live stand is the test. Every project compiles with warnings as errors, every request checks its answer, a pull request runs the simulations that its change can reach (`scripts/affected.sh`), and every simulation runs daily and by hand before a release; a change that adds a project or a simulation adds its run to CI. CI also runs shared shell/lint/security checks.
 
 | Layer | What it covers |
 |---|---|
@@ -29,7 +29,7 @@ The test rules are the constitution's Principle II (The Stand Is the Test) and P
 | runtime image | identical execution inside the `runner` service |
 | tutorials | every page of `docs/tutorials/` with code, followed as a reader does, up to the first step that needs an account; `examples/tutorials/` equals the pages; the same for the pages of `docs/how-to/` that have a directory in `examples/how-to/` |
 | pipelines | the commands of the CI examples in the documents, with requirements that are met and one that is not |
-| shell | git hooks, shared kit, rules, and lesson code checks; the refusals of `scripts/candidate.sh` |
+| shell | git hooks, shared kit, rules, and lesson code checks; the refusals of `scripts/candidate.sh`; the runs that `scripts/affected.sh` chooses |
 
 ## Boundaries
 

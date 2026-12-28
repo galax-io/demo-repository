@@ -31,9 +31,11 @@ There is no unit test suite. Verification is running the simulations against the
 across every enabled protocol (`http`, `jdbc`, `kafka`, `kafka-avro`, `amqp`) and inspecting the
 generated reports.
 
-- Every project in the repository, `examples/` included, MUST compile with warnings as errors, and
-  every simulation MUST run against the live stand in CI on every pull request. A change that adds a
-  project or a simulation adds its run to CI in the same change.
+- Every project in the repository, `examples/` included, MUST compile with warnings as errors in CI
+  on every pull request. A pull request MUST run against the live stand every simulation that its
+  change can reach, as `scripts/affected.sh` chooses; a changed file that the script has no rule for
+  runs all of them. Every simulation MUST run daily on `main`, and by hand before a release. A change
+  that adds a project or a simulation adds its run to CI in the same change.
 - Every request MUST check its answer: an HTTP request its status and, where the answer carries data
   of the request, that data; a query, a message or a file what came back. A request without a check
   is not merged. Steps that Picatinny builds itself, a YAML load profile and Redis commands, take no
@@ -49,11 +51,13 @@ generated reports.
 - The feeder data in `src/test/resources/data/search-queries.csv` MUST stay deterministic in shape.
 - Hermetic shell tests under `scripts/` and `.githooks/` stay strictly for shared repository hooks
   and template checks.
-- `scripts/candidate_test.sh` is the one addition: it proves that `candidate.sh` refuses an example
-  that ran in part. It replaces no run on the stand.
+- There are two additions: `scripts/candidate_test.sh` proves that `candidate.sh` refuses an example
+  that ran in part, and `scripts/affected_test.sh` proves which runs a change chooses. They replace no
+  run on the stand.
 
 Rationale: the demo is only credible if its checks prove real end-to-end delivery across every
-plugin the way a user executes it.
+plugin the way a user executes it. Running all of them on every pull request made each change wait
+in a queue for runs that it could not reach, so the daily run holds the whole proof.
 
 ### III. Faithful to templates-gatling
 
@@ -225,4 +229,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 4.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-28
+**Version**: 5.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-28

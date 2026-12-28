@@ -1,21 +1,45 @@
 name: examples
 
 # Runs both simulations of every project in examples/ against the local stand. Debug judges itself by its
-# assertions; Stability has none, so its verdict comes from the request count it prints.
+# assertions; Stability has none, so its verdict comes from the request count it prints. A pull request runs them only
+# when its change can reach them (scripts/affected.sh).
 on:
   pull_request:
-  push:
-    branches: [main]
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
+
+# A newer push to a pull request cancels the run of the one before it.
+concurrency:
+  group: examples-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Choose the examples to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      examples: ${{ steps.affected.outputs.examples }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: affected
+        shell: bash
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: bash scripts/affected.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   run:
     name: Run ${{ matrix.example }}
+    needs: changes
+    if: needs.changes.outputs.examples == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
