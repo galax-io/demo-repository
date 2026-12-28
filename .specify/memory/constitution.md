@@ -208,8 +208,9 @@ Gatling HTML report and `galaxio report gatling`.
   `.specify/memory/tdd-profile.md`, with failure evidence recorded before the change that makes it
   pass.
 - Checks are never weakened, skipped, deleted, or filtered out to reach green.
-- The same simulations check a commit of `gatling-picatinny` before its release
-  (`.github/workflows/candidate.yml`). That build is published nowhere and changes no version
+- The same simulations check a commit of a Galaxio library or sbt plugin before its release
+  (`.github/workflows/candidate.yml`), and the new projects check a commit of `galaxio-cli`
+  (`.github/workflows/new-project.yml`). Such a build is published nowhere and changes no version
   written here.
 
 Rationale: the demo proves how the Galaxio Gatling ecosystem behaves for end users rather than
@@ -224,4 +225,4 @@ duplicating internal plugin test suites.
   materially expanded principles, PATCH for clarifications.
 - Complexity that weakens a principle requires explicit maintainer approval and a recorded rationale.
 
-**Version**: 4.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-27
+**Version**: 4.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-28

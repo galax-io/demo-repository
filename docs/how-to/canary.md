@@ -45,27 +45,35 @@ The runtime image does not hold everything this build needs, so `run` keeps what
 
 The tag of the stand is written only in the `runner` service. The tutorial [Create a Project and Get Your First Report](../tutorials/first-report.md) runs outside this repository and names the tag itself. Renovate proposes a newer release as a pull request that changes both, together with new versions of the Galaxio libraries; the canary of that pull request runs in the new image, and the `new-project` workflow follows the tutorial. A move to another JDK (the leading number of the tag) is a manual change.
 
-## Check `gatling-picatinny` Before Its Release
+## Check a Product Before Its Release
 
-The `candidate` workflow builds a commit of `gatling-picatinny` under a version that is published nowhere, runs every simulation of every protocol on it, and runs the Scala, Java, and Kotlin examples of the library in new projects of the released templates. `gatling-picatinny` calls it for every commit of its `main` and for pull requests into `release/*`. On its pull requests into `main` it calls the workflow with `examples-only`, and only the examples run. To check another branch, start the CI of `gatling-picatinny` on it by hand.
+The `candidate` workflow builds a commit of a Galaxio library or sbt plugin under a version that is published nowhere and runs the simulations on it. The product calls it for every commit of its `main` and for pull requests into `release/*`. To check another branch, start the CI of the product on it by hand.
 
-It is red when the build fails, when the simulations or an example take another version of the library, and when a request fails or a simulation does not run. The log of the red job names the simulation and the request. Metrics are not sent.
+| Product | What runs on the build |
+| --- | --- |
+| `gatling-picatinny` | every simulation of every protocol, and the Scala, Java, and Kotlin examples of the library in new projects of the released templates; on its pull requests into `main` only the examples (`examples-only`) |
+| `gatling-kafka-plugin`, `gatling-jdbc-plugin`, `gatling-amqp-plugin` | every simulation of every protocol |
+| `sbt-schema-registry-plugin` | the `kafka-avro` simulations, with the plugin of the build in `project/` |
+
+It is red when the build fails, when the simulations or an example take another version of the product, and when a request fails or a simulation does not run. The log of the red job names the simulation and the request. Metrics are not sent.
 
 If a failure was accidental, use **Re-run all jobs**: re-running only the failed jobs keeps the older revision of this repository.
 
-To run it locally, with `galaxio` on the `PATH` for the examples:
+To run it locally, name the product in `CANDIDATE_REPOSITORY`; without it the script checks `gatling-picatinny`:
 
 ```bash
-version=0.0.0-candidate-$(git -C ../gatling-picatinny rev-parse HEAD)
-chmod -R a+rwX . ../gatling-picatinny
-bash scripts/candidate.sh build ../gatling-picatinny "$version"
+export CANDIDATE_REPOSITORY=gatling-kafka-plugin
+version=0.0.0-candidate-$(git -C ../gatling-kafka-plugin rev-parse HEAD)
+chmod -R a+rwX . ../gatling-kafka-plugin
+bash scripts/candidate.sh build ../gatling-kafka-plugin "$version"
 bash scripts/candidate.sh use "$version"
-bash scripts/canary.sh run http
-bash scripts/canary.sh verdict http
-bash scripts/candidate.sh example java-maven "$version"
+bash scripts/canary.sh run kafka
+bash scripts/canary.sh verdict kafka
 ```
 
-Delete `candidate.sbt` to go back to the released library.
+The examples of `gatling-picatinny` need `galaxio` on the `PATH`: `bash scripts/candidate.sh example java-maven "$version"`. Delete `candidate.sbt`, or `project/candidate.sbt` for the sbt plugin, to go back to the released version.
+
+`galaxio-cli` is checked before its release by the `new-project` workflow, which it calls with its commit: a `galaxio` built from that commit creates a project from every template and runs it.
 
 ## Optional Delivery
 

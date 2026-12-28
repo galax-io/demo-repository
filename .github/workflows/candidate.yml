@@ -1,19 +1,25 @@
 name: candidate
 
-# Checks a commit of gatling-picatinny before its release: every simulation of every protocol, and the examples of the
-# library in new projects of the released templates, all on a build that is published nowhere. gatling-picatinny calls it
-# on its main, on pull requests into release/* and by its own button, and with examples-only on pull requests into main:
-# the simulations of the protocols are then left out. There is no button here: the code of the commit would run
+# Checks a commit of a Galaxio library or sbt plugin before its release, on a build that is published nowhere: the
+# simulations of every protocol, or of kafka-avro alone for sbt-schema-registry-plugin, and for gatling-picatinny also
+# the examples of the library in new projects of the released templates. The product calls it on its main, on pull
+# requests into release/* and by its own button. gatling-picatinny also calls it with examples-only on pull requests into
+# main: the simulations of the protocols are then left out. There is no button here: the code of the commit would run
 # with the cache of this repository's main. See docs/how-to/canary.md.
 on:
   workflow_call:
     inputs:
+      repository:
+        description: gatling-picatinny, gatling-kafka-plugin, gatling-jdbc-plugin, gatling-amqp-plugin or sbt-schema-registry-plugin
+        required: false
+        type: string
+        default: gatling-picatinny
       commit:
-        description: Full SHA of a commit of galax-io/gatling-picatinny
+        description: Full SHA of a commit of that repository of galax-io
         required: true
         type: string
       examples-only:
-        description: Run the examples of the library and leave out the simulations of the protocols
+        description: With gatling-picatinny, run the examples of the library and leave out the simulations of the protocols
         required: false
         type: boolean
         default: false
@@ -23,41 +29,50 @@ permissions:
 
 env:
   VERSION: 0.0.0-candidate-${{ inputs.commit }}
+  CANDIDATE_REPOSITORY: ${{ inputs.repository }}
 
 jobs:
   build:
-    name: Build the library
+    name: Build the product
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
       protocols: ${{ steps.list.outputs.protocols }}
     steps:
-      - name: Check the commit
+      - name: Check the inputs
         env:
           COMMIT: ${{ inputs.commit }}
+          EXAMPLES_ONLY: ${{ inputs.examples-only }}
         run: |
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit SHA"; exit 1; }
+          case $CANDIDATE_REPOSITORY in
+            gatling-picatinny) ;;
+            gatling-kafka-plugin | gatling-jdbc-plugin | gatling-amqp-plugin | sbt-schema-registry-plugin)
+              [ "$EXAMPLES_ONLY" = false ] || { echo "::error::only gatling-picatinny has examples"; exit 1; }
+              ;;
+            *) echo "::error::not a repository of the candidate check"; exit 1 ;;
+          esac
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
-      - name: Checkout gatling-picatinny
+      - name: Checkout the product
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: galax-io/gatling-picatinny
+          repository: galax-io/${{ inputs.repository }}
           ref: ${{ inputs.commit }}
           path: library
           persist-credentials: false
       - id: list
-        run: echo "protocols=$(bash scripts/canary.sh protocols)" >> "$GITHUB_OUTPUT"
+        run: echo "protocols=$(bash scripts/candidate.sh protocols)" >> "$GITHUB_OUTPUT"
       - name: Keep the downloaded dependencies between runs
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/deps
-          key: candidate-build-${{ hashFiles('library/build.sbt', 'library/project/*.sbt', 'library/project/*.scala', 'library/project/build.properties') }}
-          restore-keys: candidate-build-
+          key: candidate-build-${{ inputs.repository }}-${{ hashFiles('library/build.sbt', 'library/project/*.sbt', 'library/project/*.scala', 'library/project/build.properties') }}
+          restore-keys: candidate-build-${{ inputs.repository }}-
       - name: Let the runtime image user write the workspace
         run: chmod -R a+rwX .
       - name: Build
@@ -96,11 +111,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/deps
-          key: candidate-stack-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'docker-compose.yml') }}
-          restore-keys: candidate-stack-
+          key: candidate-stack-${{ inputs.repository }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'docker-compose.yml') }}
+          restore-keys: candidate-stack-${{ inputs.repository }}-
       - name: Let the runtime image user write the workspace
         run: chmod -R a+rwX .
-      - name: Take the build instead of the released library
+      - name: Take the build instead of the released product
         run: bash scripts/candidate.sh use "$VERSION"
       - name: Run every simulation
         env:
@@ -123,6 +138,7 @@ jobs:
   examples:
     name: Example ${{ matrix.template }}
     needs: build
+    if: ${{ inputs.repository == 'gatling-picatinny' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -190,15 +206,16 @@ jobs:
           path: target
       - name: Judge the runs
         if: ${{ !inputs.examples-only }}
-        run: bash scripts/canary.sh report target/canary
+        run: bash scripts/candidate.sh report
       - name: Require every job above
         if: ${{ always() }}
         env:
           RESULTS: ${{ toJSON(needs) }}
           EXAMPLES_ONLY: ${{ inputs.examples-only }}
         run: |
-          jq -e --argjson examples_only "$EXAMPLES_ONLY" '
+          jq -e --argjson examples_only "$EXAMPLES_ONLY" --arg repository "$CANDIDATE_REPOSITORY" '
             map_values(.result) | debug
-            | .build == "success" and .examples == "success"
+            | .build == "success"
+              and .examples == (if $repository == "gatling-picatinny" then "success" else "skipped" end)
               and .stack == (if $examples_only then "skipped" else "success" end)
           ' <<< "$RESULTS"
