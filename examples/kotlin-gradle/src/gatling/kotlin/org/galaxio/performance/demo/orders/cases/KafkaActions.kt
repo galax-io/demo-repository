@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.galaxio.performance.demo.orders.cases
 
 import io.gatling.javaapi.core.ChainBuilder

@@ -20,6 +20,7 @@ import org.galaxio.gatling.config.SimulationConfig._
 
 package object amqporders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val amqpProtocol: Protocol = amqp
     .connectionFactory(
       rabbitmq
@@ -36,6 +37,8 @@ package object amqporders {
 ```
 
 `rabbitmq` describes the connection, and `declare` creates the queue before the first message. With `usePublisherConfirms` a request ends when RabbitMQ confirms the message. The address and the credentials come from `src/test/resources/simulation.conf`.
+
+Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
 
 Now the request. We create `src/test/scala/org/galaxio/performance/amqporders/cases/AmqpActions.scala`:
 
@@ -136,6 +139,7 @@ import org.galaxio.gatling.config.SimulationConfig._
 
 package object amqporders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val amqpProtocol: Protocol = amqp
     .connectionFactory(
       rabbitmq
