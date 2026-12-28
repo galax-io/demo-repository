@@ -121,7 +121,7 @@ Notice what is measured: the time until Kafka confirms the message.
 
 ## 2. Wait for the Reply and Check It
 
-Services often answer through Kafka: a request goes to one topic, and the reply comes to another. The plugin measures such a pair as one request. Our stand has no service that answers, so we use one topic for both, and every message is its own reply.
+Services often answer through Kafka: a request goes to one topic, and the reply comes to another. The plugin measures such a pair as one request. In our stand, `order-service` plays such a service: it takes every order from the topic `orders.in` and answers in `orders.out` with the same key and value. It started together with the other systems in the setup.
 
 Now the plugin also reads, so the connection needs the settings of a consumer. We replace `src/test/scala/org/galaxio/performance/kafkaorders/kafkaorders.scala`:
 
@@ -166,7 +166,6 @@ package org.galaxio.performance.kafkaorders.cases
 
 import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
-import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.kafka.Predef._
 
 @scala.annotation.nowarn("cat=deprecation")
@@ -174,8 +173,8 @@ object KafkaActions {
 
   val orderRoundTrip: ChainBuilder = exec(
     kafka("Kafka order round trip").requestReply
-      .requestTopic(getStringParam("kafkaTopic"))
-      .replyTopic(getStringParam("kafkaTopic"))
+      .requestTopic("orders.in")
+      .replyTopic("orders.out")
       .send[String, String]("#{orderId}", """{"orderId": "#{orderId}", "sku": "#{sku}"}""")
       .check(
         jsonPath("$.orderId").is("#{orderId}"),
@@ -185,7 +184,7 @@ object KafkaActions {
 }
 ```
 
-`requestReply` sends the message and finds its reply by the key. `check` holds ordinary Gatling checks on the reply: the order must be the one we sent.
+`requestReply` sends the message to `requestTopic` and finds its reply in `replyTopic` by the key. The two topics belong to the service, so we write their names in the code; for your service, change them there. `check` holds ordinary Gatling checks on the reply: the order must be the one we sent.
 
 We call the new request in `src/test/scala/org/galaxio/performance/kafkaorders/scenarios/KafkaScenario.scala`:
 
@@ -217,7 +216,7 @@ Global: count of successful events is greater than or equal to 1.0 : true (actua
 requests    1 (1 ok, 0 failed)
 ```
 
-Notice that there is still one request: sending, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
+Notice that there is still one request: sending, waiting for the service, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
 
 ## 3. Put It Under Load
 
@@ -262,12 +261,12 @@ docker compose run --rm runner \
 requests    37 (37 ok, 0 failed)
 ```
 
-Notice that all users wait for replies in one topic, and each gets its own: the key is the `orderId`, which is different for everyone.
+Notice that all users wait for replies in one topic, `orders.out`, and each gets its own: the key is the `orderId`, which is different for everyone.
 
 ## What We Have Now
 
 We have a load test of our own that sends orders to Kafka, waits for the reply to each, and checks it. The finished code is in [`examples/tutorials/kafka`](../../examples/tutorials/kafka): we can compare it with ours.
 
-If your service answers in another topic or with another key, see [How to Match Kafka Replies to Requests](../how-to/kafka-replies.md). For Avro, see [How to Send Avro Messages with a Schema Registry](../how-to/kafka-avro.md).
+If your service matches a reply by something other than the key, see [How to Match Kafka Replies to Requests](../how-to/kafka-replies.md). For Avro, see [How to Send Avro Messages with a Schema Registry](../how-to/kafka-avro.md).
 
 To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [Kafka Protocol](../reference/kafka.md), and the [documentation of `gatling-kafka-plugin`](https://github.com/galax-io/gatling-kafka-plugin) describes everything it can do.
