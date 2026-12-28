@@ -7,7 +7,7 @@ import org.galaxio.performance.shop.scenarios._
 class Debug extends Simulation {
 
   setUp(
-    CustomerScenario().inject(atOnceUsers(1)),
+    OrdersScenario().inject(atOnceUsers(1)),
   ).protocols(
     httpProtocol,
   ).maxDuration(testDuration)

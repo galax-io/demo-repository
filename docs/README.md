@@ -6,7 +6,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
 - [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
-- [Turn a Postman Collection into a Load Test](tutorials/postman.md) — generate a project from a collection, and add the data and the checks it does not have.
+- [Turn a Postman Collection into a Load Test](tutorials/postman.md) — generate a project from a collection with one command, connect its requests, and run it.
 - [Add a Browser Recording to a Load Test](tutorials/har.md) — take requests from a HAR file, and keep its tokens out of the repository.
 - [Run a Load Test in GitHub Actions](tutorials/ci.md) — run the test on every push, read the report on the page of the run, and see a missed requirement stop it.
 - [Add a Scenario with an AI Agent](tutorials/agent.md) — let an agent with the plugin `galaxio-gatling` add a PostgreSQL scenario, and review its work.

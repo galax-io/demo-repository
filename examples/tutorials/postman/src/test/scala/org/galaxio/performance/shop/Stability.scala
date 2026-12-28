@@ -13,7 +13,7 @@ class Stability extends Simulation {
   org.galaxio.gatling.utils.Utility.banner(injector)
 
   setUp(
-    CustomerScenario().inject(injector),
+    OrdersScenario().inject(injector),
   ).protocols(
     httpProtocol,
   ).maxDuration(testDuration)

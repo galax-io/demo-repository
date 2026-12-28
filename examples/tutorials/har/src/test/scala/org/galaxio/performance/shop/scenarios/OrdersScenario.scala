@@ -4,14 +4,10 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ScenarioBuilder
 import org.galaxio.performance.shop.cases._
 
-object CustomerScenario {
-
-  private val products = csv("products.csv").circular
-
-  def apply(): ScenarioBuilder = scenario("Customer")
-    .feed(products)
+object OrdersScenario {
+  def apply(): ScenarioBuilder = scenario("Orders Scenario")
     .exec(AccountActions.signIn)
-    .exec(CatalogActions.searchProducts)
+    .exec(OrdersActions.searchProducts)
     .exec(OrdersActions.getOrderNumber)
     .exec(OrdersActions.createOrder)
 }

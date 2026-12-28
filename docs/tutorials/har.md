@@ -163,6 +163,14 @@ import org.galaxio.gatling.config.SimulationConfig._
 
 object OrdersActions {
 
+  val searchProducts = http("GET /get")
+    .get("/get")
+    .queryParam("query", "coffee")
+    .check(
+      status.is(200),
+      jsonPath("$.args.query[0]").is("coffee"),
+    )
+
   val getOrderNumber = http("GET /uuid")
     .get("/uuid")
     .check(
@@ -178,12 +186,11 @@ object OrdersActions {
     .check(
       status.is(200),
       jsonPath("$.json.orderId").is("#{orderId}"),
-      jsonPath("$.json.sku").is("#{sku}"),
     )
 }
 ```
 
-And the customer signs in first. We replace `src/test/scala/org/galaxio/performance/shop/scenarios/CustomerScenario.scala`:
+And the customer signs in first. We replace `src/test/scala/org/galaxio/performance/shop/scenarios/OrdersScenario.scala`:
 
 ```scala
 package org.galaxio.performance.shop.scenarios
@@ -192,14 +199,10 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ScenarioBuilder
 import org.galaxio.performance.shop.cases._
 
-object CustomerScenario {
-
-  private val products = csv("products.csv").circular
-
-  def apply(): ScenarioBuilder = scenario("Customer")
-    .feed(products)
+object OrdersScenario {
+  def apply(): ScenarioBuilder = scenario("Orders Scenario")
     .exec(AccountActions.signIn)
-    .exec(CatalogActions.searchProducts)
+    .exec(OrdersActions.searchProducts)
     .exec(OrdersActions.getOrderNumber)
     .exec(OrdersActions.createOrder)
 }

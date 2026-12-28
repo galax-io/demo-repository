@@ -1,5 +1,5 @@
 {
   "orderId": "#{orderId}",
-  "sku": "#{sku}",
+  "sku": "COFFEE-250",
   "quantity": 2
 }

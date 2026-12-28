@@ -5,6 +5,14 @@ import io.gatling.http.Predef._
 
 object OrdersActions {
 
+  val searchProducts = http("GET /get")
+    .get("/get")
+    .queryParam("query", "coffee")
+    .check(
+      status.is(200),
+      jsonPath("$.args.query[0]").is("coffee"),
+    )
+
   val getOrderNumber = http("GET /uuid")
     .get("/uuid")
     .check(
@@ -19,6 +27,5 @@ object OrdersActions {
     .check(
       status.is(200),
       jsonPath("$.json.orderId").is("#{orderId}"),
-      jsonPath("$.json.sku").is("#{sku}"),
     )
 }
