@@ -63,11 +63,11 @@ Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Co
 | --- | --- | --- |
 | *(none)* | — | `http` (default) |
 | `jdbc` | `postgres` | `jdbc` |
-| `kafka` | `kafka`, `schema-registry` | `kafka`, `kafka-avro` |
+| `kafka` | `kafka`, `order-service`, `schema-registry` | `kafka`, `kafka-avro` |
 | `amqp` | `rabbitmq` | `amqp` |
 | `picatinny` | `redis`, `wiremock` | — (used by `MixedLoad` with `-DpicatinnyStand=true`) |
 | `catalog` | `catalog` | — (used by the tutorial [Find the Maximum and Confirm Stability](docs/tutorials/limit.md)) |
-| `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq`, `redis`, `wiremock`, `catalog` | `all` (`http,jdbc,kafka,amqp`) |
+| `all` | `postgres`, `kafka`, `order-service`, `schema-registry`, `rabbitmq`, `redis`, `wiremock`, `catalog` | `all` (`http,jdbc,kafka,amqp`) |
 
 `kafka-avro` is kept outside `all` because you register and download the Avro schema first:
 
@@ -164,7 +164,8 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 - Tutorials, your own project: [first report](docs/tutorials/first-report.md), then [OpenAPI](docs/tutorials/openapi.md), [GitHub Actions](docs/tutorials/ci.md), or [an AI agent](docs/tutorials/agent.md)
 - Tutorials, the demo project: [setup](docs/tutorials/setup.md), then [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), [RabbitMQ](docs/tutorials/amqp.md), [a realistic checkout](docs/tutorials/checkout.md), [requirements with a verdict](docs/tutorials/requirements.md), or [the maximum and stability](docs/tutorials/limit.md)
 - [Versions tested together](docs/reference/versions.md)
-- [How-to guides](docs/README.md#how-to-guides)
+- How-to guides on the plugins: [database operations](docs/how-to/jdbc-operations.md), [Kafka replies](docs/how-to/kafka-replies.md), and [Avro with a Schema Registry](docs/how-to/kafka-avro.md)
+- [All how-to guides](docs/README.md#how-to-guides)
 - [Reference](docs/README.md#reference)
 - [Explanation](docs/README.md#explanation)
 
