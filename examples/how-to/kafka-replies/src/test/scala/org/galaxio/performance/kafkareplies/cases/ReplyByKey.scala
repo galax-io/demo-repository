@@ -4,6 +4,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReplyByKey {
 
   val sendOrder: ChainBuilder = exec(

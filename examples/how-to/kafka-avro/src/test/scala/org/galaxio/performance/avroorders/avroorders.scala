@@ -10,6 +10,7 @@ import scala.concurrent.duration.DurationInt
 
 package object avroorders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val kafkaProtocol: KafkaProtocolBuilder = kafka
     .producerSettings(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"))
     .consumeSettings(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"))

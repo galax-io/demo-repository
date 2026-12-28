@@ -5,6 +5,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 import org.galaxio.performance.demo.showcase.kafkaTopic
 
+@scala.annotation.nowarn("cat=deprecation")
 object KafkaActions {
 
   // gatling-kafka-plugin verifies delivery via requestReply on the same topic (no separate echo service needed):

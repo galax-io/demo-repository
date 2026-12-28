@@ -29,6 +29,7 @@ import scala.concurrent.duration.DurationInt
 
 package object kafkareplies {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val matchByKey: KafkaProtocolBuilder = kafka
     .producerSettings(
       ProducerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"),
@@ -39,14 +40,19 @@ package object kafkareplies {
     )
     .timeout(10.seconds)
 
+  @scala.annotation.nowarn("cat=deprecation")
   val matchByValue: KafkaProtocolBuilder = matchByKey.matchByValue
 
+  @scala.annotation.nowarn("cat=deprecation")
   private val correlationId: KafkaProtocolMessage => Array[Byte] =
     _.headers.flatMap(headers => Option(headers.lastHeader("correlation-id"))).map(_.value).orNull
 
+  @scala.annotation.nowarn("cat=deprecation")
   val matchByHeader: KafkaProtocolBuilder = matchByKey.matchByMessage(correlationId)
 }
 ```
+
+Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
 
 Set `timeout` a little above the slowest answer you accept: a reply that comes later counts as a failed request.
 
@@ -63,6 +69,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReplyByKey {
 
   val sendOrder: ChainBuilder = exec(
@@ -86,6 +93,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReplyByValue {
 
   val sendOrder: ChainBuilder = exec(
@@ -112,6 +120,7 @@ import org.apache.kafka.common.header.Headers
 import org.apache.kafka.common.header.internals.RecordHeaders
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReplyByHeader {
 
   private val headers: Expression[Headers] =
@@ -138,6 +147,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object NoReply {
 
   val sendOrder: ChainBuilder = exec(

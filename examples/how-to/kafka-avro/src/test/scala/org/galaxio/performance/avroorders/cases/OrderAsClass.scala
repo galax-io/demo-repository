@@ -6,6 +6,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 import org.galaxio.performance.avroorders.{Order, OrderAvro}
 
+@scala.annotation.nowarn("cat=deprecation")
 object OrderAsClass {
 
   private val order: Expression[Order] = session =>

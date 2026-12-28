@@ -7,6 +7,7 @@ import org.apache.kafka.common.header.Headers
 import org.apache.kafka.common.header.internals.RecordHeaders
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReplyByHeader {
 
   private val headers: Expression[Headers] =

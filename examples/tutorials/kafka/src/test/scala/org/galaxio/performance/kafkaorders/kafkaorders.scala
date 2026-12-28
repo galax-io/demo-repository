@@ -11,6 +11,7 @@ import scala.concurrent.duration.DurationInt
 
 package object kafkaorders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val kafkaProtocol: Protocol = kafka
     .producerSettings(
       Map(

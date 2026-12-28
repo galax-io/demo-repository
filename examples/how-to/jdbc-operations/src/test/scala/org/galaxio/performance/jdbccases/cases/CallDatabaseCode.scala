@@ -6,6 +6,7 @@ import org.galaxio.gatling.jdbc.Predef._
 
 import java.sql.Types
 
+@scala.annotation.nowarn("cat=deprecation")
 object CallDatabaseCode {
 
   val payOrder: ChainBuilder = exec(

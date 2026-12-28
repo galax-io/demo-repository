@@ -4,6 +4,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReadMany {
 
   val latestOrders: ChainBuilder = exec(

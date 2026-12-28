@@ -27,6 +27,7 @@ import scala.concurrent.duration.DurationInt
 
 package object jdbccases {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val jdbcProtocol: Protocol = DB
     .url(getStringParam("dbUrl"))
     .username(getStringParam("dbUser"))
@@ -42,6 +43,8 @@ package object jdbccases {
 - `connectionTimeout`: how long a request waits for a free connection before it fails.
 - `queryTimeout`: how long a statement may run before the driver stops it.
 
+Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
+
 ## Prepare the Tables
 
 The examples work with orders and their items. Create `src/test/scala/org/galaxio/performance/jdbccases/cases/ShopSchema.scala`:
@@ -53,6 +56,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ShopSchema {
 
   val create: ChainBuilder = exec(
@@ -93,6 +97,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.jdbc.actions.actions.Columns
 
+@scala.annotation.nowarn("cat=deprecation")
 object WriteTogether {
 
   val placeOrder: ChainBuilder = exec(
@@ -124,6 +129,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReadAndReuse {
 
   val findOrder: ChainBuilder = exec(
@@ -159,6 +165,7 @@ import io.gatling.core.Predef._
 import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object ReadMany {
 
   val latestOrders: ChainBuilder = exec(
@@ -183,6 +190,7 @@ import org.galaxio.gatling.jdbc.Predef._
 
 import java.sql.Types
 
+@scala.annotation.nowarn("cat=deprecation")
 object CallDatabaseCode {
 
   val payOrder: ChainBuilder = exec(

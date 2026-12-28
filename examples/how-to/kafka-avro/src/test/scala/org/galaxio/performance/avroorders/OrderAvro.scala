@@ -7,6 +7,7 @@ import org.galaxio.gatling.kafka.Predef._
 import java.io.File
 import scala.jdk.CollectionConverters._
 
+@scala.annotation.nowarn("cat=deprecation")
 object OrderAvro {
 
   val topic: String = "myTopic.avro"

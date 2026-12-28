@@ -6,6 +6,7 @@ import org.galaxio.gatling.kafka.Predef.avroSerde
 
 case class Order(orderId: String, sku: String, quantity: Int)
 
+@scala.annotation.nowarn("cat=deprecation")
 object Order {
 
   private val serializer: Serializer[Order] = (topic, order) =>

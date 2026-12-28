@@ -48,6 +48,7 @@ import scala.concurrent.duration.DurationInt
 
 package object avroorders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val kafkaProtocol: KafkaProtocolBuilder = kafka
     .producerSettings(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"))
     .consumeSettings(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG -> getStringParam("kafkaUrl"))
@@ -67,6 +68,7 @@ import org.galaxio.gatling.kafka.Predef._
 import java.io.File
 import scala.jdk.CollectionConverters._
 
+@scala.annotation.nowarn("cat=deprecation")
 object OrderAvro {
 
   val topic: String = "myTopic.avro"
@@ -82,6 +84,8 @@ object OrderAvro {
   )
 }
 ```
+
+Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
 
 `avroSerde` comes with the plugin and has to know the registry before the first message. Leave `auto.register.schemas` at `false`: a load test should never add a schema to a shared registry by accident.
 
@@ -99,6 +103,7 @@ import org.apache.avro.generic.{GenericRecord, GenericRecordBuilder}
 import org.galaxio.gatling.kafka.Predef._
 import org.galaxio.performance.avroorders.OrderAvro
 
+@scala.annotation.nowarn("cat=deprecation")
 object OrderAsRecord {
 
   private val order: Expression[GenericRecord] = session =>
@@ -133,6 +138,7 @@ import org.galaxio.gatling.kafka.Predef.avroSerde
 
 case class Order(orderId: String, sku: String, quantity: Int)
 
+@scala.annotation.nowarn("cat=deprecation")
 object Order {
 
   private val serializer: Serializer[Order] = (topic, order) =>
@@ -167,6 +173,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.kafka.Predef._
 import org.galaxio.performance.avroorders.{Order, OrderAvro}
 
+@scala.annotation.nowarn("cat=deprecation")
 object OrderAsClass {
 
   private val order: Expression[Order] = session =>

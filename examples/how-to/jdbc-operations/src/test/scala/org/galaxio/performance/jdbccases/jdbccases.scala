@@ -8,6 +8,7 @@ import scala.concurrent.duration.DurationInt
 
 package object jdbccases {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val jdbcProtocol: Protocol = DB
     .url(getStringParam("dbUrl"))
     .username(getStringParam("dbUser"))

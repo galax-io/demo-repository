@@ -5,6 +5,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.jdbc.actions.actions.Columns
 
+@scala.annotation.nowarn("cat=deprecation")
 object JdbcActions {
 
   val createTable: ChainBuilder = exec(

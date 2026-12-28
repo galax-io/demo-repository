@@ -3,3 +3,6 @@ paths:
     ignore:
       # actionlint 1.7.12 does not know these fields of the job context yet; they name the code of a called workflow.
       - 'property "workflow_(repository|sha)" is not defined in object type'
+  .github/workflows/candidate-cli.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined in object type'

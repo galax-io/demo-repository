@@ -7,6 +7,7 @@ import org.apache.avro.generic.{GenericRecord, GenericRecordBuilder}
 import org.galaxio.gatling.kafka.Predef._
 import org.galaxio.performance.avroorders.OrderAvro
 
+@scala.annotation.nowarn("cat=deprecation")
 object OrderAsRecord {
 
   private val order: Expression[GenericRecord] = session =>
