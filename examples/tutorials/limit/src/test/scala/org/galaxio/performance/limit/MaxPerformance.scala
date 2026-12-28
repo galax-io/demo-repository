@@ -7,18 +7,10 @@ import org.galaxio.performance.limit.scenarios.CatalogScenario
 
 class MaxPerformance extends Simulation {
 
-  private val injector = Seq(
-    incrementUsersPerSec(intensity / stagesNumber)
-      .times(stagesNumber)
-      .eachLevelLasting(stageDuration)
-      .separatedByRampsLasting(rampDuration)
-      .startingFrom(0),
-  )
-
-  Utility.banner(injector)
+  Utility.banner(Injectors.stairs)
 
   setUp(
-    CatalogScenario().inject(injector),
+    CatalogScenario().inject(Injectors.stairs),
   ).protocols(httpProtocol)
     .maxDuration(testDuration)
 }

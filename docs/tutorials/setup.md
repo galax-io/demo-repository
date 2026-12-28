@@ -64,6 +64,6 @@ We have a compiled project next to the running systems. Now we can write a simul
 - [Load-Test Kafka with `gatling-kafka-plugin`](kafka.md)
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](amqp.md)
 - [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md)
-- [Find the Limit of a System](limit.md)
+- [Find the Maximum and Confirm Stability](limit.md)
 
 After the last lesson, `docker compose --profile all down -v` stops the systems and removes their data.

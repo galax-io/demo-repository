@@ -66,7 +66,7 @@ Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Co
 | `kafka` | `kafka`, `schema-registry` | `kafka`, `kafka-avro` |
 | `amqp` | `rabbitmq` | `amqp` |
 | `picatinny` | `redis`, `wiremock` | — (used by `MixedLoad` with `-DpicatinnyStand=true`) |
-| `catalog` | `catalog` | — (used by the tutorial [Find the Limit of a System](docs/tutorials/limit.md)) |
+| `catalog` | `catalog` | — (used by the tutorial [Find the Maximum and Confirm Stability](docs/tutorials/limit.md)) |
 | `all` | `postgres`, `kafka`, `schema-registry`, `rabbitmq`, `redis`, `wiremock`, `catalog` | `all` (`http,jdbc,kafka,amqp`) |
 
 `kafka-avro` is kept outside `all` because you register and download the Avro schema first:
@@ -168,7 +168,7 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 - [Tutorial: First run](docs/tutorials/first-run.md)
 - Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
 - Tutorials on `gatling-picatinny`: [a realistic checkout](docs/tutorials/checkout.md) and [requirements with a verdict](docs/tutorials/requirements.md)
-- [Tutorial: Find the limit of a system](docs/tutorials/limit.md)
+- [Tutorial: Find the maximum and confirm stability](docs/tutorials/limit.md)
 - [Tutorial: Upgrade a project](docs/tutorials/upgrade.md) and the [versions tested together](docs/reference/versions.md)
 - [How-to guides](docs/README.md#how-to-guides)
 - [Reference](docs/README.md#reference)

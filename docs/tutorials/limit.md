@@ -1,12 +1,43 @@
-# Tutorial: Find the Limit of a System
+# Tutorial: Find the Maximum and Confirm Stability
 
-In this tutorial we will find out how many requests per second a service can take. We will raise the load until the service stops keeping up, choose a load it can live with, and see why another way of sending the same requests hides the problem. `gatling-picatinny` reads the size of the load from parameters, so we change it without touching the code.
+In this tutorial we will answer three questions about a service: how much load it can take, whether that number is real, and whether the service can live with its everyday load. We will write the load once, in two injectors, and let requirements in the [OpenNFR](https://github.com/galax-io/opennfr) format decide instead of our eyes. `gatling-picatinny` reads the requirements and the size of the load.
 
 We continue in `demo-repository`, which we prepared in [Set Up the Demo Project](setup.md): the systems are running and the project is compiled. The simulations run in the Galaxio runtime image; [your own image or `sbt`](setup.md#use-your-own-tools) works as well, with `-DbaseUrl=http://localhost:8082`.
 
 The service is `catalog`, which tells whether a product is in stock. It needs 100 ms for an answer and works on a few requests at a time, like many services with a small pool of threads. A request above that waits in a queue.
 
-## 1. Ask for One Product
+These are the tests we will run:
+
+| Test | Question | Load | We decide by |
+| --- | --- | --- | --- |
+| `Debug` | does the test itself work? | one user | no errors |
+| maximum | where is the limit? | stairs up, past the limit | the last step that still meets the requirements |
+| confirmation | is that number real? | steady, at the number we found | the requirements, as a gate |
+| stability | can it live like this? | steady and long, at 70–80% of the maximum | the same gate, and times that do not grow |
+
+## 1. Say What Is Good Enough
+
+There is no maximum without requirements: a service that answers after ten seconds still answers. So we write them first. We create `src/test/resources/nfr/catalog.yaml`:
+
+```yaml
+apiVersion: opennfr.io/v1
+kind: RequirementSet
+metadata:
+  name: catalog
+
+spec:
+  requirements:
+    - name: catalog-under-load
+      selector: {}
+      criteria:
+        - {displayName: enough answers, aggregation: rate, op: gte, threshold: 15, unit: "{request}/s"}
+        - {displayName: almost no errors, bad: {error.type: "*"}, aggregation: rate, op: lt, threshold: 1, unit: "%"}
+        - {displayName: fast for 95%, metric: loadtest.request.duration, aggregation: p95, op: lt, threshold: 250, unit: ms}
+```
+
+In words: the shop needs at least 15 answers per second, less than 1% of them may fail, and 95% must come within 250 ms.
+
+## 2. Ask for One Product
 
 First, the connection. We create `src/test/scala/org/galaxio/performance/limit/limit.scala`:
 
@@ -113,11 +144,44 @@ docker compose run --rm runner \
 requests    1 (1 ok, 0 failed)
 ```
 
-## 2. Raise the Load Step by Step
+## 3. Write the Load Once
 
-We do not know the limit yet, so we go up a staircase: ten requests per second, then twenty, and so on.
+All these tests need only two shapes of load: stairs and a steady one. We create `src/test/scala/org/galaxio/performance/limit/Injectors.scala`:
 
-We create `src/test/scala/org/galaxio/performance/limit/MaxPerformance.scala`:
+```scala
+package org.galaxio.performance.limit
+
+import io.gatling.core.Predef._
+import io.gatling.core.controller.inject.open.OpenInjectionStep
+import org.galaxio.gatling.config.SimulationConfig._
+
+object Injectors {
+
+  val stairs: Seq[OpenInjectionStep] = Seq(
+    incrementUsersPerSec(intensity / stagesNumber)
+      .times(stagesNumber)
+      .eachLevelLasting(stageDuration)
+      .separatedByRampsLasting(rampDuration)
+      .startingFrom(0),
+  )
+
+  val steady: Seq[OpenInjectionStep] = Seq(
+    rampUsersPerSec(0) to intensity during rampDuration,
+    constantUsersPerSec(intensity) during stageDuration,
+  )
+}
+```
+
+There is not a single number in it. They come from `src/test/resources/simulation.conf`, and a `-D` option replaces any of them:
+
+| Parameter | In `stairs` | In `steady` |
+| --- | --- | --- |
+| `intensity` | the top of the stairs | the load |
+| `stagesNumber` | how many steps | |
+| `rampDuration` | the way up to the next step | the way up |
+| `stageDuration` | the length of a step | how long the load stays |
+
+The simulations now only choose an injector. We create `src/test/scala/org/galaxio/performance/limit/MaxPerformance.scala`:
 
 ```scala
 package org.galaxio.performance.limit
@@ -129,24 +193,43 @@ import org.galaxio.performance.limit.scenarios.CatalogScenario
 
 class MaxPerformance extends Simulation {
 
-  private val injector = Seq(
-    incrementUsersPerSec(intensity / stagesNumber)
-      .times(stagesNumber)
-      .eachLevelLasting(stageDuration)
-      .separatedByRampsLasting(rampDuration)
-      .startingFrom(0),
-  )
-
-  Utility.banner(injector)
+  Utility.banner(Injectors.stairs)
 
   setUp(
-    CatalogScenario().inject(injector),
+    CatalogScenario().inject(Injectors.stairs),
   ).protocols(httpProtocol)
     .maxDuration(testDuration)
 }
 ```
 
-`intensity` is the top of the staircase, `stagesNumber` the number of steps, `stageDuration` the length of a step, and `rampDuration` the way up to the next one. We go up to 80 requests per second in eight steps:
+We create `src/test/scala/org/galaxio/performance/limit/Stability.scala`:
+
+```scala
+package org.galaxio.performance.limit
+
+import io.gatling.core.Predef._
+import org.galaxio.gatling.assertions.opennfr.OpenNfrAssertions
+import org.galaxio.gatling.config.SimulationConfig._
+import org.galaxio.gatling.utils.Utility
+import org.galaxio.performance.limit.scenarios.CatalogScenario
+
+class Stability extends Simulation {
+
+  Utility.banner(Injectors.steady)
+
+  setUp(
+    CatalogScenario().inject(Injectors.steady),
+  ).protocols(httpProtocol)
+    .maxDuration(testDuration)
+    .assertions(OpenNfrAssertions.fromYaml("src/test/resources/nfr/catalog.yaml"))
+}
+```
+
+`OpenNfrAssertions` turns our file into a gate: if one requirement is not met, the test fails. `MaxPerformance` has no gate, because it goes past the limit on purpose, and a verdict on all steps together would say nothing.
+
+## 4. Find the Maximum
+
+We go up to 80 requests per second in eight steps:
 
 ```bash
 docker compose run --rm runner \
@@ -159,126 +242,101 @@ docker compose run --rm runner \
 requests    2120 (2120 ok, 0 failed)
 ```
 
-Every request succeeded, so the number of failures does not show the limit. The time does: in the report of `galaxio` the fastest answer took about 100 ms, and the slowest many seconds.
+Not one request failed, so the errors do not show the limit. We look at every step. We open the HTML report, `index.html` in the newest directory of `target/gatling`, and read three graphs: the number of requests per second, the number of responses per second, and the response time percentiles. This is our run:
 
-```text
-response time, ms       min   mean    std    p50    p75    p95    p99    max
-all                     103   4776   4794   3269   8450  14066  15060  15821
-```
+| Step | Requests per second | Responses per second | p95, ms | Requirements |
+| --- | --- | --- | --- | --- |
+| 1 | 10 | 10 | 110 | met |
+| 2 | 20 | 20 | 130 | met |
+| 3 | 30 | 30 | 130 | **met: our maximum** |
+| 4 | 40 | 40 | 270 | too slow |
+| 5 | 50 | 36 | 600 to 2200 | too slow, and the queue grows |
+| 6–8 | 60 to 80 | 40 | up to 15,000 | the same, only worse |
 
-These numbers cover the whole staircase. To see on which step it happened, we open the HTML report, `index.html` in the newest directory of `target/gatling`, and compare two graphs, **Number of requests per second** and **Number of responses per second**. This is what they showed in our run:
+We go down the table, and the maximum is the last step where all three hold:
 
-| Step | Requests per second | Responses per second | Median time, ms |
-| --- | --- | --- | --- |
-| 1 | 10 | 10 | 105 |
-| 2 | 20 | 20 | 108 |
-| 3 | 30 | 30 | 106 |
-| 4 | 40 | 40 | 200 |
-| 5 | 50 | 40 | over 500, and growing |
-| 6–8 | 60 to 80 | 40 | many seconds, and growing |
+1. there are as many responses as requests;
+2. the share of errors is within the requirement;
+3. the time is within the requirement.
 
-Notice the fifth step: the requests go up, and the responses stay at 40. This is the limit. From here on the service works as fast as it can, the queue gets longer every second, and so does the wait. On your computer the number may be a little different.
+Here it is 30 requests per second. Notice that step 4 still answers everything. By the number of answers alone we would have taken 40, a load at which every visitor already waits too long.
 
-Notice also that the time gives a warning before the responses do: on the fourth step everything is still answered, but it already takes twice as long.
+On another computer the numbers may be a little different. To find the maximum more exactly, we would repeat the stairs between 30 and 40 with smaller steps.
 
-## 3. Stay Below the Limit
+## 5. Confirm the Maximum
 
-A service should not work at its limit: there is nothing left for a busy minute. We take three quarters of it, 30 requests per second, and check that the service keeps up with this load over time.
-
-We create `src/test/scala/org/galaxio/performance/limit/Stability.scala`:
-
-```scala
-package org.galaxio.performance.limit
-
-import io.gatling.core.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
-import org.galaxio.gatling.utils.Utility
-import org.galaxio.performance.limit.scenarios.CatalogScenario
-
-class Stability extends Simulation {
-
-  private val injector = Seq(
-    rampUsersPerSec(0) to intensity during rampDuration,
-    constantUsersPerSec(intensity) during stageDuration,
-  )
-
-  Utility.banner(injector)
-
-  setUp(
-    CatalogScenario().inject(injector),
-  ).protocols(httpProtocol)
-    .maxDuration(testDuration)
-}
-```
-
-The load rises for 5 seconds to 30 requests per second and stays there:
+A step of five seconds may be luck. We hold the load that we have found, and now the gate decides:
 
 ```bash
 docker compose run --rm runner \
-  'umask 000 && sbt -batch -DbaseUrl=http://catalog:8080 -Dintensity="30 rps" -DrampDuration=5s -DstageDuration=20s "Gatling/testOnly org.galaxio.performance.limit.Stability" && galaxio report gatling'
+  'umask 000 && sbt -batch -DbaseUrl=http://catalog:8080 -Dintensity="30 rps" -DrampDuration=2s -DstageDuration=20s "Gatling/testOnly org.galaxio.performance.limit.Stability" && galaxio report gatling'
 ```
 
 ```text
-> Get product | 675 | 675 | 0
+Global: mean requests per second is greater than or equal to 15.0 : true (actual : 27.39)
+Global: percentage of failed events is less than 1.0 : true (actual : 0.0)
+Global: 95th percentile of response time is less than 250.0 : true (actual : 113.0)
 [info] Simulation Stability successful.
-requests    675 (675 ok, 0 failed)
-response time, ms       min   mean    std    p50    p75    p95    p99    max
-all                     102    109     39    104    106    120    171    934
 ```
 
-Notice the columns `p50` and `p95`: half of the visitors waited about 100 ms, and 95% of them not much longer. The queue is empty. We keep the test short here; for a real service we would let it run for an hour or more, because a memory leak or a full disk takes time to show.
-
-## 4. See How a Fixed Number of Users Hides the Limit
-
-So far new visitors came at a rate that we set, whether the service kept up or not. This is an *open* model, and visitors of a public site behave like this. In a *closed* model the number of users is fixed, and a new one starts only when another has finished.
-
-We create `src/test/scala/org/galaxio/performance/limit/FixedUsers.scala`:
-
-```scala
-package org.galaxio.performance.limit
-
-import io.gatling.core.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
-import org.galaxio.performance.limit.scenarios.CatalogScenario
-
-class FixedUsers extends Simulation {
-
-  setUp(
-    CatalogScenario().inject(
-      constantConcurrentUsers(getIntParam("users")).during(stageDuration),
-    ),
-  ).protocols(httpProtocol)
-    .maxDuration(testDuration)
-}
-```
-
-We send 40 users, and they stay for 20 seconds:
+The number is confirmed. And would the gate notice if we had chosen too much? We try 50:
 
 ```bash
 docker compose run --rm runner \
-  'umask 000 && sbt -batch -DbaseUrl=http://catalog:8080 -Dusers=40 -DstageDuration=20s "Gatling/testOnly org.galaxio.performance.limit.FixedUsers" && galaxio report gatling'
+  'umask 000 && sbt -batch -DbaseUrl=http://catalog:8080 -Dintensity="50 rps" -DrampDuration=2s -DstageDuration=20s "Gatling/testOnly org.galaxio.performance.limit.Stability"'
 ```
 
 ```text
-> Get product | 828 | 828 | 0
-[info] Simulation FixedUsers successful.
-response time, ms       min   mean    std    p50    p75    p95    p99    max
-all                     202    958    170    993   1024   1206   1355   1727
+Global: mean requests per second is greater than or equal to 15.0 : true (actual : 38.89)
+Global: percentage of failed events is less than 1.0 : true (actual : 0.0)
+Global: 95th percentile of response time is less than 250.0 : false (actual : 4282.0)
+[error] Simulation Stability failed.
 ```
 
-The line above the times shows about 40 requests per second: the service is at its limit again. But this time nothing grows. Everyone waits about a second from the beginning to the end, because 40 users share 40 answers per second. Users who wait send nothing new, so the test slows down together with the service, and the queue never gets longer than 40.
+```bash
+echo $?
+```
 
-Which model is right depends on who sends the requests:
+```text
+1
+```
 
-| Who sends the requests | Model | In Gatling |
-| --- | --- | --- |
-| visitors of a site, customers of an API: they come when they want | open | `rampUsersPerSec`, `constantUsersPerSec`, `incrementUsersPerSec` |
-| a fixed group that waits for each answer: operators of a call centre, workers that read a queue | closed | `constantConcurrentUsers`, `rampConcurrentUsers`, `incrementConcurrentUsers` |
+Notice that only the time failed. The service gave *more* answers per second than before and made no errors, and everybody waited for seconds. This is why the gate needs all three requirements.
 
-If we had tested a public site with 40 fixed users, we would have reported "one second, no errors" and missed that the site stops keeping up at 40 requests per second.
+## 6. Check the Stability
+
+Nobody runs a service at its maximum: a busy minute would be too much. We take about 75% of it, 22 requests per second:
+
+```bash
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DbaseUrl=http://catalog:8080 -Dintensity="22 rps" -DrampDuration=2s -DstageDuration=30s "Gatling/testOnly org.galaxio.performance.limit.Stability" && galaxio report gatling'
+```
+
+```text
+Global: mean requests per second is greater than or equal to 15.0 : true (actual : 20.67)
+Global: percentage of failed events is less than 1.0 : true (actual : 0.0)
+Global: 95th percentile of response time is less than 250.0 : true (actual : 112.0)
+[info] Simulation Stability successful.
+requests    682 (682 ok, 0 failed)
+```
+
+We keep it to half a minute here. For a real service this test takes hours, because a memory leak or a full disk needs time: we set `stageDuration` to `4h` and `testDuration`, which ends every test, to a little more.
+
+After a long run the gate is not enough. It judges the whole run, and a slow last hour can hide behind three fast ones. So we look at the percentiles over time in the HTML report:
+
+- **the lines stay level** from the beginning to the end: the service is stable;
+- **the lines climb**, even below 250 ms: something fills up, and a longer run would fail.
 
 ## What We Have Now
 
-We know the limit of the service, the load it can live with, and how to choose between the two models. The finished code is in [`examples/tutorials/limit`](../../examples/tutorials/limit): we can compare it with ours.
+We know the maximum of the service, we have confirmed it with a gate, and we have a test of its stability. All of it is two injectors and one file of requirements; the rest is parameters:
 
-To let the test decide by itself whether the time is acceptable, see [Set Requirements and Get a Verdict](requirements.md). To send the staircase to your own system, change `baseUrl`, `intensity`, and `stagesNumber`, see [Override Parameters at Runtime](../how-to/override-parameters.md).
+| Test | Simulation | `intensity` | `stageDuration` |
+| --- | --- | --- | --- |
+| maximum | `MaxPerformance` | clearly above what we expect | minutes per step |
+| confirmation | `Stability` | the maximum we found | 10 to 30 minutes |
+| stability | `Stability` | 70–80% of the maximum | hours |
+
+The finished code is in [`examples/tutorials/limit`](../../examples/tutorials/limit): we can compare it with ours. To write requirements for single requests, see [Set Requirements and Get a Verdict](requirements.md). To run the confirmation on every change, see [Run a Load Test in CI](../how-to/run-in-ci.md).
+
+Here new visitors came whether the service kept up or not, as they do on a public site. If a fixed number of users waits for each answer, like the operators of a call centre, use `constantConcurrentUsers` and `incrementConcurrentUsers` of Gatling in the injectors instead.

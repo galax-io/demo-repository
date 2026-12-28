@@ -1,0 +1,13 @@
+apiVersion: opennfr.io/v1
+kind: RequirementSet
+metadata:
+  name: catalog
+
+spec:
+  requirements:
+    - name: catalog-under-load
+      selector: {}
+      criteria:
+        - {displayName: enough answers, aggregation: rate, op: gte, threshold: 15, unit: "{request}/s"}
+        - {displayName: almost no errors, bad: {error.type: "*"}, aggregation: rate, op: lt, threshold: 1, unit: "%"}
+        - {displayName: fast for 95%, metric: loadtest.request.duration, aggregation: p95, op: lt, threshold: 250, unit: ms}
