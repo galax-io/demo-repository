@@ -5,6 +5,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object KafkaActions {
 
   val orderRoundTrip: ChainBuilder = exec(
