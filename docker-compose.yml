@@ -144,6 +144,23 @@ services:
       timeout: 5s
       retries: 20
 
+  # A service with a limit that is known in advance, for the tutorial on finding it: WireMock gets 10 threads,
+  # keeps some of them for connections, and an answer holds one of the others for 100 ms. That makes about 40 answers per second.
+  catalog:
+    image: wiremock/wiremock:3.13.3
+    command: ["--container-threads", "10"]
+    profiles: ["catalog", "all"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8080"
+    volumes:
+      - ./stand/catalog/mappings:/home/wiremock/mappings:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/__admin/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Runs the simulations inside the Galaxio runtime image: `docker compose run --rm runner '<command>'`.
   # The first tutorial names the same tag: Renovate proposes a new release as one change of both,
   # and the canary workflow verifies it. `docker compose up` never starts this service.

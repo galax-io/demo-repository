@@ -66,7 +66,8 @@ Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Co
 | `kafka` | `kafka`, `order-service`, `schema-registry` | `kafka`, `kafka-avro` |
 | `amqp` | `rabbitmq` | `amqp` |
 | `picatinny` | `redis`, `wiremock` | — (used by `MixedLoad` with `-DpicatinnyStand=true`) |
-| `all` | `postgres`, `kafka`, `order-service`, `schema-registry`, `rabbitmq`, `redis`, `wiremock` | `all` (`http,jdbc,kafka,amqp`) |
+| `catalog` | `catalog` | — (used by the tutorial [Find the Maximum and Confirm Stability](docs/tutorials/limit.md)) |
+| `all` | `postgres`, `kafka`, `order-service`, `schema-registry`, `rabbitmq`, `redis`, `wiremock`, `catalog` | `all` (`http,jdbc,kafka,amqp`) |
 
 `kafka-avro` is kept outside `all` because you register and download the Avro schema first:
 
@@ -140,6 +141,7 @@ Every port binds strictly to `127.0.0.1`:
 | `rabbitmq` | `5672` | AMQP 0-9-1 broker |
 | `rabbitmq` | `15672` | RabbitMQ management UI |
 | `redis` | `6379` | Shared stock and saved sessions of `MixedLoad` |
+| `catalog` | `8082` | A service that gives about 40 answers per second |
 | `wiremock` | `8200`, `8443` | Stubs of Vault (HTTP) and of the XML invoice service (HTTPS) |
 
 ## Reading Results
@@ -166,6 +168,7 @@ Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.m
 - [Tutorial: First run](docs/tutorials/first-run.md)
 - Tutorials on the protocol plugins: [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), and [RabbitMQ](docs/tutorials/amqp.md), after one [setup](docs/tutorials/setup.md)
 - Tutorials on `gatling-picatinny`: [a realistic checkout](docs/tutorials/checkout.md) and [requirements with a verdict](docs/tutorials/requirements.md)
+- [Tutorial: Find the maximum and confirm stability](docs/tutorials/limit.md)
 - [Tutorial: Upgrade a project](docs/tutorials/upgrade.md) and the [versions tested together](docs/reference/versions.md)
 - How-to guides on the plugins: [database operations](docs/how-to/jdbc-operations.md), [Kafka replies](docs/how-to/kafka-replies.md), and [Avro with a Schema Registry](docs/how-to/kafka-avro.md)
 - [All how-to guides](docs/README.md#how-to-guides)
