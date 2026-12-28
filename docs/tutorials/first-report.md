@@ -163,4 +163,4 @@ We have a load-test project of our own in `perf-tests`, one successful run, and 
 
 The next lesson is [Turn an OpenAPI Description into a Load Test](openapi.md): there we generate the requests of a project from an API description. With the project we have now, we can also [run the test in GitHub Actions](ci.md) or [add a scenario with an AI agent](agent.md). To run a larger, ready-made project instead, see [Your First Run](first-run.md).
 
-To understand the numbers in the reports, see [Read Simulation Results](../how-to/read-results.md).
+One request says little about a service. How to read the numbers of a real run, we learn in [Read the Numbers of a Report](read-report.md).
