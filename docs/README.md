@@ -4,7 +4,7 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 ## Tutorials
 
-- [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and read the report.
+- [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and learn to read the numbers of its report.
 - [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
 - [Turn a Postman Collection into a Load Test](tutorials/postman.md) — generate a project from a collection with one command, connect its requests, and run it.
 - [Add a Browser Recording to a Load Test](tutorials/har.md) — take requests from a HAR file, and keep its tokens out of the repository.
@@ -16,7 +16,6 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 - [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a load test that sends orders and checks the replies.
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 - [Simulate a Realistic Checkout with `gatling-picatinny`](tutorials/checkout.md) — mix browsing visitors with customers who sign in, order, and pay.
-- [Read the Numbers of a Report](tutorials/read-report.md) — see why the average hides slow requests, and choose percentiles and limits with `galaxio report gatling`.
 - [Set Requirements and Get a Verdict](tutorials/requirements.md) — write the requirements in an OpenNFR file and let the test pass or fail by them, and find out why it failed.
 - [Upgrade a Project to a Tested Set of Versions](tutorials/upgrade.md) — move an old release of this project to Gatling 3.13 and compare the runs.
 
