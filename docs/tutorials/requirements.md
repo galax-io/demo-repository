@@ -27,17 +27,26 @@ spec:
         loadtest.request.name: Place order
       criteria:
         - {displayName: fast for 99%, metric: loadtest.request.duration, aggregation: p99, op: lt, threshold: 500, unit: ms}
+
+    - name: home-page
+      selector:
+        loadtest.request.name: Home page
+      criteria:
+        - {displayName: fast for 95%, metric: loadtest.request.duration, aggregation: p95, op: lt, threshold: 200, unit: ms}
 ```
 
-The file holds three requirements that a person can read as well:
+The file holds four requirements that a person can read as well:
 
 | Where | Requirement |
 | --- | --- |
 | the whole run | at least 50 requests were sent |
 | the whole run | less than 1% of them failed |
 | `Place order` | 99% of the orders took less than 500 ms |
+| `Home page` | 95% of the visits took less than 200 ms |
 
 The first one matters more than it seems: a run that sent nothing has no slow requests either.
+
+Notice that the order and the home page have limits of their own. People wait for an order, but they leave a slow home page. One limit for all requests would be too strict for the first or too loose for the second.
 
 We set no requirement on the time of the transaction `Checkout`, because of the [known defect](checkout.md#3-mix-customers-with-visitors) in Picatinny `1.31.0`.
 
@@ -95,6 +104,7 @@ Before the report of `galaxio` we find a line for each requirement:
 Global: count of all events is greater than or equal to 50.0 : true (actual : 85.0)
 Global: percentage of failed events is less than 1.0 : true (actual : 0.0)
 Place order: 99th percentile of response time is less than 500.0 : true (actual : 3.0)
+Home page: 95th percentile of response time is less than 200.0 : true (actual : 4.0)
 [info] Simulation Stability successful.
 ```
 
@@ -183,10 +193,11 @@ This time one requirement is not met:
 Global: count of all events is greater than or equal to 50.0 : true (actual : 85.0)
 Global: percentage of failed events is less than 1.0 : true (actual : 0.0)
 Place order: 99th percentile of response time is less than 500.0 : false (actual : 2003.0)
+Home page: 95th percentile of response time is less than 200.0 : true (actual : 4.0)
 [error] Simulation Stability failed.
 ```
 
-Notice that no request failed: every order was accepted, and it was still too slow. The command itself also reports the verdict, with an exit code that is not zero:
+Notice that no request failed: every order was accepted, and it was still too slow. The home page keeps its limit, so the whole shop is not slow, only the orders are. The command itself also reports the verdict, with an exit code that is not zero:
 
 ```bash
 echo $?
@@ -197,6 +208,43 @@ echo $?
 ```
 
 This is how a CI system learns that the test did not pass.
+
+## 4. Find Out What Went Wrong
+
+A test can fail for another reason. The address `/status/500` answers every order with an error:
+
+```bash
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DbaseUrl=http://httpbin:8080 -DorderPath=/status/500 "Gatling/testOnly org.galaxio.performance.checkout.Stability"'
+```
+
+```text
+> Place order   |   12 |    0 |   12
+> status.find.is(200), but actually found 500 12 (50%)
+Global: count of all events is greater than or equal to 50.0 : true (actual : 85.0)
+Global: percentage of failed events is less than 1.0 : false (actual : 28.235294117647058)
+Place order: 99th percentile of response time is less than 500.0 : true (actual : 6.0)
+Home page: 95th percentile of response time is less than 200.0 : true (actual : 12.0)
+[error] Simulation Stability failed.
+```
+
+```bash
+echo $?
+```
+
+```text
+1
+```
+
+Now the orders are *fast*, and all of them failed: an error often comes faster than an answer. This is why we need both requirements, the one on time and the one on errors.
+
+The lines with `false` tell us where to look:
+
+| Not met | What it means | Where to look next |
+| --- | --- | --- |
+| time, and there are no errors | the system works, but too slowly | the request named in the line; then its page in the HTML report, to see when the time began to grow |
+| share of failed requests | the system answers with errors, or not in time | the part `---- Errors` of the output, which counts each reason; in our run it is `actually found 500` |
+| number of requests | the test did not send what it should | the address, the load, and the first lines with errors: the system may not have been reached at all |
 
 ## What We Have Now
 
