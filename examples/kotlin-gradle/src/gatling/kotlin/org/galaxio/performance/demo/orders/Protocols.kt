@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.galaxio.performance.demo.orders
 
 import io.gatling.javaapi.http.HttpDsl.http

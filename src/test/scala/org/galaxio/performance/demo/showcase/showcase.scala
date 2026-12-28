@@ -90,6 +90,7 @@ package object showcase {
     .disableFollowRedirect
 
   // Calling .protocolBuilder converts the connection settings step cleanly to Protocol in Scala.
+  @scala.annotation.nowarn("cat=deprecation")
   lazy val jdbcProtocol: Protocol = DB
     .url(dbUrl)
     .username(dbUser)
@@ -99,6 +100,7 @@ package object showcase {
 
   // auto.offset.reset=latest ensures each request-reply consumer sees only new messages from the current run,
   // preventing stale messages from previous runs on the same broker from interfering.
+  @scala.annotation.nowarn("cat=deprecation")
   lazy val kafkaProtocol: Protocol = kafka
     .producerSettings(
       Map(
@@ -114,6 +116,7 @@ package object showcase {
     )
     .timeout(10.seconds)
 
+  @scala.annotation.nowarn("cat=deprecation")
   lazy val kafkaAvroProtocol: Protocol = kafka
     .producerSettings(
       Map(
@@ -131,6 +134,7 @@ package object showcase {
 
   // The queue is declared with autoDelete=false (the plugin default is true) so it survives between runs.
   // replyTimeout bounds request-reply waiting so a missing response fails fast instead of hanging.
+  @scala.annotation.nowarn("cat=deprecation")
   lazy val amqpProtocol: Protocol = amqp
     .connectionFactory(
       rabbitmq

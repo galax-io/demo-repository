@@ -10,6 +10,7 @@ import org.galaxio.performance.demo.showcase.{kafkaAvroTopic, orderSchema, schem
 import java.nio.file.{Files, Paths}
 import scala.jdk.CollectionConverters._
 
+@scala.annotation.nowarn("cat=deprecation")
 object KafkaAvroActions {
 
   private def loadSchema(): Schema = {

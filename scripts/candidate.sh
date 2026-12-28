@@ -1,26 +1,41 @@
 #!/usr/bin/env bash
-# Checks a build of gatling-picatinny that is not released: nothing is published, and the versions written in this
-# repository stay as they are. Everything runs in the runtime images of the stand.
+# Checks a build of a Galaxio library or sbt plugin that is not released: nothing is published, and the versions written
+# in this repository stay as they are. Everything runs in the runtime images of the stand.
 #
-#   candidate.sh build <checkout> <version>     build the library into candidate/, with its examples
-#   candidate.sh use <version>                  make the simulations of this repository take that build
-#   candidate.sh example <template> <version>   run an example of the library in a new project of a released template:
-#                                               scala-sbt, java-maven or kotlin-gradle
+#   candidate.sh protocols                      the protocols whose simulations check the product, as a JSON list
+#   candidate.sh build <checkout> <version>     build the product into candidate/, with its examples if it has them
+#   candidate.sh use <version>                  make this repository take that build
+#   candidate.sh report                         the verdict of the runs in target/canary
+#   candidate.sh example <template> <version>   run an example of gatling-picatinny in a new project of a released
+#                                               template: scala-sbt, java-maven or kotlin-gradle
 #
-# <version> is 0.0.0-candidate-<commit>, the full commit of the checkout. `use` writes candidate.sbt: delete it to go back.
+# The product is $CANDIDATE_REPOSITORY, gatling-picatinny when it is empty. <version> is 0.0.0-candidate-<commit>, the
+# full commit of the checkout. `use` writes candidate.sbt, or project/candidate.sbt for an sbt plugin: delete it to go
+# back.
 # The images run as UID 65532, so this directory and the checkout must be writable: chmod -R a+rwX.
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 readonly workspace=/home/nonroot/project
-readonly artifact=gatling-picatinny_2.13
 readonly package=org/galaxio/performance/picatinny
+readonly plugin=sbt-schema-registry-plugin
 
 die() {
   echo "candidate: $1" >&2
   exit "${2:-1}"
 }
+
+readonly repository=${CANDIDATE_REPOSITORY:-gatling-picatinny}
+case $repository in
+  gatling-picatinny | gatling-kafka-plugin | gatling-jdbc-plugin | gatling-amqp-plugin)
+    readonly artifact=${repository}_2.13 publish=publishM2
+    ;;
+  "$plugin")
+    readonly artifact=${plugin}_2.12_1.0 publish=sbtSchemaRegistryPlugin2_12/publishM2
+    ;;
+  *) die "not a repository of the candidate check: $repository" 2 ;;
+esac
 
 commit_of() {
   [[ $1 =~ ^0\.0\.0-candidate-([0-9a-f]{40})$ ]] || die "not a candidate version: $1" 2
@@ -58,39 +73,70 @@ build() {
     cd ../library
     command -v git >/dev/null || { echo 'the image of the runner has no git: it is there since 17-0.11.0' >&2; exit 1; }
     again sbt -batch update &&
-    sbt -batch 'set ThisBuild / version := \"$version\"' publishM2 &&
+    sbt -batch 'set ThisBuild / version := \"$version\"' $publish &&
     cp -R \"\$HOME/.m2/repository/org\" $workspace/candidate/" || die "the build of $commit failed"
   built "$version"
-  cp -R "$checkout/examples" candidate/examples
+  [ "$repository" != gatling-picatinny ] || cp -R "$checkout/examples" candidate/examples
 }
 
-# only_candidate <version> <file>: every gatling-picatinny the build tool resolved is the candidate. Gradle writes a
-# version it replaced as `asked -> taken`.
+# only_candidate <version> <file>: every artifact of the product that the build tool resolved is the candidate. Gradle
+# writes a version it replaced as `asked -> taken`.
 only_candidate() {
   local found
   found=$(sed -E 's/:[^: ]+ -> /:/' "$2" |
     grep -oE "${artifact//./\\.}[-:/](jar:)?[0-9]+\.[0-9]+\.[0-9]+(-candidate-[0-9a-f]{40})?" |
-    sed -E 's/^.*_2\.13[-:\/](jar:)?//' | sort -u)
-  [ "$found" = "$1" ] || die "the build takes gatling-picatinny ${found:-from nowhere}, not $1"
-  echo "gatling-picatinny $found"
+    sed -E "s/^${artifact//./\\.}[-:\/](jar:)?//" | sort -u)
+  [ "$found" = "$1" ] || die "the build takes $repository ${found:-from nowhere}, not $1"
+  echo "$repository $found"
 }
 
+# An sbt plugin is taken by the build of the build, project/, and its classpath is read there.
 use() {
-  local version=$1
+  local version=$1 classpath="'export Test/dependencyClasspath'"
   commit_of "$version" >/dev/null || exit
   built "$version"
-  cat >candidate.sbt <<SBT
-resolvers += "candidate" at (baseDirectory.value / "candidate").toURI.toString
-dependencyOverrides += "org.galaxio" %% "gatling-picatinny" % "$version"
+  if [ "$repository" = "$plugin" ]; then
+    classpath="'reload plugins' 'export Compile/dependencyClasspath'"
+    cat >project/candidate.sbt <<SBT
+resolvers += "candidate" at (baseDirectory.value.getParentFile / "candidate").toURI.toString
+dependencyOverrides += Defaults.sbtPluginExtra(
+  "org.galaxio" % "$plugin" % "$version",
+  (pluginCrossBuild / sbtBinaryVersion).value,
+  (update / scalaBinaryVersion).value
+)
 SBT
+  else
+    cat >candidate.sbt <<SBT
+resolvers += "candidate" at (baseDirectory.value / "candidate").toURI.toString
+dependencyOverrides += "org.galaxio" %% "$repository" % "$version"
+SBT
+  fi
   open_deps
   docker compose run --rm --no-deps runner "$sbt_env
-    again sbt -batch 'export Test/dependencyClasspath' >target/candidate-classpath.txt" || die "the classpath cannot be read"
+    again sbt -batch $classpath >target/candidate-classpath.txt" || die "the classpath cannot be read"
   only_candidate "$version" target/candidate-classpath.txt
+}
+
+# The build plugin only downloads and registers schemas, which the kafka-avro simulations use.
+protocols() {
+  if [ "$repository" = "$plugin" ]; then
+    echo '["kafka-avro"]'
+  else
+    bash scripts/canary.sh protocols
+  fi
+}
+
+report() {
+  if [ "$repository" = "$plugin" ]; then
+    bash scripts/canary.sh verdict kafka-avro
+  else
+    bash scripts/canary.sh report target/canary
+  fi
 }
 
 example() {
   local template=$1 version=$2 project=target/candidate/$1 source sources resources reports runner resolved run wiremock attempt
+  [ "$repository" = gatling-picatinny ] || die "$repository has no examples" 2
   commit_of "$version" >/dev/null || exit
   built "$version"
   source=candidate/examples/$template-example
@@ -201,6 +247,8 @@ judge() {
 }
 
 case ${1:-}:$# in
+  protocols:1) protocols ;;
+  report:1) report ;;
   build:3) build "$2" "$3" ;;
   use:2) use "$2" ;;
   example:3) example "$2" "$3" ;;

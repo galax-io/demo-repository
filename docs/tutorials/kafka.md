@@ -21,6 +21,7 @@ import org.galaxio.gatling.kafka.Predef._
 
 package object kafkaorders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val kafkaProtocol: Protocol = kafka
     .properties(
       Map(
@@ -33,6 +34,8 @@ package object kafkaorders {
 
 `properties` takes the settings of the Kafka producer. The address is the parameter `kafkaUrl`: its default is in `src/test/resources/simulation.conf`, and `-DkafkaUrl` replaces it.
 
+Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
+
 Now the request. We create `src/test/scala/org/galaxio/performance/kafkaorders/cases/KafkaActions.scala`:
 
 ```scala
@@ -43,6 +46,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object KafkaActions {
 
   val sendOrder: ChainBuilder = exec(
@@ -135,6 +139,7 @@ import scala.concurrent.duration.DurationInt
 
 package object kafkaorders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val kafkaProtocol: Protocol = kafka
     .producerSettings(
       Map(
@@ -164,6 +169,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.config.SimulationConfig._
 import org.galaxio.gatling.kafka.Predef._
 
+@scala.annotation.nowarn("cat=deprecation")
 object KafkaActions {
 
   val orderRoundTrip: ChainBuilder = exec(

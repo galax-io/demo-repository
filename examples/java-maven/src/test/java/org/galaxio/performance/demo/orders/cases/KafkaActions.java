@@ -1,12 +1,13 @@
 package org.galaxio.performance.demo.orders.cases;
 
+import org.galaxio.gatling.kafka.javaapi.KafkaDsl;
 import io.gatling.javaapi.core.ChainBuilder;
 
 import static io.gatling.javaapi.core.CoreDsl.exec;
 import static io.gatling.javaapi.core.CoreDsl.jsonPath;
-import static org.galaxio.gatling.kafka.javaapi.KafkaDsl.kafka;
 import static org.galaxio.performance.demo.orders.Protocols.KAFKA_TOPIC;
 
+@SuppressWarnings({"deprecation", "removal"})
 public final class KafkaActions {
 
     /**
@@ -14,7 +15,7 @@ public final class KafkaActions {
      * plugin finds the message of each virtual user by its key, the {@code orderId}.
      */
     public static final ChainBuilder orderRoundTrip = exec(
-            kafka("Kafka order round trip")
+            KafkaDsl.kafka("Kafka order round trip")
                     .requestReply()
                     .requestTopic(KAFKA_TOPIC)
                     .replyTopic(KAFKA_TOPIC)

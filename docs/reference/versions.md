@@ -44,4 +44,4 @@ git show v0.4.0:project/Dependencies.scala
 
 Releases before `v0.3.0` have the same versions as `v0.3.0`. Releases after `v0.4.0` carry this page.
 
-To move a project to a set, see [Upgrade a Project](../how-to/upgrade-project.md). To try it on a ready example, follow the tutorial [Upgrade a Project to a Tested Set of Versions](../tutorials/upgrade.md).
+To move a project to a set, see [Upgrade a Project](../how-to/upgrade-project.md).
