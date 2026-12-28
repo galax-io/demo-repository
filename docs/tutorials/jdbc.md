@@ -286,4 +286,6 @@ Notice that the table is still created once: `andThen` starts the orders only af
 
 We have a load test of our own that writes to PostgreSQL through a connection pool, reads every order back, and checks it. The finished code is in [`examples/tutorials/jdbc`](../../examples/tutorials/jdbc): we can compare it with ours.
 
+For transactions, procedures, large answers, and timeouts, see [How to Load-Test Typical Database Operations](../how-to/jdbc-operations.md).
+
 To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [JDBC Protocol](../reference/jdbc.md), and the [documentation of `gatling-jdbc-plugin`](https://github.com/galax-io/gatling-jdbc-plugin) describes everything it can do.

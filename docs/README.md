@@ -34,6 +34,9 @@ You write simulations in this repository, next to its local systems. Start with 
 - [Upgrade a Project](how-to/upgrade-project.md) — move your own load test to a tested set of versions and compare the runs.
 - [Run a Load Test in CI](how-to/run-in-ci.md) — run your own test in GitHub Actions or GitLab CI, with parameters, secrets, and a report.
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
+- [How to Load-Test Typical Database Operations](how-to/jdbc-operations.md) — transactions, checks, large answers, procedures, pool and timeouts with `gatling-jdbc-plugin`.
+- [How to Match Kafka Replies to Requests](how-to/kafka-replies.md) — by key, by value, or by a header, and sending without a reply, with `gatling-kafka-plugin`.
+- [How to Send Avro Messages with a Schema Registry](how-to/kafka-avro.md) — as a record or as a case class, with the schema from the registry.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
 - [How to Load-Test from Java or Kotlin](how-to/java-kotlin.md) — run the order scenario in Java with Maven or Kotlin with Gradle, and make it your own project.
 - [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside the Galaxio runtime image.

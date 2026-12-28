@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Keeps examples/tutorials/<lesson> equal to the code a reader has at the end of docs/tutorials/<lesson>.md.
+# Keeps examples/tutorials/<lesson> equal to the code a reader has at the end of docs/tutorials/<lesson>.md, and
+# examples/how-to/<guide> equal to the code of docs/how-to/<guide>.md, for every guide that links to that directory.
 # The page is the source: a `scala`, `yaml`, `json`, `hocon` or `csv` block goes into the file that the line before it names, as in
 # scripts/tutorial.sh, and a later block replaces an earlier one.
 #
@@ -11,6 +12,8 @@ cd "${LESSONS_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 2
 
 readonly pages=docs/tutorials
 readonly code=examples/tutorials
+readonly guides=docs/how-to
+readonly guide_code=examples/how-to
 
 # A lesson that continues another one starts with its files.
 before() {
@@ -40,7 +43,7 @@ extract() {
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/lessons"
+mkdir -p "$work/lessons" "$work/guides"
 
 for page in "$pages"/*.md; do
   lesson=$(basename "$page" .md)
@@ -49,16 +52,22 @@ for page in "$pages"/*.md; do
   extract "$page" "$work/lessons/$lesson"
 done
 
+for page in "$guides"/*.md; do
+  guide=$(basename "$page" .md)
+  if grep -qF "$guide_code/$guide" "$page" 2>/dev/null; then extract "$page" "$work/guides/$guide"; fi
+done
+
 [ -n "$(ls "$work/lessons")" ] || {
   echo "lesson-code: no code in $pages" >&2
   exit 2
 }
 
 if [ "${1:-}" = --write ]; then
-  rm -rf "${code:?}"/*/
-  mkdir -p "$code"
+  rm -rf "${code:?}"/*/ "${guide_code:?}"/*/
+  mkdir -p "$code" "$guide_code"
   cp -R "$work/lessons/." "$code/"
-  echo "lesson-code: wrote $(ls "$work/lessons" | wc -l | tr -d ' ') lessons"
+  cp -R "$work/guides/." "$guide_code/"
+  echo "lesson-code: wrote $(ls "$work/lessons" | wc -l | tr -d ' ') lessons and $(ls "$work/guides" | wc -l | tr -d ' ') guides"
   exit 0
 fi
 
@@ -66,4 +75,9 @@ diff -r --exclude=README.md "$work/lessons" "$code" || {
   echo "lesson-code: $code differs from $pages, run scripts/lesson-code.sh --write" >&2
   exit 1
 }
-echo "lesson-code: every lesson has its code"
+mkdir -p "$guide_code"
+diff -r --exclude=README.md "$work/guides" "$guide_code" || {
+  echo "lesson-code: $guide_code differs from $guides, run scripts/lesson-code.sh --write" >&2
+  exit 1
+}
+echo "lesson-code: every lesson and guide has its code"

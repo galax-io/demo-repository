@@ -53,6 +53,29 @@ services:
       timeout: 10s
       retries: 20
 
+  # Stands in for a service that answers through Kafka: copies every order from `orders.in` to `orders.out`
+  # together with its key and headers. The text tools of Kafka do the copying, so Avro messages do not go through it.
+  order-service:
+    image: apache/kafka:4.4.0
+    profiles: ["kafka", "all"]
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        cd /opt/kafka/bin
+        for topic in orders.in orders.out; do
+          ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --topic $$topic
+        done
+        ./kafka-console-consumer.sh --bootstrap-server kafka:19092 --topic orders.in --group order-service \
+          --command-property auto.offset.reset=earliest --formatter-property print.headers=true \
+          --formatter-property print.key=true --formatter-property null.literal=NO_HEADERS |
+          ./kafka-console-producer.sh --bootstrap-server kafka:19092 --topic orders.out \
+            --command-property linger.ms=0 --reader-property parse.headers=true --reader-property parse.key=true \
+            --reader-property null.marker=NO_HEADERS
+
   # Single Confluent Schema Registry container used by the `kafka-avro` workflow.
   # Waits for Kafka to pass its healthcheck because registry startup creates its internal Kafka topic.
   schema-registry:
