@@ -16,6 +16,7 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 │   ├── build.properties               # pinned sbt 1.12.15
 │   ├── Dependencies.scala             # pinned Gatling, Picatinny, plugins, PostgreSQL, Confluent Avro
 │   └── plugins.sbt                    # gatling-sbt, sbt-scalafmt, sbt-schema-registry-plugin
+├── stand/catalog/mappings/             # answer of the service with a known limit
 ├── stand/wiremock/mappings/            # answers of the Vault and invoice service stubs
 ├── src/test/resources/
 │   ├── avro/order.avsc                # DemoOrder Avro schema
