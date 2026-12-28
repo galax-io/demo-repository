@@ -39,8 +39,8 @@ package object jdbccases {
 }
 ```
 
-- `maximumPoolSize`: how many requests reach the database at the same time. All others wait, and the waiting is part of their response time.
-- `connectionTimeout`: how long a request waits for a free connection before it fails.
+- `maximumPoolSize`: how many requests reach the database at the same time. All others wait in a queue of the plugin, and the waiting is part of their response time. The queue has no time limit: an overloaded pool shows as growing response times, not as errors, so [require a response time](../tutorials/requirements.md) if that must fail the test.
+- `connectionTimeout`: how long a request waits when the pool cannot give it a connection, for example when the database is down or refuses more connections.
 - `queryTimeout`: how long a statement may run before the driver stops it.
 
 Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
@@ -284,11 +284,11 @@ docker compose run --rm runner \
 
 ## If a Request Fails
 
-The report shows only the type of an error and the code of the database, so that no data of your users gets into it:
+For an error of the database, the report shows only its type and code. A failed `check` is different: it shows the value that it found, so check no personal data if you share the report.
 
 | Error in the report | What it means |
 | --- | --- |
-| `SQLTransientConnectionException` | no free connection within `connectionTimeout`: the pool is too small, or the statements are too slow |
+| `SQLTransientConnectionException` | no connection within `connectionTimeout`: the database is down or refuses more connections |
 | `PSQLException [SQLState=57014...]` | PostgreSQL stopped the statement after `queryTimeout` |
 | `BatchUpdateException [SQLState=23514...]` | a value breaks a `CHECK` of the table; the whole batch was rolled back |
 | `MaxRowsExceededException` | the answer has more rows than `maxRows` |

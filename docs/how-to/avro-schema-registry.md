@@ -61,13 +61,20 @@ If `target/schemas/myTopic.avro-value-1.avsc` does not exist when `-Dprotocols=k
 
 ## Check That a New Schema Breaks Nobody
 
-Before you register a changed `order.avsc`, ask the registry whether consumers can still read the old messages:
+A registry checks a new schema by the compatibility level of the subject. The default, `BACKWARD`, only asks whether readers of the new schema can read old messages. It lets you remove `sku`, and consumers that still use the old schema then cannot read new messages. To protect them too, set the level of the subject to `FULL`:
+
+```bash
+curl -sS -X PUT -H 'Content-Type: application/vnd.schemaregistry.v1+json' \
+  --data '{"compatibility": "FULL"}' http://localhost:8081/config/myTopic.avro-value
+```
+
+With a registry that other teams use, agree on the level with its owner first. Then, before you register a changed `order.avsc`, ask the registry:
 
 ```bash
 sbt "Compile / schemaRegistryTestCompatibility"
 ```
 
-The task fails when they cannot, for example after `quantity` changes from `int` to `string`, and the log says why: `TYPE_MISMATCH`. A new field with a default value passes. Run the task on every pull request that changes a schema.
+The task fails when the change breaks the level, and the log says why. With `FULL`, removing `sku` fails, and so does changing `quantity` from `int` to `string`. A new field with a default value passes. Run the task on every pull request that changes a schema. It compares with the latest version only; to compare with every version, use `FULL_TRANSITIVE`.
 
 ## Evolve the Schema on a Running Stand
 

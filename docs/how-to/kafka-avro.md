@@ -8,28 +8,77 @@ Use this guide when your topics hold Avro and the schemas live in a Schema Regis
 | many scenarios work with the same message | [a case class](#send-a-case-class): the compiler checks the fields |
 | there is no registry | [`avro4s`](https://github.com/galax-io/gatling-kafka-plugin/blob/main/docs/how-to/use-avro-and-schema-registry.md#option-1-scala-case-classes-with-avro4s): the schema comes from the case class; it needs one more dependency |
 
-Two Galaxio plugins share the work. `gatling-kafka-plugin` writes and reads Avro while the test runs. `sbt-schema-registry-plugin` works before the test: it downloads the schema in the version you choose. If you keep the schema file in your project by hand, you can do without the second.
+## Why Download the Schema with `sbt-schema-registry-plugin`
+
+`gatling-kafka-plugin` writes and reads Avro while the test runs, but your code needs the schema to build a message. You can copy the `.avsc` file into the project by hand. Then somebody has to notice when the owner of the topic changes it. `sbt-schema-registry-plugin` takes the schema from the registry, the same one your services use:
+
+| By hand | With the plugin |
+| --- | --- |
+| you copy the file from the registry or from another team | one command downloads it |
+| nobody can tell which version the copy is | the version is written in `build.sbt` and in the file name |
+| schemas that the schema refers to are copied one by one | they are downloaded too |
+| a change that breaks consumers shows after it is registered | [one command checks it before](avro-schema-registry.md#check-that-a-new-schema-breaks-nobody) |
+
+It runs before the test, as an `sbt` task, and sends no messages.
 
 You need the demo project with its systems running: [Set Up the Demo Project](../tutorials/setup.md). The simulations run in the Galaxio runtime image; [your own image or `sbt`](../tutorials/setup.md#use-your-own-tools) works as well.
 
 ## Get the Schema
 
-Name the schema and its version in the build. The demo project already has these lines:
+### 1. Add the Plugin
+
+The demo project has it already. In your own project, add these lines:
+
+Source: [project/plugins.sbt](../../project/plugins.sbt)
 
 ```scala
-schemaRegistrySubjects := Seq(
-  RegistrySubject("myTopic.avro-value", 1),
+resolvers ++= Seq(
+  "Confluent" at "https://packages.confluent.io/maven/",
 )
 ```
 
-The registry of the stand is empty at first, so register the schema of the demo project, and then download it. With your own registry, only download:
+```scala
+addSbtPlugin("org.galaxio"   % "sbt-schema-registry-plugin" % "1.12.0")
+```
+
+Then tell it where the registry is, with the setting `schemaRegistryUrl` in `build.sbt`. The default is `http://localhost:8081`. A registry with a password also needs `schemaRegistryAuth`, see [Connect to a Secured Registry](https://github.com/galax-io/sbt-schema-registry-plugin/blob/main/docs/how-to/connect-secured-registry.md).
+
+### 2. Find the Subject
+
+A registry keeps every schema under a subject, usually the name of the topic with `-value` or `-key`. Ask which subjects there are. The registry of the stand is empty at first, so register the schema of the demo project before; skip that with your own registry:
 
 ```bash
 docker compose run --rm runner \
-  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"'
+  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryRegister" "Compile / schemaRegistryListSubjects"'
 ```
 
-The schema is now in `target/schemas/myTopic.avro-value-1.avsc`. The parameter `orderSchema` in `src/test/resources/simulation.conf` points to it.
+```text
+[info] Found 1 subject(s):
+[info]   myTopic.avro-value  (versions: 1, compat: (default))
+```
+
+### 3. Name the Subject and Its Version
+
+Source: [build.sbt](../../build.sbt)
+
+```scala
+    schemaRegistrySubjects      := Seq(
+      RegistrySubject("myTopic.avro-value", 1),
+    ),
+```
+
+Name a version that your services use. A fixed version keeps two runs comparable.
+
+### 4. Download and Use It
+
+```bash
+docker compose run --rm runner \
+  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryDownload"'
+```
+
+The schema is now in `target/schemas/myTopic.avro-value-1.avsc`: the subject, then the version. The parameter `orderSchema` in `src/test/resources/simulation.conf` points to this file, and the code below reads it. When you move to a new version, change the number in `build.sbt` and in `orderSchema`, and download again.
+
+In CI, run `schemaRegistryDownload` before the simulation. The test still needs the registry while it runs, to find the id of the schema.
 
 ## Connect to Kafka and the Registry
 
@@ -123,7 +172,7 @@ object OrderAsRecord {
 }
 ```
 
-`build()` fails if a field without a default value is missing, so a mistake shows before the message is sent.
+`build()` fails if a field without a default value is missing. Nothing is sent then, and Gatling lists an error that it does not count as a failed request. Require a number of requests as well as no failures, or such a mistake can pass unnoticed.
 
 ## Send a Case Class
 
