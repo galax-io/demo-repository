@@ -2,14 +2,7 @@ name: new-project
 
 # What a new user does with the published pieces: follows the tutorials, and creates a project from
 # every template of the pack and from the OpenAPI example, and runs it. The pipelines that the documents offer for copying run too. A new project takes the latest released galaxio, so the daily run notices a release that breaks it.
-# galaxio-cli calls it with a commit of its own before a release: only the projects run then, on a galaxio built from it.
 on:
-  workflow_call:
-    inputs:
-      commit:
-        description: Full SHA of a commit of galax-io/galaxio-cli
-        required: true
-        type: string
   schedule:
     - cron: '47 3 * * *'
   workflow_dispatch:
@@ -23,7 +16,6 @@ permissions:
 jobs:
   tutorial:
     name: Follow tutorial ${{ matrix.tutorial }}
-    if: ${{ !inputs.commit }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -54,7 +46,6 @@ jobs:
 
   pipeline:
     name: Run the ${{ matrix.system }} example
-    if: ${{ !inputs.commit }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -87,7 +78,6 @@ jobs:
 
   lesson-code:
     name: Compare lesson code and versions with the pages
-    if: ${{ !inputs.commit }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -110,8 +100,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ inputs.commit && job.workflow_repository || github.repository }}
-          ref: ${{ inputs.commit && job.workflow_sha || github.sha }}
           persist-credentials: false
       - id: list
         run: echo "templates=$(bash scripts/new-project.sh templates)" >> "$GITHUB_OUTPUT"
@@ -129,8 +117,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ inputs.commit && job.workflow_repository || github.repository }}
-          ref: ${{ inputs.commit && job.workflow_sha || github.sha }}
           persist-credentials: false
       # Runners share addresses, and GitHub limits anonymous requests by address: curl signs in and tries again.
       - name: Let curl sign in to the GitHub API
@@ -142,40 +128,9 @@ jobs:
           printf '%s\n' "netrc-file = \"$RUNNER_TEMP/curl/netrc\"" 'retry = 5' 'retry-all-errors' > "$RUNNER_TEMP/curl/.curlrc"
           echo "CURL_HOME=$RUNNER_TEMP/curl" >> "$GITHUB_ENV"
       - name: Install the latest galaxio
-        if: ${{ !inputs.commit }}
         shell: bash
         run: |
           curl -fsSL https://raw.githubusercontent.com/galax-io/galaxio-cli/main/scripts/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Check the commit
-        if: ${{ inputs.commit }}
-        env:
-          COMMIT: ${{ inputs.commit }}
-        run: |
-          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit SHA"; exit 1; }
-      - name: Checkout galaxio-cli
-        if: ${{ inputs.commit }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: galax-io/galaxio-cli
-          ref: ${{ inputs.commit }}
-          path: target/galaxio-cli
-          persist-credentials: false
-      - name: Set up Go
-        if: ${{ inputs.commit }}
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: target/galaxio-cli/go.mod
-          cache: false
-      - name: Build galaxio from the commit
-        if: ${{ inputs.commit }}
-        env:
-          COMMIT: ${{ inputs.commit }}
-        run: |
-          go -C target/galaxio-cli build -o "$HOME/.local/bin/galaxio" ./cmd/galaxio
-          version=$("$HOME/.local/bin/galaxio" version)
-          echo "$version"
-          grep -qF "${COMMIT:0:12}" <<< "$version"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Create a project and run its simulations
         env:

@@ -73,7 +73,7 @@ bash scripts/canary.sh verdict kafka
 
 The examples of `gatling-picatinny` need `galaxio` on the `PATH`: `bash scripts/candidate.sh example java-maven "$version"`. Delete `candidate.sbt`, or `project/candidate.sbt` for the sbt plugin, to go back to the released version.
 
-`galaxio-cli` is checked before its release by the `new-project` workflow, which it calls with its commit: a `galaxio` built from that commit creates a project from every template and runs it.
+`galaxio-cli` is checked before its release by the `candidate-cli` workflow, which it calls with its commit: a `galaxio` built from that commit creates a project from every template and runs it.
 
 ## Optional Delivery
 

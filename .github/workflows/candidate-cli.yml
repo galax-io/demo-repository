@@ -1,0 +1,89 @@
+name: candidate-cli
+
+# Checks a commit of galaxio-cli before its release: a galaxio built from it creates a project from every template of
+# the pack and from the OpenAPI example, and runs it. galaxio-cli calls it with a commit of its own. There is no button
+# and no schedule here: the code of the commit would run with the cache of this repository's main. curl signs in to the
+# GitHub API and tries again, because runners share addresses and GitHub limits anonymous requests by address.
+# See docs/how-to/canary.md.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: Full SHA of a commit of galax-io/galaxio-cli
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  templates:
+    name: List templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
+    steps:
+      - name: Check the commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit SHA"; exit 1; }
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - id: list
+        run: echo "templates=$(bash scripts/new-project.sh templates)" >> "$GITHUB_OUTPUT"
+
+  project:
+    name: New project ${{ matrix.template }}
+    needs: templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.templates.outputs.templates) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Let curl sign in to the GitHub API
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/curl"
+          (umask 077 && echo "machine api.github.com login x-access-token password $GITHUB_TOKEN" > "$RUNNER_TEMP/curl/netrc")
+          printf '%s\n' "netrc-file = \"$RUNNER_TEMP/curl/netrc\"" 'retry = 5' 'retry-all-errors' > "$RUNNER_TEMP/curl/.curlrc"
+          echo "CURL_HOME=$RUNNER_TEMP/curl" >> "$GITHUB_ENV"
+      - name: Checkout galaxio-cli
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: galax-io/galaxio-cli
+          ref: ${{ inputs.commit }}
+          path: target/galaxio-cli
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: target/galaxio-cli/go.mod
+          cache: false
+      - name: Build galaxio from the commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          go -C target/galaxio-cli build -o "$HOME/.local/bin/galaxio" ./cmd/galaxio
+          version=$("$HOME/.local/bin/galaxio" version)
+          echo "$version"
+          grep -qF "${COMMIT:0:12}" <<< "$version"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Create a project and run its simulations
+        env:
+          TEMPLATE: ${{ matrix.template }}
+        run: bash scripts/new-project.sh "$TEMPLATE"

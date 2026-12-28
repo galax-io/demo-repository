@@ -210,7 +210,7 @@ Gatling HTML report and `galaxio report gatling`.
 - Checks are never weakened, skipped, deleted, or filtered out to reach green.
 - The same simulations check a commit of a Galaxio library or sbt plugin before its release
   (`.github/workflows/candidate.yml`), and the new projects check a commit of `galaxio-cli`
-  (`.github/workflows/new-project.yml`). Such a build is published nowhere and changes no version
+  (`.github/workflows/candidate-cli.yml`). Such a build is published nowhere and changes no version
   written here.
 
 Rationale: the demo proves how the Galaxio Gatling ecosystem behaves for end users rather than
