@@ -25,6 +25,15 @@ cat >"$tmp/bin/docker" <<'SH'
 #!/bin/sh
 for last; do :; done
 printf '%s\n' "$last" >docker.log
+case $last in
+  *candidate-classpath.txt*)
+    mkdir -p target && printf '%s\n' "$CLASSPATH" >target/candidate-classpath.txt
+    ;;
+  *publishM2*)
+    mkdir -p "candidate/org/galaxio/$BUILT"
+    touch "candidate/org/galaxio/$BUILT/${BUILT%%/*}-${BUILT##*/}.jar"
+    ;;
+esac
 project=$(printf '%s\n' "$last" | sed -n 's/^ *cd \(target[^ ]*\) .*/\1/p')
 if [ -n "$project" ]; then
   [ -w target/deps ] || exit 1
@@ -147,6 +156,99 @@ check "a Kotlin example without its templates is an error" 1 "cannot be put into
 
 stand none scala-sbt src/test/scala src/test/resources
 check "an example without simulations is an error" 1 "no simulations" scala-sbt
+
+# A checkout to build, at a commit of its own.
+library=$tmp/library
+git init -q "$library"
+mkdir "$library/examples"
+touch "$library/examples/marker"
+git -C "$library" add -A
+git -C "$library" -c user.name=t -c user.email=t@t commit -qm library
+built_version=0.0.0-candidate-$(git -C "$library" rev-parse HEAD)
+
+# repo <name>: a stand without a build, whose canary.sh only says what it was asked
+repo() {
+  cd "$tmp" && mkdir "repo-$1" && cd "repo-$1" || exit 2
+  mkdir -p scripts project
+  cp "$here/candidate.sh" scripts/
+  cat >scripts/canary.sh <<'SH'
+[ "$1" = protocols ] && { echo '["amqp","http","jdbc","kafka","kafka-avro"]'; exit; }
+echo "canary $*"
+SH
+}
+# built <artifact>: the stand has a build of the artifact
+have() {
+  mkdir -p "candidate/org/galaxio/$1/$version"
+  touch "candidate/org/galaxio/$1/$version/$1-$version.jar"
+}
+# call <repository> <code> <name> <output part> <argument of candidate.sh>...
+call() {
+  local repository=$1 code=$2 name=$3 part=$4 out rc
+  shift 4
+  rm -f docker.log
+  out=$(PATH="$tmp/bin:$PATH" CANDIDATE_REPOSITORY="$repository" bash scripts/candidate.sh "$@" 2>&1)
+  rc=$?
+  if [ "$rc" != "$code" ]; then
+    bad "$name" "exit $rc, not $code: $out"
+  elif ! grep -qF -- "$part" <<<"$out"; then
+    bad "$name" "no '$part' in: $out"
+  else
+    ok "$name"
+  fi
+}
+# holds <name> <file> <part>
+holds() {
+  if grep -qF -- "$3" "$2" 2>/dev/null; then ok "$1"; else bad "$1" "no '$3' in $2: $(cat "$2" 2>&1)"; fi
+}
+# absent <name> <path>
+absent() {
+  if [ -e "$2" ]; then bad "$1" "$2 exists"; else ok "$1"; fi
+}
+
+repo unknown
+call gatling-picatinny-fork 2 "a repository outside the list is refused" "not a repository" protocols
+call '../x' 2 "a path is not a repository" "not a repository" use "$version"
+absent "nothing runs for a refused repository" docker.log
+
+repo protocols
+call '' 0 "without a repository every protocol is checked" '["amqp","http","jdbc","kafka","kafka-avro"]' protocols
+call gatling-jdbc-plugin 0 "a library is checked with every protocol" '["amqp","http","jdbc","kafka","kafka-avro"]' protocols
+call sbt-schema-registry-plugin 0 "the build plugin is checked with kafka-avro alone" '["kafka-avro"]' protocols
+call gatling-kafka-plugin 0 "the runs of a library are reported together" "canary report target/canary" report
+call sbt-schema-registry-plugin 0 "the build plugin is judged by its protocol" "canary verdict kafka-avro" report
+
+for name in gatling-picatinny gatling-kafka-plugin gatling-jdbc-plugin gatling-amqp-plugin; do
+  repo "use-$name"
+  have "${name}_2.13"
+  CLASSPATH="x/org/galaxio/${name}_2.13/$version/${name}_2.13-$version.jar" call "$name" 0 "$name is taken from the build" "$name $version" use "$version"
+  holds "$name is overridden" candidate.sbt "\"org.galaxio\" %% \"$name\" % \"$version\""
+  CLASSPATH="x/org/galaxio/${name}_2.13/1.0.0/${name}_2.13-1.0.0.jar" call "$name" 1 "a released $name is an error" "takes $name 1.0.0" use "$version"
+done
+
+readonly plugin=sbt-schema-registry-plugin
+repo use-plugin
+have "${plugin}_2.12_1.0"
+CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the build takes the plugin of the build" "$plugin $version" use "$version"
+holds "the plugin is overridden in the meta-build" project/candidate.sbt "\"org.galaxio\" % \"$plugin\" % \"$version\""
+absent "the build itself is not changed" candidate.sbt
+holds "the classpath of the meta-build is read" docker.log "reload plugins"
+CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/1.12.0/${plugin}_2.12_1.0-1.12.0.jar" call "$plugin" 1 "a released plugin is an error" "takes $plugin 1.12.0" use "$version"
+
+for name in gatling-picatinny gatling-amqp-plugin; do
+  repo "build-$name"
+  BUILT="${name}_2.13/$built_version" call "$name" 0 "$name is built" "" build "$library" "$built_version"
+  holds "$name is published locally" docker.log "publishM2"
+done
+if [ -f "$tmp/repo-build-gatling-picatinny/candidate/examples/marker" ]; then ok "the examples of Picatinny are kept"; else bad "the examples of Picatinny are kept" "no candidate/examples"; fi
+absent "a plugin has no examples to keep" "$tmp/repo-build-gatling-amqp-plugin/candidate/examples"
+
+repo build-plugin
+BUILT="${plugin}_2.12_1.0/$built_version" call "$plugin" 0 "the plugin is built" "" build "$library" "$built_version"
+holds "only the sbt 1 build of the plugin is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
+
+repo example-plugin
+have gatling-jdbc-plugin_2.13
+call gatling-jdbc-plugin 2 "only Picatinny has examples" "no examples" example scala-sbt "$version"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
