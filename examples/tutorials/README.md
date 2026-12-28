@@ -12,7 +12,6 @@ Each directory holds the files we have at the end of one lesson, under the same 
 | [`checkout`](checkout) | [Simulate a Realistic Checkout with `gatling-picatinny`](../../docs/tutorials/checkout.md) |
 | [`requirements`](requirements) | [Set Requirements and Get a Verdict](../../docs/tutorials/requirements.md), with the files of `checkout` |
 | [`limit`](limit) | [Find the Maximum and Confirm Stability](../../docs/tutorials/limit.md) |
-| [`upgrade`](upgrade) | [Upgrade a Project to a Tested Set of Versions](../../docs/tutorials/upgrade.md); belongs to the release `v0.3.0` of this repository |
 
 To run any other lesson without typing it, copy its files into the project from the root of the repository, and then use the commands of the lesson:
 

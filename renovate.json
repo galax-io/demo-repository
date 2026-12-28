@@ -8,9 +8,6 @@
     "custom.regex"
   ],
   "semanticCommitType": "chore",
-  "ignorePaths": [
-    "examples/tutorials/upgrade/**"
-  ],
   "customManagers": [
     {
       "customType": "regex",
@@ -52,7 +49,6 @@
         "docs/tutorials/ci.md",
         "docs/tutorials/first-report.md",
         "docs/tutorials/openapi.md",
-        "docs/tutorials/upgrade.md",
         "examples/tutorials/ci/.github/workflows/load-test.yml",
         ".ai-sdlc/verification.yaml"
       ],
