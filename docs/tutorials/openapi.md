@@ -10,7 +10,7 @@ cd ..
 
 The test runs in the Galaxio runtime image; [your own image](first-report.md#4-run-the-test) works as well.
 
-This lesson needs a `galaxio` newer than `0.24.0`. If `galaxio version` names an older one, `galaxio update` installs the latest.
+This lesson needs `galaxio` `0.25.0` or later. If `galaxio version` names an older one, `galaxio update` installs the latest.
 
 ## 1. Describe the Shop
 
@@ -522,4 +522,4 @@ We have a load test that came from an OpenAPI file and works as a customer does:
 
 If the project from your own description fails, see [Project Generated from OpenAPI](../how-to/troubleshoot.md#project-generated-from-openapi).
 
-To start from a browser recording (HAR) or a Postman collection, and for the other ways to generate into an existing project, see the [guide of `galaxio`](https://github.com/galax-io/galaxio-cli/blob/main/docs/how-to/generate-gatling-scripts.md). The generator writes Scala with `sbt`. More of what Picatinny generates is in the lesson [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md), after [Set Up the Demo Project](setup.md).
+To start from a browser recording (HAR) or a Postman collection, and for the other ways to generate into an existing project, see the [guide of `galaxio`](https://github.com/galax-io/galaxio-cli/blob/v0.25.0/docs/how-to/generate-gatling-scripts.md). The generator writes Scala with `sbt`. More of what Picatinny generates is in the lesson [Simulate a Realistic Checkout with `gatling-picatinny`](checkout.md), after [Set Up the Demo Project](setup.md).
