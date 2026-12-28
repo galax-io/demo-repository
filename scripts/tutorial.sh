@@ -7,7 +7,8 @@
 # Follows a page up to the first step that needs an account: a `bash` block with a `gh` or `claude` command.
 # A lesson after the setup runs on the last commit of this checkout, not on the published main: a change of the project and
 # of its lesson is checked together.
-# Simulations without assertions end with 0 even when requests fail, so a failed request in a report fails the run.
+# Simulations without assertions end with 0 even when requests fail, so a failed request in a report fails the run,
+# except in a step that has to fail.
 # Numbers, times, commit hashes, generated order fields and directories differ from run to run, so they are left out of the comparison.
 #
 #   tutorial.sh docs/tutorials/first-report.md
@@ -112,6 +113,8 @@ for expected in "$work"/steps/*.txt; do
   done < <(normalize <"$expected")
 done
 for printed in "$work"/steps/*.out; do
+  next=$(printf '%s/%02d.sh' "$work/steps" $((10#$(basename "$printed" .out) + 1)))
+  [ "$(cat "$next" 2>/dev/null)" != 'echo $?' ] || continue
   failed=$(sed $'s/\x1b\\[[0-9;]*[A-Za-z]//g' "$printed" | grep -E '^> request count +\|.*\| +[1-9][0-9]* *$')
   [ -z "$failed" ] || {
     echo "FAILED REQUESTS in step $(basename "$printed" .out): $failed" >&2
