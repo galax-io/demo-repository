@@ -2,7 +2,26 @@
 
 The `canary` workflow answers one question: do the published Galaxio pieces still work together? It runs `Debug`, `Stability`, and `MaxPerformance` for every `-Dprotocols` value, and `MixedLoad` twice, with `http` and the `picatinny` Compose profile, inside the runtime image of the `runner` service, decodes each `simulation.log` with the `galaxio report gatling` that ships in that image, and writes a summary table to the run page.
 
-It runs daily, by hand, on every pull request (forks and Dependabot included) and on pushes to `main`. No secret is needed.
+It runs daily, by hand, and on a pull request whose change can reach it (forks and Dependabot included). No secret is needed.
+
+## What a Pull Request Runs
+
+`canary`, `examples`, and `new-project` ask `scripts/affected.sh` what the changed files can reach:
+
+| Changed | What runs |
+| --- | --- |
+| text that no run reads, such as `README.md` or a reference page | none of the three, apart from the comparison of lesson code and versions |
+| the page or the code of a lesson or of a how-to guide with code | the lessons that follow it, and for the CI and OpenAPI lessons their pipelines or project |
+| a source under `src/test/scala/` | `canary`, and every lesson on the demo project, because lessons import its code |
+| a stub under `stand/wiremock/` or `stand/catalog/` | `canary`, or the lesson on the maximum |
+| an example under `examples/java-maven/` or `examples/kotlin-gradle/` | `examples` |
+| the version of a Galaxio library or sbt plugin | the whole `canary`, `examples`, and the lessons that use it |
+| a hook, or another workflow or script with checks of its own, such as `release.yml` or `candidate.sh` | none of the three |
+| anything else, such as an image tag, another dependency, one of the three workflows, or a file the script does not know | everything |
+
+To see the choice for a branch, run `bash scripts/affected.sh origin/main`. A new lesson is added to the list in that script.
+
+A merge to `main` runs none of the three: the daily run checks `main` as a whole. Before a release, and before another repository takes a version from a commit of `main`, start `canary`, `examples`, and `new-project` by hand on `main`.
 
 ## What Makes It Red
 
@@ -83,4 +102,4 @@ With neither secret the step is skipped. With only one of them, or when the endp
 
 ## The Schedule Stopped
 
-GitHub disables scheduled workflows of a public repository after 60 days without activity. Enable the workflow again on the Actions tab; manual runs and pushes keep working meanwhile.
+GitHub disables scheduled workflows of a public repository after 60 days without activity. Enable the workflow again on the Actions tab; manual runs and pull requests keep working, but nothing checks `main` as a whole until then.

@@ -2,14 +2,18 @@ name: canary
 
 # Runs every simulation of every protocol against the local stand, inside the Galaxio runtime image pinned
 # in docker-compose.yml, and reads each run with `galaxio report gatling`. A new image tag arrives as a
-# Renovate pull request and is verified by this same run. See docs/how-to/canary.md.
+# Renovate pull request and is verified by this same run. A pull request runs it only when its change can reach it
+# (scripts/affected.sh). See docs/how-to/canary.md.
 on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
   pull_request:
+
+# A newer push to a pull request cancels the run of the one before it.
+concurrency:
+  group: canary-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -20,18 +24,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      canary: ${{ steps.affected.outputs.canary }}
       protocols: ${{ steps.list.outputs.protocols }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: affected
+        shell: bash
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: bash scripts/affected.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
       - id: list
         run: echo "protocols=$(bash scripts/canary.sh protocols)" >> "$GITHUB_OUTPUT"
 
   stack:
     name: Run ${{ matrix.protocol }}
     needs: protocols
+    if: needs.protocols.outputs.canary == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -66,8 +78,8 @@ jobs:
 
   report:
     name: Verdict and summary
-    needs: stack
-    if: ${{ !cancelled() }}
+    needs: [protocols, stack]
+    if: ${{ !cancelled() && needs.protocols.outputs.canary == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -94,7 +106,7 @@ jobs:
   deliver:
     name: Send metrics
     needs: report
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() && needs.report.result != 'skipped' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: canary-metrics
