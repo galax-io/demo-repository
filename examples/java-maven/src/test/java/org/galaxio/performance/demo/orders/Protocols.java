@@ -1,6 +1,8 @@
 package org.galaxio.performance.demo.orders;
 
 import io.gatling.javaapi.http.HttpProtocolBuilder;
+import org.galaxio.gatling.javaapi.JdbcDsl;
+import org.galaxio.gatling.kafka.javaapi.KafkaDsl;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.galaxio.gatling.amqp.javaapi.protocol.AmqpProtocolBuilder;
@@ -14,16 +16,15 @@ import java.util.Map;
 import static io.gatling.javaapi.http.HttpDsl.http;
 import static org.galaxio.gatling.amqp.javaapi.AmqpDsl.amqp;
 import static org.galaxio.gatling.amqp.javaapi.AmqpDsl.rabbitmq;
-import static org.galaxio.gatling.javaapi.JdbcDsl.DB;
 import static org.galaxio.gatling.javaapi.SimulationConfig.baseUrl;
 import static org.galaxio.gatling.javaapi.SimulationConfig.getIntParam;
 import static org.galaxio.gatling.javaapi.SimulationConfig.getStringParam;
-import static org.galaxio.gatling.kafka.javaapi.KafkaDsl.kafka;
 
 /**
  * Connections to the systems of the stand. Every parameter is read by Picatinny's {@code SimulationConfig} from
  * {@code simulation.conf}, and a JVM property such as {@code -DbaseUrl=...} replaces the default.
  */
+@SuppressWarnings({"deprecation", "removal"})
 public final class Protocols {
 
     public static final String KAFKA_TOPIC = getStringParam("kafkaTopic");
@@ -34,7 +35,7 @@ public final class Protocols {
             .acceptHeader("application/json")
             .contentTypeHeader("application/json");
 
-    public static final JdbcProtocolBuilder JDBC = DB()
+    public static final JdbcProtocolBuilder JDBC = JdbcDsl.DB()
             .url(getStringParam("dbUrl"))
             .username(getStringParam("dbUser"))
             .password(getStringParam("dbPassword"))
@@ -43,7 +44,7 @@ public final class Protocols {
     /**
      * {@code auto.offset.reset=latest} shows a run only the messages sent during it, not those of earlier runs.
      */
-    public static final KafkaProtocolBuilder KAFKA = kafka()
+    public static final KafkaProtocolBuilder KAFKA = KafkaDsl.kafka()
             .producerSettings(Map.of(
                     ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, getStringParam("kafkaUrl"),
                     ProducerConfig.ACKS_CONFIG, "1"))

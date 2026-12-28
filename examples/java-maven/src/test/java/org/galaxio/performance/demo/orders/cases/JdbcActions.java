@@ -1,21 +1,21 @@
 package org.galaxio.performance.demo.orders.cases;
 
 import io.gatling.javaapi.core.ChainBuilder;
+import org.galaxio.gatling.javaapi.JdbcDsl;
 import org.galaxio.gatling.javaapi.check.simpleCheckType;
 
 import java.util.Map;
 
 import static io.gatling.javaapi.core.CoreDsl.exec;
-import static org.galaxio.gatling.javaapi.JdbcDsl.jdbc;
-import static org.galaxio.gatling.javaapi.JdbcDsl.simpleCheck;
 
+@SuppressWarnings({"deprecation", "removal"})
 public final class JdbcActions {
 
     /**
      * {@code IF NOT EXISTS} lets every run start on the same stand without a script that prepares the database.
      */
     public static final ChainBuilder createTable = exec(
-            jdbc("JDBC CREATE TABLE").rawSql("""
+            JdbcDsl.jdbc("JDBC CREATE TABLE").rawSql("""
                     CREATE TABLE IF NOT EXISTS demo_orders (
                       order_id TEXT PRIMARY KEY,
                       sku      TEXT NOT NULL,
@@ -23,7 +23,7 @@ public final class JdbcActions {
                     )"""));
 
     public static final ChainBuilder insertOrder = exec(
-            jdbc("JDBC INSERT order")
+            JdbcDsl.jdbc("JDBC INSERT order")
                     .insertInto("demo_orders", "order_id", "sku", "quantity")
                     .values(Map.of(
                             "order_id", "#{orderId}",
@@ -35,7 +35,7 @@ public final class JdbcActions {
      * order is an error in the report.
      */
     public static final ChainBuilder selectOrder = exec(
-            jdbc("JDBC SELECT order")
+            JdbcDsl.jdbc("JDBC SELECT order")
                     .queryP("""
                             SELECT order_id FROM demo_orders
                             WHERE order_id = {orderId} AND sku = {sku} AND quantity = {quantity}""")
@@ -43,7 +43,7 @@ public final class JdbcActions {
                             "orderId", "#{orderId}",
                             "sku", "#{sku}",
                             "quantity", "#{quantity}"))
-                    .check(simpleCheck(simpleCheckType.NonEmpty)));
+                    .check(JdbcDsl.simpleCheck(simpleCheckType.NonEmpty)));
 
     private JdbcActions() {
     }

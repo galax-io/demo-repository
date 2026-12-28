@@ -5,6 +5,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.jdbc.actions.actions.Columns
 
+@scala.annotation.nowarn("cat=deprecation")
 object JdbcActions {
 
   // `IF NOT EXISTS` keeps repeated Debug runs on the same stand idempotent without external init SQL.
