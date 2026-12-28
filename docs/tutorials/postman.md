@@ -254,6 +254,6 @@ docker network rm shop
 
 We have a load test that began as a Postman collection: one command brought the requests, their values, and their order, and we connected them and added the checks. The finished code is in [`examples/tutorials/postman`](../../examples/tutorials/postman): we can compare it with ours.
 
-If your collection signs in, `galaxio` does not copy its passwords and tokens into the code: the request gets a variable, and the file in `feeders/` a line marked `TODO`. OAuth 2.0 is not generated, and `galaxio` warns about it. How to pass a token from the environment, we learn in the next lesson, [Add a Browser Recording to a Load Test](har.md).
+If your collection signs in, `galaxio` keeps the secrets it recognizes out of the code, such as Basic and Bearer authorization, API keys, cookies, and `password` fields in JSON or forms: the request gets a variable, and the file in `feeders/` a line marked `TODO`. It does not recognize every secret: a password in a plain text or XML body, a `pin` in JSON, or a signature in the address is copied as it is. Before you commit, read the files in `bodies/` and `feeders/`. A real collection can hold secrets too, so keep it out of the repository unless you have checked it. OAuth 2.0 is not generated, and `galaxio` warns about it. How to pass a token from the environment, we learn in the next lesson, [Add a Browser Recording to a Load Test](har.md).
 
 If there is an OpenAPI description of your service, start with it instead: see [Turn an OpenAPI Description into a Load Test](openapi.md).

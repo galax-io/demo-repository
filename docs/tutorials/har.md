@@ -78,7 +78,7 @@ grep -c Authorization shop.har
 2
 ```
 
-Some browsers leave tokens and cookies out unless you ask for them. Passwords in the body of a request may still be there.
+Some browsers leave tokens and cookies out unless you ask for them. Passwords in the body of a request may still be there. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the address is copied as it is. Read what you take from the generated files before you commit it.
 
 ## 2. Generate the Requests
 
@@ -275,6 +275,6 @@ docker network rm shop
 
 ## What We Have Now
 
-Our customers sign in, search, and order, and the project holds no secrets. The finished code is in [`examples/tutorials/har`](../../examples/tutorials/har): we can compare it with ours.
+Our customers sign in, search, and order, and the token of the recording is not in the project. The finished code is in [`examples/tutorials/har`](../../examples/tutorials/har): we can compare it with ours.
 
 To give the token to a CI system, see [Run a Load Test in CI](../how-to/run-in-ci.md#3-pass-passwords-and-tokens).
