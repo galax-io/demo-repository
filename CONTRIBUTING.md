@@ -53,7 +53,7 @@ bash scripts/versions.sh
 rc=0; for t in scripts/*_test.sh .githooks/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
 ```
 
-The code of a lesson is written in its page. After you change it there, run `bash scripts/lesson-code.sh --write` to update `examples/tutorials/`.
+The code of a lesson, and of a how-to guide with a directory in `examples/how-to/`, is written in its page. After you change it there, run `bash scripts/lesson-code.sh --write` to update `examples/`.
 
 After you change a version in the build, run `bash scripts/versions.sh --write` to update `docs/reference/versions.md`.
 

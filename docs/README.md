@@ -4,25 +4,39 @@ This handbook follows the [Diátaxis](https://diataxis.fr/) structure: tutorials
 
 ## Tutorials
 
+There are two routes. Pick one by what you want to test.
+
+### Your Own Project
+
+You create a project with `galaxio` and need only Docker. Start with the first lesson; the others continue from it.
+
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and learn to read the numbers of its report.
 - [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
+- [Turn a Postman Collection into a Load Test](tutorials/postman.md) — generate a project from a collection with one command, connect its requests, and run it.
+- [Add a Browser Recording to a Load Test](tutorials/har.md) — take requests from a HAR file, and keep its tokens out of the repository.
 - [Run a Load Test in GitHub Actions](tutorials/ci.md) — run the test on every push, read the report on the page of the run, and see a missed requirement stop it.
 - [Add a Scenario with an AI Agent](tutorials/agent.md) — let an agent with the plugin `galaxio-gatling` add a PostgreSQL scenario, and review its work.
-- [Your First Run](tutorials/first-run.md) — clone the repository, start the local HTTP stand, run `Debug`, and read both reports.
-- [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons below begin here.
+
+### Protocols and Techniques on the Demo Project
+
+You write simulations in this repository, next to its local systems. Start with the setup.
+
+- [Set Up the Demo Project](tutorials/setup.md) — get the project, start the systems, and compile; the lessons of this route begin here.
 - [Load-Test PostgreSQL with `gatling-jdbc-plugin`](tutorials/jdbc.md) — write a load test that inserts orders and checks the rows it reads back.
 - [Load-Test Kafka with `gatling-kafka-plugin`](tutorials/kafka.md) — write a load test that sends orders and checks the replies.
 - [Load-Test RabbitMQ with `gatling-amqp-plugin`](tutorials/amqp.md) — write a load test that publishes orders and checks the replies.
 - [Simulate a Realistic Checkout with `gatling-picatinny`](tutorials/checkout.md) — mix browsing visitors with customers who sign in, order, and pay.
 - [Set Requirements and Get a Verdict](tutorials/requirements.md) — write the requirements in an OpenNFR file and let the test pass or fail by them, and find out why it failed.
 - [Find the Maximum and Confirm Stability](tutorials/limit.md) — find the maximum by the metrics of each step, confirm it with an OpenNFR gate, and check the stability.
-- [Upgrade a Project to a Tested Set of Versions](tutorials/upgrade.md) — move an old release of this project to Gatling 3.13 and compare the runs.
 
 ## How-to Guides
 
 - [Upgrade a Project](how-to/upgrade-project.md) — move your own load test to a tested set of versions and compare the runs.
 - [Run a Load Test in CI](how-to/run-in-ci.md) — run your own test in GitHub Actions or GitLab CI, with parameters, secrets, and a report.
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
+- [How to Load-Test Typical Database Operations](how-to/jdbc-operations.md) — transactions, checks, large answers, procedures, pool and timeouts with `gatling-jdbc-plugin`.
+- [How to Match Kafka Replies to Requests](how-to/kafka-replies.md) — by key, by value, or by a header, and sending without a reply, with `gatling-kafka-plugin`.
+- [How to Send Avro Messages with a Schema Registry](how-to/kafka-avro.md) — as a record or as a case class, with the schema from the registry.
 - [Register, Download, and Evolve Avro Schemas](how-to/avro-schema-registry.md) — use `sbt-schema-registry-plugin` with the local Schema Registry and run `kafka-avro`.
 - [How to Load-Test from Java or Kotlin](how-to/java-kotlin.md) — run the order scenario in Java with Maven or Kotlin with Gradle, and make it your own project.
 - [Run in the Runtime Image](how-to/run-in-runtime-image.md) — run Gatling and `galaxio report gatling` inside the Galaxio runtime image.

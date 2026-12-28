@@ -44,6 +44,13 @@ mkdir -p "$tmp/docs/tutorials"
 } >"$tmp/docs/tutorials/requirements.md"
 echo "no code here" >"$tmp/docs/tutorials/setup.md"
 
+mkdir -p "$tmp/docs/how-to"
+{
+  block src/G.scala guide
+  echo 'The code is in `examples/how-to/replies`.'
+} >"$tmp/docs/how-to/replies.md"
+block src/H.scala loose >"$tmp/docs/how-to/other.md"
+
 expect "a lesson without a directory fails" 1 bash "$script"
 expect "the directories are written" 0 bash "$script" --write
 expect "written directories pass" 0 bash "$script"
@@ -59,5 +66,11 @@ expect "a changed file fails" 1 bash "$script"
 bash "$script" --write >/dev/null
 echo "extra" >"$tmp/examples/tutorials/checkout/src/C.scala"
 expect "a file no page names fails" 1 bash "$script"
+
+bash "$script" --write >/dev/null
+expect "a guide that names its directory gets one" 0 grep -qx guide "$tmp/examples/how-to/replies/src/G.scala"
+expect "a guide that names none gets none" 1 test -e "$tmp/examples/how-to/other"
+echo "changed by hand" >"$tmp/examples/how-to/replies/src/G.scala"
+expect "a changed file of a guide fails" 1 bash "$script"
 
 exit "$failed"

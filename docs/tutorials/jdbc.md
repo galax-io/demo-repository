@@ -22,6 +22,7 @@ import scala.concurrent.duration.DurationInt
 
 package object jdbcorders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val jdbcProtocol: Protocol = DB
     .url(getStringParam("dbUrl"))
     .username(getStringParam("dbUser"))
@@ -34,6 +35,8 @@ package object jdbcorders {
 
 `DB` describes the connection, and `maximumPoolSize` limits how many connections all users share. The address and the credentials come from `src/test/resources/simulation.conf`.
 
+Newer releases of the plugin mark these calls as deprecated, and the project treats a warning as an error. `@scala.annotation.nowarn` keeps it building until the next major release replaces the calls.
+
 Now the requests. We create `src/test/scala/org/galaxio/performance/jdbcorders/cases/JdbcActions.scala`:
 
 ```scala
@@ -44,6 +47,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.jdbc.actions.actions.Columns
 
+@scala.annotation.nowarn("cat=deprecation")
 object JdbcActions {
 
   val createTable: ChainBuilder = exec(
@@ -152,6 +156,7 @@ import io.gatling.core.structure.ChainBuilder
 import org.galaxio.gatling.jdbc.Predef._
 import org.galaxio.gatling.jdbc.actions.actions.Columns
 
+@scala.annotation.nowarn("cat=deprecation")
 object JdbcActions {
 
   val createTable: ChainBuilder = exec(
@@ -280,5 +285,7 @@ Notice that the table is still created once: `andThen` starts the orders only af
 ## What We Have Now
 
 We have a load test of our own that writes to PostgreSQL through a connection pool, reads every order back, and checks it. The finished code is in [`examples/tutorials/jdbc`](../../examples/tutorials/jdbc): we can compare it with ours.
+
+For transactions, procedures, large answers, and timeouts, see [How to Load-Test Typical Database Operations](../how-to/jdbc-operations.md).
 
 To send the load to your own system, see [Override Parameters at Runtime](../how-to/override-parameters.md). The demo project uses the same plugin in [JDBC Protocol](../reference/jdbc.md), and the [documentation of `gatling-jdbc-plugin`](https://github.com/galax-io/gatling-jdbc-plugin) describes everything it can do.

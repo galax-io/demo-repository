@@ -7,6 +7,7 @@ import org.galaxio.gatling.config.SimulationConfig._
 
 package object amqporders {
 
+  @scala.annotation.nowarn("cat=deprecation")
   val amqpProtocol: Protocol = amqp
     .connectionFactory(
       rabbitmq

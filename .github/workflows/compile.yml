@@ -33,12 +33,12 @@ jobs:
       - name: Compile simulations
         run: sbt -batch Test/compile
       # The lessons share one project here; `requirements` replaces files of `checkout`, so it goes in second.
-      # `openapi` belongs to the project `galaxio` generates: new-project.yml runs it there.
+      # `openapi`, `postman`, and `har` belong to projects `galaxio` generates: new-project.yml runs them there.
       # `ci` belongs to a new project from the template: new-project.yml runs it there.
-      # `upgrade` belongs to the release v0.3.0: new-project.yml follows its page.
       - name: Compile the code of the tutorials
         run: |
           for lesson in jdbc kafka amqp checkout limit; do cp -R "examples/tutorials/$lesson/src" .; done
           sbt -batch Test/scalafmtCheck Test/compile
           cp -R examples/tutorials/requirements/src .
+          for guide in examples/how-to/*/; do cp -R "$guide/src" .; done
           sbt -batch Test/scalafmtCheck Test/compile
