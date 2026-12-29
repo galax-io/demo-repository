@@ -11,7 +11,7 @@
 #
 # The product is $CANDIDATE_REPOSITORY, gatling-picatinny when it is empty. <version> is 0.0.0-candidate-<commit>, the
 # full commit of the checkout. `use` writes candidate.sbt, or project/candidate.sbt for an sbt plugin: delete it to go
-# back.
+# back. sbt-schema-registry-plugin 2.x runs on sbt 2 alone, so its build is taken by schema-registry-sbt2/ instead.
 # The images run as UID 65532, so this directory and the checkout must be writable: chmod -R a+rwX.
 set -uo pipefail
 
@@ -20,6 +20,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 readonly workspace=/home/nonroot/project
 readonly package=org/galaxio/performance/picatinny
 readonly plugin=sbt-schema-registry-plugin
+readonly sbt2=schema-registry-sbt2
 
 die() {
   echo "candidate: $1" >&2
@@ -29,13 +30,19 @@ die() {
 readonly repository=${CANDIDATE_REPOSITORY:-gatling-picatinny}
 case $repository in
   gatling-picatinny | gatling-kafka-plugin | gatling-jdbc-plugin | gatling-amqp-plugin)
-    readonly artifact=${repository}_2.13 publish=publishM2
+    artifact=${repository}_2.13 publish=publishM2
     ;;
   "$plugin")
-    readonly artifact=${plugin}_2.12_1.0 publish=sbtSchemaRegistryPlugin2_12/publishM2
+    artifact=${plugin}_2.12_1.0 publish=sbtSchemaRegistryPlugin2_12/publishM2
     ;;
   *) die "not a repository of the candidate check: $repository" 2 ;;
 esac
+
+# The names of a 2.x build of sbt-schema-registry-plugin. A checkout is 2.x when it has the package of 2.x: the 1.x line is
+# built with sbt 2 too, so the version of sbt does not tell them apart.
+takes_sbt2() {
+  artifact=${plugin}_sbt2_3 publish=sbtSchemaRegistryPlugin/publishM2
+}
 
 commit_of() {
   [[ $1 =~ ^0\.0\.0-candidate-([0-9a-f]{40})$ ]] || die "not a candidate version: $1" 2
@@ -64,6 +71,9 @@ build() {
   commit=$(commit_of "$version") || exit
   checkout=$(cd "$1" 2>/dev/null && pwd) || die "no directory $1" 2
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$commit" ] || die "$checkout is not at $commit" 2
+  if [ "$repository" = "$plugin" ] && [ -d "$checkout/plugin/src/main/scala/org/galaxio/schemaregistry" ]; then
+    takes_sbt2
+  fi
   rm -rf candidate
   mkdir -p candidate
   chmod a+rwX candidate
@@ -92,10 +102,24 @@ only_candidate() {
 
 # An sbt plugin is taken by the build of the build, project/, and its classpath is read there.
 use() {
-  local version=$1 classpath="'export Test/dependencyClasspath'"
+  local version=$1 classpath="'export Test/dependencyClasspath'" directory=.
   commit_of "$version" >/dev/null || exit
+  [ "$repository" != "$plugin" ] || [ ! -d "candidate/org/galaxio/${plugin}_sbt2_3" ] || takes_sbt2
   built "$version"
-  if [ "$repository" = "$plugin" ]; then
+  rm -f candidate.sbt project/candidate.sbt "$sbt2/project/candidate.sbt"
+  if [ "$artifact" = "${plugin}_sbt2_3" ]; then
+    directory=$sbt2
+    classpath="'reload plugins' 'export Compile/dependencyClasspath'"
+    cat >"$sbt2/project/candidate.sbt" <<SBT
+resolvers += "candidate" at (baseDirectory.value.getParentFile.getParentFile / "candidate").toURI.toString
+addSbtPlugin("org.galaxio" % "$plugin" % "$version")
+dependencyOverrides += Defaults.sbtPluginExtra(
+  "org.galaxio" % "$plugin" % "$version",
+  (pluginCrossBuild / sbtBinaryVersion).value,
+  (update / scalaBinaryVersion).value
+)
+SBT
+  elif [ "$repository" = "$plugin" ]; then
     classpath="'reload plugins' 'export Compile/dependencyClasspath'"
     cat >project/candidate.sbt <<SBT
 resolvers += "candidate" at (baseDirectory.value.getParentFile / "candidate").toURI.toString
@@ -113,7 +137,7 @@ SBT
   fi
   open_deps
   docker compose run --rm --no-deps runner "$sbt_env
-    again sbt -batch $classpath >target/candidate-classpath.txt" || die "the classpath cannot be read"
+    cd $directory && again sbt -batch $classpath >$workspace/target/candidate-classpath.txt" || die "the classpath cannot be read"
   only_candidate "$version" target/candidate-classpath.txt
 }
 

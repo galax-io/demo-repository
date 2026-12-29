@@ -246,6 +246,101 @@ repo build-plugin
 BUILT="${plugin}_2.12_1.0/$built_version" call "$plugin" 0 "the plugin is built" "" build "$library" "$built_version"
 holds "only the sbt 1 build of the plugin is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
 
+# The plugin 2.x runs on sbt 2 alone: its build is published under another name and taken by schema-registry-sbt2/.
+readonly plugin2=${plugin}_sbt2_3
+repo use-plugin-sbt2
+have "$plugin2"
+mkdir -p schema-registry-sbt2/project
+CLASSPATH="x/org/galaxio/$plugin2/$version/$plugin2-$version.jar" call "$plugin" 0 "the sbt 2 project takes the plugin of the build" "$plugin $version" use "$version"
+holds "the plugin is added to the sbt 2 project" schema-registry-sbt2/project/candidate.sbt "addSbtPlugin(\"org.galaxio\" % \"$plugin\" % \"$version\")"
+absent "the sbt 1 build keeps its released plugin" project/candidate.sbt
+holds "the classpath is read in the sbt 2 project" docker.log "cd schema-registry-sbt2"
+CLASSPATH="x/org/galaxio/$plugin2/2.0.0/$plugin2-2.0.0.jar" call "$plugin" 1 "a released 2.x plugin is an error" "takes $plugin 2.0.0" use "$version"
+holds "a released 2.x in the build does not take over" schema-registry-sbt2/project/candidate.sbt "dependencyOverrides += Defaults.sbtPluginExtra("
+rm -r "candidate/org/galaxio/$plugin2"
+have "${plugin}_2.12_1.0"
+mkdir -p project
+CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/a.jar:x/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the same copy takes a 1.x build next" "$plugin $version" use "$version"
+absent "nothing is left of the 2.x build taken before" schema-registry-sbt2/project/candidate.sbt
+
+# plugin_checkout <directory> <package>: a checkout of the plugin, built with sbt 2, whose sources are in <package>
+plugin_checkout() {
+  git init -q "$1"
+  mkdir -p "$1/project" "$1/plugin/src/main/scala/org/galaxio/$2"
+  echo 'sbt.version=2.0.9' >"$1/project/build.properties"
+  touch "$1/plugin/src/main/scala/org/galaxio/$2/SchemaRegistryPlugin.scala"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -qm library
+}
+
+# The 1.x line is built with sbt 2 as well, and publishes for sbt 1 too.
+library1=$tmp/library1
+plugin_checkout "$library1" avro
+line1_version=0.0.0-candidate-$(git -C "$library1" rev-parse HEAD)
+repo build-plugin-line1
+BUILT="${plugin}_2.12_1.0/$line1_version" call "$plugin" 0 "a 1.x plugin built with sbt 2 is still 1.x" "" build "$library1" "$line1_version"
+holds "its sbt 1 build is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
+
+library2=$tmp/library2
+plugin_checkout "$library2" schemaregistry
+sbt2_version=0.0.0-candidate-$(git -C "$library2" rev-parse HEAD)
+repo build-plugin-sbt2
+BUILT="$plugin2/$sbt2_version" call "$plugin" 0 "a 2.x plugin is built" "" build "$library2" "$sbt2_version"
+holds "the sbt 2 build of the plugin is published" docker.log "sbtSchemaRegistryPlugin/publishM2"
+
+# lacks <name> <file> <part>
+lacks() {
+  if grep -qF -- "$3" "$2" 2>/dev/null; then bad "$1" "'$3' in $2: $(cat "$2")"; else ok "$1"; fi
+}
+# shellcheck disable=SC2016 # the stub expands these when it runs
+printf '#!/bin/sh\necho "$(basename "$PWD"): $*" >>"$SBT_LOG"\ncase "$*" in *"${SBT_FAILS:-no failure}"*) exit 1 ;; esac\n' >"$tmp/bin/sbt"
+chmod +x "$tmp/bin/sbt"
+# schema <name>: the run of the kafka-avro simulations of canary.sh, inside the runtime, with what `sbt` was asked
+schema() {
+  cd "$tmp" && mkdir -p "canary-$1/scripts" "canary-$1/schema-registry-sbt2/project" "canary-$1/target/schemas" && cd "canary-$1" || exit 2
+  cp "$here/canary.sh" scripts/
+  touch target/schemas/stale.avsc
+  mkdir -p src/test/scala/org/galaxio/performance/demo/showcase
+  echo 'class Debug extends Simulation' >src/test/scala/org/galaxio/performance/demo/showcase/Debug.scala
+}
+in_runtime() {
+  PATH="$tmp/bin:$PATH" HOME="$tmp/home" SBT_LOG="$PWD/sbt.log" bash scripts/canary.sh in-runtime kafka-avro >/dev/null 2>&1
+}
+
+schema released
+in_runtime
+holds "the released plugin registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
+lacks "the sbt 2 project is not run without a build of 2.x" sbt.log "schema-registry-sbt2:"
+
+schema candidate
+touch schema-registry-sbt2/project/candidate.sbt
+in_runtime
+holds "the schema is registered for a build of 2.x" sbt.log "Compile / schemaRegistryRegister"
+holds "the sbt 2 project downloads it from the stand" sbt.log "schema-registry-sbt2: -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload"
+lacks "the released plugin does not download over it" sbt.log "Compile / schemaRegistryDownload"
+absent "no file of an earlier run stands for the download" target/schemas/stale.avsc
+holds "the simulations run after the download" sbt.log "Gatling/testOnly"
+
+schema no-register
+touch schema-registry-sbt2/project/candidate.sbt
+SBT_FAILS=schemaRegistryRegister in_runtime
+lacks "nothing is downloaded when the registration fails" sbt.log "schema-registry-sbt2:"
+lacks "no simulation runs when the registration fails" sbt.log "Gatling/testOnly"
+
+schema no-download
+touch schema-registry-sbt2/project/candidate.sbt
+SBT_FAILS=schemaRegistryDownload in_runtime
+lacks "no simulation runs when the download fails" sbt.log "Gatling/testOnly"
+
+schema stuck
+touch schema-registry-sbt2/project/candidate.sbt
+mkdir "$tmp/stuck-bin"
+# shellcheck disable=SC2016 # the stub expands these when it runs
+printf '#!/bin/sh\ncase "$*" in *target/schemas*) exit 1 ;; esac\nexec /bin/rm "$@"\n' >"$tmp/stuck-bin/rm"
+chmod +x "$tmp/stuck-bin/rm"
+PATH="$tmp/stuck-bin:$PATH" in_runtime
+lacks "no download over files of an earlier run that cannot be removed" sbt.log "schema-registry-sbt2:"
+
 repo example-plugin
 have gatling-jdbc-plugin_2.13
 call gatling-jdbc-plugin 2 "only Picatinny has examples" "no examples" example scala-sbt "$version"

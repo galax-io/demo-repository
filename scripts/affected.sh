@@ -115,6 +115,7 @@ choose() {
     .github/workflows/trivy.yml | .github/workflows/workflow-lint.yml) ;;
     scripts/*_test.sh | scripts/candidate.sh | scripts/check-*.sh | scripts/install-hooks.sh) ;;
     scripts/lesson-code.sh | scripts/versions.sh) ;;
+    schema-registry-sbt2/*) ;;
     *) everything=true ;;
   esac
 }
