@@ -257,12 +257,26 @@ absent "the sbt 1 build keeps its released plugin" project/candidate.sbt
 holds "the classpath is read in the sbt 2 project" docker.log "cd schema-registry-sbt2"
 CLASSPATH="x/org/galaxio/$plugin2/2.0.0/$plugin2-2.0.0.jar" call "$plugin" 1 "a released 2.x plugin is an error" "takes $plugin 2.0.0" use "$version"
 
+# plugin_checkout <directory> <package>: a checkout of the plugin, built with sbt 2, whose sources are in <package>
+plugin_checkout() {
+  git init -q "$1"
+  mkdir -p "$1/project" "$1/plugin/src/main/scala/org/galaxio/$2"
+  echo 'sbt.version=2.0.9' >"$1/project/build.properties"
+  touch "$1/plugin/src/main/scala/org/galaxio/$2/SchemaRegistryPlugin.scala"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -qm library
+}
+
+# The 1.x line is built with sbt 2 as well, and publishes for sbt 1 too.
+library1=$tmp/library1
+plugin_checkout "$library1" avro
+line1_version=0.0.0-candidate-$(git -C "$library1" rev-parse HEAD)
+repo build-plugin-line1
+BUILT="${plugin}_2.12_1.0/$line1_version" call "$plugin" 0 "a 1.x plugin built with sbt 2 is still 1.x" "" build "$library1" "$line1_version"
+holds "its sbt 1 build is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
+
 library2=$tmp/library2
-git init -q "$library2"
-mkdir "$library2/project"
-echo 'sbt.version=2.0.9' >"$library2/project/build.properties"
-git -C "$library2" add -A
-git -C "$library2" -c user.name=t -c user.email=t@t commit -qm library
+plugin_checkout "$library2" schemaregistry
 sbt2_version=0.0.0-candidate-$(git -C "$library2" rev-parse HEAD)
 repo build-plugin-sbt2
 BUILT="$plugin2/$sbt2_version" call "$plugin" 0 "a 2.x plugin is built" "" build "$library2" "$sbt2_version"

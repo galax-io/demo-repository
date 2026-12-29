@@ -38,7 +38,8 @@ case $repository in
   *) die "not a repository of the candidate check: $repository" 2 ;;
 esac
 
-# The names of a 2.x build of sbt-schema-registry-plugin.
+# The names of a 2.x build of sbt-schema-registry-plugin. A checkout is 2.x when it has the package of 2.x: the 1.x line is
+# built with sbt 2 too, so the version of sbt does not tell them apart.
 takes_sbt2() {
   artifact=${plugin}_sbt2_3 publish=sbtSchemaRegistryPlugin/publishM2
 }
@@ -70,7 +71,7 @@ build() {
   commit=$(commit_of "$version") || exit
   checkout=$(cd "$1" 2>/dev/null && pwd) || die "no directory $1" 2
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$commit" ] || die "$checkout is not at $commit" 2
-  if [ "$repository" = "$plugin" ] && grep -q '^sbt\.version=2\.' "$checkout/project/build.properties" 2>/dev/null; then
+  if [ "$repository" = "$plugin" ] && [ -d "$checkout/plugin/src/main/scala/org/galaxio/schemaregistry" ]; then
     takes_sbt2
   fi
   rm -rf candidate
