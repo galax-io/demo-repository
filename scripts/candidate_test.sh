@@ -246,6 +246,58 @@ repo build-plugin
 BUILT="${plugin}_2.12_1.0/$built_version" call "$plugin" 0 "the plugin is built" "" build "$library" "$built_version"
 holds "only the sbt 1 build of the plugin is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
 
+# The plugin 2.x runs on sbt 2 alone: its build is published under another name and taken by schema-registry-sbt2/.
+readonly plugin2=${plugin}_sbt2_3
+repo use-plugin-sbt2
+have "$plugin2"
+mkdir -p schema-registry-sbt2/project
+CLASSPATH="x/org/galaxio/$plugin2/$version/$plugin2-$version.jar" call "$plugin" 0 "the sbt 2 project takes the plugin of the build" "$plugin $version" use "$version"
+holds "the plugin is added to the sbt 2 project" schema-registry-sbt2/project/candidate.sbt "addSbtPlugin(\"org.galaxio\" % \"$plugin\" % \"$version\")"
+absent "the sbt 1 build keeps its released plugin" project/candidate.sbt
+holds "the classpath is read in the sbt 2 project" docker.log "cd schema-registry-sbt2"
+CLASSPATH="x/org/galaxio/$plugin2/2.0.0/$plugin2-2.0.0.jar" call "$plugin" 1 "a released 2.x plugin is an error" "takes $plugin 2.0.0" use "$version"
+
+library2=$tmp/library2
+git init -q "$library2"
+mkdir "$library2/project"
+echo 'sbt.version=2.0.9' >"$library2/project/build.properties"
+git -C "$library2" add -A
+git -C "$library2" -c user.name=t -c user.email=t@t commit -qm library
+sbt2_version=0.0.0-candidate-$(git -C "$library2" rev-parse HEAD)
+repo build-plugin-sbt2
+BUILT="$plugin2/$sbt2_version" call "$plugin" 0 "a 2.x plugin is built" "" build "$library2" "$sbt2_version"
+holds "the sbt 2 build of the plugin is published" docker.log "sbtSchemaRegistryPlugin/publishM2"
+
+# lacks <name> <file> <part>
+lacks() {
+  if grep -qF -- "$3" "$2" 2>/dev/null; then bad "$1" "'$3' in $2: $(cat "$2")"; else ok "$1"; fi
+}
+# shellcheck disable=SC2016 # the stub expands these when it runs
+printf '#!/bin/sh\necho "$(basename "$PWD"): $*" >>"$SBT_LOG"\n' >"$tmp/bin/sbt"
+chmod +x "$tmp/bin/sbt"
+# schema <name>: the run of the kafka-avro simulations of canary.sh, inside the runtime, with what `sbt` was asked
+schema() {
+  cd "$tmp" && mkdir -p "canary-$1/scripts" "canary-$1/schema-registry-sbt2/project" "canary-$1/target/schemas" && cd "canary-$1" || exit 2
+  cp "$here/canary.sh" scripts/
+  touch target/schemas/stale.avsc
+}
+in_runtime() {
+  PATH="$tmp/bin:$PATH" HOME="$tmp/home" SBT_LOG="$PWD/sbt.log" bash scripts/canary.sh in-runtime kafka-avro >/dev/null 2>&1
+}
+
+schema released
+in_runtime
+holds "the released plugin registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
+lacks "the sbt 2 project is not run without a build of 2.x" sbt.log "schema-registry-sbt2:"
+
+schema candidate
+touch schema-registry-sbt2/project/candidate.sbt
+in_runtime
+holds "the schema is registered for a build of 2.x" sbt.log "Compile / schemaRegistryRegister"
+holds "the sbt 2 project downloads it from the stand" sbt.log "schema-registry-sbt2: -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload"
+lacks "the released plugin does not download over it" sbt.log "Compile / schemaRegistryDownload"
+absent "no file of an earlier run stands for the download" target/schemas/stale.avsc
+
 repo example-plugin
 have gatling-jdbc-plugin_2.13
 call gatling-jdbc-plugin 2 "only Picatinny has examples" "no examples" example scala-sbt "$version"

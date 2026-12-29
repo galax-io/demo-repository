@@ -82,6 +82,9 @@ everything "a base that cannot be read runs everything"
 choose README.md docs/explanation/anti-patterns.md docs/reference/versions.md AGENTS.md .github/workflows/format.yml scripts/affected_test.sh
 nothing "text and checks that always run choose nothing"
 
+choose schema-registry-sbt2/build.sbt schema-registry-sbt2/project/build.properties
+nothing "the sbt 2 project of the candidate check chooses nothing"
+
 choose docs/tutorials/kafka.md
 expect "a lesson page runs its lesson" false false false "setup kafka" ""
 choose examples/tutorials/requirements/src/test/scala/X.scala
