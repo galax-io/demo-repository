@@ -25,9 +25,10 @@
     },
     {
       "customType": "regex",
-      "description": "The sbt plugin, in the same documents and in the build line that project-layout.md shows.",
+      "description": "The sbt plugin, in the same documents and in the build lines that project-layout.md and kafka-avro.md show.",
       "managerFilePatterns": [
         "/^docs/reference/[a-z-]+\\.md$/",
+        "docs/how-to/kafka-avro.md",
         "AGENTS.md",
         ".specify/memory/tdd-profile.md"
       ],
@@ -41,14 +42,9 @@
     },
     {
       "customType": "regex",
-      "description": "The images that the tutorials, the page of versions and the build of an agent name.",
+      "description": "The images that the documents and the build of an agent name.",
       "managerFilePatterns": [
-        "docs/reference/versions.md",
-        "docs/how-to/run-in-ci.md",
-        "docs/tutorials/agent.md",
-        "docs/tutorials/ci.md",
-        "docs/tutorials/first-report.md",
-        "docs/tutorials/openapi.md",
+        "/^docs/[a-z-]+/[a-z0-9-]+\\.md$/",
         "examples/tutorials/ci/.github/workflows/load-test.yml",
         ".ai-sdlc/verification.yaml"
       ],
