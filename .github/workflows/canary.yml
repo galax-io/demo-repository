@@ -67,11 +67,14 @@ jobs:
         env:
           PROTOCOL: ${{ matrix.protocol }}
         run: bash scripts/canary.sh run "$PROTOCOL"
+      # A re-run keeps the artifacts of the attempt before, and a download takes the highest id among equal
+      # names, which is not always the newest: each upload replaces the artifact of its name.
       - name: Upload results and Gatling reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canary-${{ matrix.protocol }}
+          overwrite: true
           path: |
             target/canary
             target/gatling
@@ -100,6 +103,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: metrics
+          overwrite: true
           path: target/canary/metrics.prom
 
   # The only job that sees the optional secrets; it never runs for a pull request.

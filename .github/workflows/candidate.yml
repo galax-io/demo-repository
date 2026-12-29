@@ -77,10 +77,13 @@ jobs:
         run: chmod -R a+rwX .
       - name: Build
         run: bash scripts/candidate.sh build library "$VERSION"
+      # A re-run keeps the artifacts of the attempt before, and a download takes the highest id among equal
+      # names, which is not always the newest: each upload replaces the artifact of its name.
       - name: Upload the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate
+          overwrite: true
           path: candidate
           if-no-files-found: error
           retention-days: 3
@@ -131,6 +134,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-run-${{ matrix.protocol }}
+          overwrite: true
           path: |
             target/canary
             target/gatling
