@@ -82,7 +82,7 @@ resolve() {
 schema() {
   if [ -e "$sbt2/project/candidate.sbt" ]; then
     sbt -batch "$@" "Compile / schemaRegistryRegister" || return 1
-    rm -rf target/schemas
+    rm -rf target/schemas || return 1
     (cd "$sbt2" && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload)
   else
     sbt -batch "$@" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"

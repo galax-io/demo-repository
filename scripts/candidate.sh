@@ -106,12 +106,18 @@ use() {
   commit_of "$version" >/dev/null || exit
   [ "$repository" != "$plugin" ] || [ ! -d "candidate/org/galaxio/${plugin}_sbt2_3" ] || takes_sbt2
   built "$version"
+  rm -f candidate.sbt project/candidate.sbt "$sbt2/project/candidate.sbt"
   if [ "$artifact" = "${plugin}_sbt2_3" ]; then
     directory=$sbt2
     classpath="'reload plugins' 'export Compile/dependencyClasspath'"
     cat >"$sbt2/project/candidate.sbt" <<SBT
 resolvers += "candidate" at (baseDirectory.value.getParentFile.getParentFile / "candidate").toURI.toString
 addSbtPlugin("org.galaxio" % "$plugin" % "$version")
+dependencyOverrides += Defaults.sbtPluginExtra(
+  "org.galaxio" % "$plugin" % "$version",
+  (pluginCrossBuild / sbtBinaryVersion).value,
+  (update / scalaBinaryVersion).value
+)
 SBT
   elif [ "$repository" = "$plugin" ]; then
     classpath="'reload plugins' 'export Compile/dependencyClasspath'"
