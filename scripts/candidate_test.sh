@@ -297,7 +297,19 @@ lacks() {
   if grep -qF -- "$3" "$2" 2>/dev/null; then bad "$1" "'$3' in $2: $(cat "$2")"; else ok "$1"; fi
 }
 # shellcheck disable=SC2016 # the stub expands these when it runs
-printf '#!/bin/sh\necho "$(basename "$PWD"): $*" >>"$SBT_LOG"\ncase "$*" in *"${SBT_FAILS:-no failure}"*) exit 1 ;; esac\n' >"$tmp/bin/sbt"
+cat >"$tmp/bin/sbt" <<'STUB'
+#!/bin/sh
+echo "$(basename "$PWD"): $*" >>"$SBT_LOG"
+case "$*" in *"${SBT_FAILS:-no failure}"*) exit 1 ;; esac
+case "$(basename "$PWD"): $*" in
+  schema-registry-sbt2:*schemaRegistryDownload*)
+    [ -z "$(ls ../target/schemas 2>/dev/null)" ] || touch ../found-files
+    mkdir -p ../target/schemas && echo "${SCHEMA_2X:-schema}" >../target/schemas/order-1.avsc
+    ;;
+  *"Compile / schemaRegistryDownload"*) [ -n "${NOTHING_1X:-}" ] || { mkdir -p target/schemas && echo schema >target/schemas/order-1.avsc; } ;;
+esac
+case "$*" in *"${SBT_FAILS_LATE:-no failure}"*) exit 1 ;; esac
+STUB
 chmod +x "$tmp/bin/sbt"
 # schema <name>: the run of the kafka-avro simulations of canary.sh, inside the runtime, with what `sbt` was asked
 schema() {
@@ -322,16 +334,47 @@ order=$(grep -nF -e "Compile / schemaRegistryDownload" -e "$from_sbt2" sbt.log |
 case $order in *" schema-registry-sbt2 ") ok "2.x downloads after 1.x" ;; *) bad "2.x downloads after 1.x" "$order" ;; esac
 absent "the simulations read what 2.x downloaded, not an earlier file" target/schemas/stale.avsc
 holds "the simulations run with the released plugins" sbt.log "Gatling/testOnly"
+absent "2.x downloads into an empty folder, so it cannot keep what 1.x left" found-files
+
+schema released-differs
+if SCHEMA_2X=other in_runtime; then bad "the run fails when 2.x downloads another schema than 1.x" "exit 0"; else ok "the run fails when 2.x downloads another schema than 1.x"; fi
+lacks "no simulation runs on schemas that differ" sbt.log "Gatling/testOnly"
 
 schema released-fails
 SBT_FAILS="-DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload" in_runtime
 lacks "no simulation runs when the released 2.x cannot download" sbt.log "Gatling/testOnly"
 
+schema released-1x-fails
+SBT_FAILS_LATE="Compile / schemaRegistryDownload" in_runtime
+lacks "2.x is not asked when 1.x fails" sbt.log "$from_sbt2"
+lacks "no simulation runs when 1.x fails, whatever it wrote" sbt.log "Gatling/testOnly"
+
+schema released-nothing
+if NOTHING_1X=1 in_runtime; then bad "the run fails when 1.x downloads nothing" "exit 0"; else ok "the run fails when 1.x downloads nothing"; fi
+lacks "no simulation runs when 1.x downloads nothing" sbt.log "Gatling/testOnly"
+
+# one_x_alone <what is checked>: the run of a candidate of a library or of the 1.x plugin does without 2.x
+one_x_alone() {
+  if in_runtime; then ok "the run with $1 succeeds"; else bad "the run with $1 succeeds" "$(cat sbt.log)"; fi
+  holds "1.x registers and downloads with $1" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
+  lacks "2.x is neither resolved nor run with $1" sbt.log "schema-registry-sbt2:"
+  holds "the simulations read what 1.x downloaded with $1" target/schemas/order-1.avsc schema
+  absent "no file of an earlier run stands for the download with $1" target/schemas/stale.avsc
+  holds "the simulations run with $1" sbt.log "Gatling/testOnly"
+}
+
 schema line1
 mkdir -p project && touch project/candidate.sbt
-in_runtime
-holds "a 1.x build registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
-lacks "the simulations read the files of the 1.x build" sbt.log "$from_sbt2"
+one_x_alone "a 1.x build"
+
+schema library-build
+touch candidate.sbt
+one_x_alone "a library build"
+
+schema line1-fails
+mkdir -p project && touch project/candidate.sbt
+SBT_FAILS_LATE="Compile / schemaRegistryDownload" in_runtime
+lacks "no simulation runs when the 1.x build fails" sbt.log "Gatling/testOnly"
 
 schema candidate
 touch schema-registry-sbt2/project/candidate.sbt

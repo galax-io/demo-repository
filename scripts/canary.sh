@@ -77,19 +77,35 @@ resolve() {
   return 1
 }
 
+# one_x_candidate: whether the run checks a candidate build of a library or of the 1.x plugin
+one_x_candidate() {
+  [ -e candidate.sbt ] || [ -e project/candidate.sbt ]
+}
+
+# same_schemas: every schema that 1.x downloaded is, byte for byte, what 2.x downloaded
+same_schemas() {
+  local file
+  for file in target/schemas-1x/*.avsc; do
+    cmp "$file" "target/schemas/${file##*/}" || return 1
+  done
+}
+
 # schema <sbt argument>...: register the schema of the stand and download it into target/schemas, which the simulations
-# read. sbt-schema-registry-plugin 2.x runs on sbt 2 alone and only downloads, so 1.x registers, and
-# schema-registry-sbt2/ replaces what 1.x downloaded. A 1.x build of the candidate check (project/candidate.sbt) keeps
-# its own files.
+# read. sbt-schema-registry-plugin 2.x runs on sbt 2 alone and only downloads, so 1.x registers. The released 1.x
+# downloads too, and schema-registry-sbt2/ has to download the same files. A candidate build is checked without the
+# released 2.x: a 2.x one (schema-registry-sbt2/project/candidate.sbt) downloads by itself, and after the download of a
+# library or 1.x build 2.x does not run at all.
 schema() {
+  rm -rf target/schemas target/schemas-1x || return 1
   if [ -e "$sbt2/project/candidate.sbt" ]; then
     sbt -batch "$@" "Compile / schemaRegistryRegister" || return 1
   else
     sbt -batch "$@" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" || return 1
-    [ ! -e project/candidate.sbt ] || return 0
+    ! one_x_candidate || return 0
+    mv target/schemas target/schemas-1x || return 1
   fi
-  rm -rf target/schemas || return 1
-  (cd "$sbt2" && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload)
+  (cd "$sbt2" && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload) || return 1
+  [ ! -d target/schemas-1x ] || same_schemas
 }
 
 in_runtime() {
@@ -110,7 +126,7 @@ in_runtime() {
   reuse_downloads
   resolve . Test/update || return 1
   if [ "$protocol" = kafka-avro ]; then
-    [ -e project/candidate.sbt ] || resolve "$sbt2" update || return 1
+    one_x_candidate || resolve "$sbt2" update || return 1
     schema "${targets[@]}" || return 1
   fi
   mkdir -p target/gatling
