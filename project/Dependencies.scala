@@ -24,7 +24,7 @@ object Dependencies {
   // so they always share the exact kafka-clients version brought by gatling-kafka-plugin.
   lazy val confluentAvro: Seq[ModuleID] = Seq(
     "io.confluent" % "kafka-avro-serializer"    % "7.9.10" % Test,
-    "io.confluent" % "kafka-streams-avro-serde" % "7.9.10" % Test,
+    "io.confluent" % "kafka-streams-avro-serde" % "7.9.12" % Test,
   ).map(_.exclude("org.apache.kafka", "kafka-clients"))
 
   // Temporary: remove the exclusion with gatling-amqp-plugin 1.4.1. The amqp-client of 1.4.0 replaces the Netty of
