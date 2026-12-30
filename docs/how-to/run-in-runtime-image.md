@@ -7,7 +7,7 @@ The image is not required: see [how to use your own image or `sbt`](../tutorials
 ## What Is Inside the Image
 
 - JDK 17
-- `galaxio` CLI (`0.22.0`)
+- `galaxio` CLI, in the version that the release of the image ships (`galaxio version` prints it)
 - Non-root user UID `65532`
 - Entrypoint `/bin/bash -c`
 - Pre-warmed `sbt` and Maven/Coursier caches (note: the image cache uses different `sbt` and `gatling-sbt` versions than this repository, so the first run downloads `sbt 1.12.15`, `gatling-sbt 4.19.1`, and any uncached dependencies)
