@@ -256,7 +256,7 @@ One customer goes through the shop:
 chmod -R a+rwX .
 docker run --rm --network shop \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 "Gatling/testOnly org.galaxio.performance.shop.Debug"'
 ```
 
@@ -311,7 +311,7 @@ We ask for two new customers per second for 20 seconds:
 ```bash
 docker run --rm --network shop \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 -Dintensity="120 rpm" -DstageDuration="20 seconds" -DtestDuration="1 minute" "Gatling/testOnly org.galaxio.performance.shop.Stability"'
 ```
 
@@ -497,7 +497,7 @@ find src -name '*.generated' -delete
 ```bash
 docker run --rm --network shop \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 "Gatling/testOnly org.galaxio.performance.shop.Debug"'
 ```
 

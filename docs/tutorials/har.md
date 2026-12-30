@@ -251,7 +251,7 @@ We give the test a token of its own, not the one of a person:
 export SHOP_TOKEN=token-of-the-load-test
 docker run --rm --network shop -e SHOP_TOKEN \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 "Gatling/testOnly org.galaxio.performance.shop.Debug"'
 ```
 

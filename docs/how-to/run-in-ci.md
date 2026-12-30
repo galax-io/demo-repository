@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      image: galaxioteam/gatling-sbt-runtime:17-0.11.0
+      image: galaxioteam/gatling-sbt-runtime:17-0.12.0
       options: --user root
     steps:
       - name: Get the project
@@ -93,7 +93,7 @@ variables:
 
 load-test:
   image:
-    name: galaxioteam/gatling-sbt-runtime:17-0.11.0
+    name: galaxioteam/gatling-sbt-runtime:17-0.12.0
     entrypoint: [""]
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
@@ -147,8 +147,8 @@ Change the image, the command, and the directory of the report. In `galaxio repo
 
 | Build | Image | Command | Report |
 | --- | --- | --- | --- |
-| Maven | `galaxioteam/gatling-maven-runtime:17-0.11.0` | `mvn -B gatling:test -Dgatling.simulationClass=org.galaxio.performance.myservice.Stability -DbaseUrl="$BASE_URL"` | `target/gatling` |
-| Gradle | `galaxioteam/gatling-gradle-runtime:17-0.11.0` | `gradle --no-daemon gatlingRun --simulation org.galaxio.performance.myservice.Stability -DbaseUrl="$BASE_URL"` | `build/reports/gatling` |
+| Maven | `galaxioteam/gatling-maven-runtime:17-0.12.0` | `mvn -B gatling:test -Dgatling.simulationClass=org.galaxio.performance.myservice.Stability -DbaseUrl="$BASE_URL"` | `target/gatling` |
+| Gradle | `galaxioteam/gatling-gradle-runtime:17-0.12.0` | `gradle --no-daemon gatlingRun --simulation org.galaxio.performance.myservice.Stability -DbaseUrl="$BASE_URL"` | `build/reports/gatling` |
 
 ## Use Your Own Image
 
