@@ -10,7 +10,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <gatling.version>3.13.5</gatling.version>
+        <gatling.version>3.17.0</gatling.version>
         <gatling.maven.plugin.version>4.21.10</gatling.maven.plugin.version>
         <picatinny.version>1.31.0</picatinny.version>
         <gatling.jdbc.version>1.8.0</gatling.jdbc.version>
