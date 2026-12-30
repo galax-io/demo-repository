@@ -24,7 +24,7 @@ chmod -R a+rwX .
 
 ## Apple Silicon (`arm64`)
 
-The `sbt` image runs natively on `arm64` machines. The Maven and Gradle images are published for `linux/amd64` only: add `--platform linux/amd64` to `docker run`. Emulation then makes compilation and the first run noticeably slower.
+The `sbt`, Maven and Gradle images run natively on `arm64` machines: Docker picks the variant itself, so no `--platform` flag is needed.
 
 ## Run Default HTTP `Debug`
 

@@ -32,7 +32,7 @@ See [Run in the Runtime Image](run-in-runtime-image.md).
 
 ## Slow Runs or Architecture Warning on `arm64`
 
-The `sbt` image of the `runner` service runs natively on `arm64` since `17-0.11.0`. If Docker warns about the platform or the run is slow, the tag in your `docker-compose.yml` is older, or you use the Maven or Gradle image, which is published for `linux/amd64` only. Emulation slows the start of the JVM and the compilation.
+The `sbt` image of the `runner` service runs natively on `arm64` since `17-0.11.0`, the Maven and Gradle images since `17-0.12.0`. If Docker warns about the platform or the run is slow, the tag you use is older, or you pass `--platform linux/amd64`. Emulation slows the start of the JVM and the compilation.
 
 ## First Run Downloads Dependencies
 
