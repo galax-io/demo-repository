@@ -67,26 +67,29 @@ reuse_downloads() {
   export SBT_OPTS="${SBT_OPTS:-} -Dsbt.boot.directory=$cache/boot -Dcoursier.cache=$cache/coursier/v1"
 }
 
+# resolve <directory> <task>: fetch what the build in <directory> needs, trying again after a refused download
 resolve() {
   local pause
   for pause in 60 120 0; do
-    sbt -batch Test/update && return 0
+    (cd "$1" && sbt -batch "$2") && return 0
     [ "$pause" -eq 0 ] || sleep "$pause"
   done
   return 1
 }
 
 # schema <sbt argument>...: register the schema of the stand and download it into target/schemas, which the simulations
-# read. sbt-schema-registry-plugin 2.x runs on sbt 2 alone: when the candidate check takes it, schema-registry-sbt2/
-# downloads in place of the released plugin.
+# read. sbt-schema-registry-plugin 2.x runs on sbt 2 alone and only downloads, so 1.x registers, and
+# schema-registry-sbt2/ replaces what 1.x downloaded. A 1.x build of the candidate check (project/candidate.sbt) keeps
+# its own files.
 schema() {
   if [ -e "$sbt2/project/candidate.sbt" ]; then
     sbt -batch "$@" "Compile / schemaRegistryRegister" || return 1
-    rm -rf target/schemas || return 1
-    (cd "$sbt2" && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload)
   else
-    sbt -batch "$@" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
+    sbt -batch "$@" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" || return 1
+    [ ! -e project/candidate.sbt ] || return 0
   fi
+  rm -rf target/schemas || return 1
+  (cd "$sbt2" && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload)
 }
 
 in_runtime() {
@@ -105,8 +108,9 @@ in_runtime() {
     -DvaultUrl=http://wiremock:8080
   )
   reuse_downloads
-  resolve || return 1
+  resolve . Test/update || return 1
   if [ "$protocol" = kafka-avro ]; then
+    [ -e project/candidate.sbt ] || resolve "$sbt2" update || return 1
     schema "${targets[@]}" || return 1
   fi
   mkdir -p target/gatling

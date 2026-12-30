@@ -83,7 +83,7 @@ choose README.md docs/explanation/anti-patterns.md docs/reference/versions.md AG
 nothing "text and checks that always run choose nothing"
 
 choose schema-registry-sbt2/build.sbt schema-registry-sbt2/project/build.properties
-nothing "the sbt 2 project of the candidate check chooses nothing"
+expect "a change of the sbt 2 project runs the canary" true false false "" ""
 
 choose docs/tutorials/kafka.md
 expect "a lesson page runs its lesson" false false false "setup kafka" ""

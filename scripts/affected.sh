@@ -103,7 +103,7 @@ choose() {
       canary=true
       follow setup
       ;;
-    stand/wiremock/*) canary=true ;;
+    stand/wiremock/* | schema-registry-sbt2/*) canary=true ;;
     stand/catalog/*) follow limit ;;
     README.md | CONTRIBUTING.md | AGENTS.md | CLAUDE.md | LICENSE | catalog-info.yaml | cliff.toml | renovate.json) ;;
     lefthook.yml | .gitignore | .scala-steward.conf | .scalafmt.conf) ;;
@@ -115,7 +115,6 @@ choose() {
     .github/workflows/trivy.yml | .github/workflows/workflow-lint.yml) ;;
     scripts/*_test.sh | scripts/candidate.sh | scripts/check-*.sh | scripts/install-hooks.sh) ;;
     scripts/lesson-code.sh | scripts/versions.sh) ;;
-    schema-registry-sbt2/*) ;;
     *) everything=true ;;
   esac
 }

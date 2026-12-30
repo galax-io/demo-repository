@@ -262,6 +262,10 @@ have "${plugin}_2.12_1.0"
 mkdir -p project
 CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/a.jar:x/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the same copy takes a 1.x build next" "$plugin $version" use "$version"
 absent "nothing is left of the 2.x build taken before" schema-registry-sbt2/project/candidate.sbt
+rm -r "candidate/org/galaxio/${plugin}_2.12_1.0"
+have "$plugin2"
+CLASSPATH="x/org/galaxio/$plugin2/$version/$plugin2-$version.jar" call "$plugin" 0 "the same copy takes a 2.x build again" "$plugin $version" use "$version"
+absent "nothing is left of the 1.x build taken before" project/candidate.sbt
 
 # plugin_checkout <directory> <package>: a checkout of the plugin, built with sbt 2, whose sources are in <package>
 plugin_checkout() {
@@ -307,10 +311,27 @@ in_runtime() {
   PATH="$tmp/bin:$PATH" HOME="$tmp/home" SBT_LOG="$PWD/sbt.log" bash scripts/canary.sh in-runtime kafka-avro >/dev/null 2>&1
 }
 
+readonly from_sbt2="schema-registry-sbt2: -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload"
+
 schema released
+if in_runtime; then ok "the run with the released plugins succeeds"; else bad "the run with the released plugins succeeds" "$(cat sbt.log)"; fi
+holds "the released 1.x registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
+holds "the sbt 2 project is resolved first" sbt.log "schema-registry-sbt2: -batch update"
+holds "the sbt 2 project downloads with the released 2.x" sbt.log "$from_sbt2"
+order=$(grep -nF -e "Compile / schemaRegistryDownload" -e "$from_sbt2" sbt.log | cut -d: -f2 | tr '\n' ' ')
+case $order in *" schema-registry-sbt2 ") ok "2.x downloads after 1.x" ;; *) bad "2.x downloads after 1.x" "$order" ;; esac
+absent "the simulations read what 2.x downloaded, not an earlier file" target/schemas/stale.avsc
+holds "the simulations run with the released plugins" sbt.log "Gatling/testOnly"
+
+schema released-fails
+SBT_FAILS="-DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload" in_runtime
+lacks "no simulation runs when the released 2.x cannot download" sbt.log "Gatling/testOnly"
+
+schema line1
+mkdir -p project && touch project/candidate.sbt
 in_runtime
-holds "the released plugin registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
-lacks "the sbt 2 project is not run without a build of 2.x" sbt.log "schema-registry-sbt2:"
+holds "a 1.x build registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
+lacks "the simulations read the files of the 1.x build" sbt.log "$from_sbt2"
 
 schema candidate
 touch schema-registry-sbt2/project/candidate.sbt
@@ -324,7 +345,7 @@ holds "the simulations run after the download" sbt.log "Gatling/testOnly"
 schema no-register
 touch schema-registry-sbt2/project/candidate.sbt
 SBT_FAILS=schemaRegistryRegister in_runtime
-lacks "nothing is downloaded when the registration fails" sbt.log "schema-registry-sbt2:"
+lacks "nothing is downloaded when the registration fails" sbt.log "$from_sbt2"
 lacks "no simulation runs when the registration fails" sbt.log "Gatling/testOnly"
 
 schema no-download
@@ -338,8 +359,8 @@ mkdir "$tmp/stuck-bin"
 # shellcheck disable=SC2016 # the stub expands these when it runs
 printf '#!/bin/sh\ncase "$*" in *target/schemas*) exit 1 ;; esac\nexec /bin/rm "$@"\n' >"$tmp/stuck-bin/rm"
 chmod +x "$tmp/stuck-bin/rm"
-PATH="$tmp/stuck-bin:$PATH" in_runtime
-lacks "no download over files of an earlier run that cannot be removed" sbt.log "schema-registry-sbt2:"
+if PATH="$tmp/stuck-bin:$PATH" in_runtime; then bad "the run fails when earlier files cannot be removed" "exit 0"; else ok "the run fails when earlier files cannot be removed"; fi
+lacks "no download over files of an earlier run that cannot be removed" sbt.log "$from_sbt2"
 
 repo example-plugin
 have gatling-jdbc-plugin_2.13
