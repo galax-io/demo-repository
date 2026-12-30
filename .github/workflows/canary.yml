@@ -59,8 +59,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/deps
-          key: canary-deps-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'docker-compose.yml', 'schema-registry-sbt2/build.sbt', 'schema-registry-sbt2/project/*.sbt', 'schema-registry-sbt2/project/build.properties') }}
-          restore-keys: canary-deps-
+          key: canary-deps-${{ matrix.protocol == 'kafka-avro' && 'sbt2-' || '' }}${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'docker-compose.yml', 'schema-registry-sbt2/build.sbt', 'schema-registry-sbt2/project/*.sbt', 'schema-registry-sbt2/project/build.properties') }}
+          restore-keys: |
+            canary-deps-${{ matrix.protocol == 'kafka-avro' && 'sbt2-' || '' }}
+            canary-deps-
       - name: Let the runtime image user write the workspace
         run: chmod -R a+rwX .
       - name: Run every simulation
