@@ -4,6 +4,7 @@ Each directory holds the files we have at the end of one lesson, under the same 
 
 | Directory | Lesson |
 | --- | --- |
+| [`own-template`](own-template) | [Make Your Team's Own Template](../../docs/tutorials/own-template.md); the three files that describe the pack |
 | [`openapi`](openapi) | [Turn an OpenAPI Description into a Load Test](../../docs/tutorials/openapi.md); belongs to the project generated there |
 | [`postman`](postman) | [Turn a Postman Collection into a Load Test](../../docs/tutorials/postman.md); belongs to the project generated there |
 | [`har`](har) | [Add a Browser Recording to a Load Test](../../docs/tutorials/har.md), with the files of `postman` |

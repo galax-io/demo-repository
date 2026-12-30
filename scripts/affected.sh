@@ -17,6 +17,7 @@ readonly tutorials=(
   'first-report postman har'
   'first-report ci'
   'first-report agent'
+  'first-report own-template'
   'setup jdbc'
   'setup kafka'
   'setup how-to/jdbc-operations'

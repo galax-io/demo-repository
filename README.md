@@ -161,7 +161,7 @@ The [`canary` workflow](.github/workflows/canary.yml) runs every simulation of e
 
 Full documentation follows Diátaxis and lives in [docs/README.md](docs/README.md):
 
-- Tutorials, your own project: [first report](docs/tutorials/first-report.md), then [OpenAPI](docs/tutorials/openapi.md), [a Postman collection](docs/tutorials/postman.md) and [a browser recording](docs/tutorials/har.md), [GitHub Actions](docs/tutorials/ci.md), or [an AI agent](docs/tutorials/agent.md)
+- Tutorials, your own project: [first report](docs/tutorials/first-report.md), then [OpenAPI](docs/tutorials/openapi.md), [a Postman collection](docs/tutorials/postman.md) and [a browser recording](docs/tutorials/har.md), [GitHub Actions](docs/tutorials/ci.md), [an AI agent](docs/tutorials/agent.md), or [your team's own template](docs/tutorials/own-template.md)
 - Tutorials, the demo project: [setup](docs/tutorials/setup.md), then [PostgreSQL](docs/tutorials/jdbc.md), [Kafka](docs/tutorials/kafka.md), [RabbitMQ](docs/tutorials/amqp.md), [a realistic checkout](docs/tutorials/checkout.md), [requirements with a verdict](docs/tutorials/requirements.md), or [the maximum and stability](docs/tutorials/limit.md)
 - [Versions tested together](docs/reference/versions.md)
 - How-to guides on the plugins: [database operations](docs/how-to/jdbc-operations.md), [Kafka replies](docs/how-to/kafka-replies.md), and [Avro with a Schema Registry](docs/how-to/kafka-avro.md)

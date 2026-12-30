@@ -1,0 +1,15 @@
+apiVersion: galaxio.io/v1
+kind: Template
+name: load-test
+description: A Gatling project aimed at our service
+engine: go-template
+inputs:
+  Name:
+    type: string
+    default: orders-api
+  BaseUrl:
+    type: string
+    default: http://orders-api:8080
+files:
+  - from: files
+    to: .

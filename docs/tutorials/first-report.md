@@ -204,6 +204,6 @@ perf-tests
 
 We have a load-test project of our own in `perf-tests`, two successful runs, and we can read their reports.
 
-The next lesson is [Turn an OpenAPI Description into a Load Test](openapi.md): there we generate the requests of a project from an API description. With the project we have now, we can also [run the test in GitHub Actions](ci.md) or [add a scenario with an AI agent](agent.md). To run a larger, ready-made project instead, see the [Quick Start of the demo](../../README.md#quick-start-in-the-runtime-image).
+The next lesson is [Turn an OpenAPI Description into a Load Test](openapi.md): there we generate the requests of a project from an API description. With the project we have now, we can also [run the test in GitHub Actions](ci.md) or [add a scenario with an AI agent](agent.md). To start the project of the next service from this one, [make your team's own template](own-template.md). To run a larger, ready-made project instead, see the [Quick Start of the demo](../../README.md#quick-start-in-the-runtime-image).
 
 To turn a sentence like "within half a second" into a rule that the test checks by itself, see [Set Requirements and Get a Verdict](requirements.md). To find out which requests are slow, see [Read Simulation Results](../how-to/read-results.md).

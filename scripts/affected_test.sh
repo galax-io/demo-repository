@@ -66,7 +66,7 @@ expect() {
      ${out//$'\n'/ | }"; fi
 }
 
-readonly first='first-report openapi; first-report postman har; first-report ci; first-report agent'
+readonly first='first-report openapi; first-report postman har; first-report ci; first-report agent; first-report own-template'
 readonly setup='setup jdbc; setup kafka; setup how-to/jdbc-operations; setup how-to/kafka-replies how-to/kafka-avro; setup amqp; setup checkout requirements; setup limit'
 readonly templates='scala-sbt scala-gradle java-maven java-gradle kotlin-maven kotlin-gradle openapi-example'
 everything() { expect "$1" true true true "$first; $setup" "$templates"; }
@@ -95,6 +95,8 @@ choose docs/tutorials/first-report.md
 expect "the first report runs every lesson after it" false false false "$first" ""
 choose examples/tutorials/openapi/src/test/scala/X.scala
 expect "the OpenAPI code runs its lesson and its project" false false false "first-report openapi" "openapi-example"
+choose examples/tutorials/own-template/team-templates/galaxio-pack.yaml
+expect "the pack of the own-template lesson runs its lesson" false false false "first-report own-template" ""
 choose docs/tutorials/ci.md
 expect "the CI lesson runs the pipelines too" false false true "first-report ci" ""
 choose docs/how-to/run-in-ci.md
