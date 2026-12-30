@@ -14,6 +14,7 @@ It runs daily, by hand, and on a pull request whose change can reach it (forks a
 | the page or the code of a lesson or of a how-to guide with code | the lessons that follow it, and for the CI and OpenAPI lessons their pipelines or project |
 | a source under `src/test/scala/` | `canary`, and every lesson on the demo project, because lessons import its code |
 | a stub under `stand/wiremock/` or `stand/catalog/` | `canary`, or the lesson on the maximum |
+| the project in `schema-registry-sbt2/`, the version of its plugin included | `canary`, and the lessons that follow the Avro guide |
 | an example under `examples/java-maven/` or `examples/kotlin-gradle/` | `examples` |
 | the version of a Galaxio library or sbt plugin | the whole `canary`, `examples`, and the lessons that use it |
 | a hook, or another workflow or script with checks of its own, such as `release.yml` or `candidate.sh` | none of the three |
@@ -90,7 +91,7 @@ bash scripts/canary.sh run kafka
 bash scripts/canary.sh verdict kafka
 ```
 
-The examples of `gatling-picatinny` need `galaxio` on the `PATH`: `bash scripts/candidate.sh example java-maven "$version"`. Delete `candidate.sbt` to go back to the released version. For the sbt plugin delete `project/candidate.sbt`, or `schema-registry-sbt2/project/candidate.sbt` for a 2.x build. Without that file `schema-registry-sbt2/` takes the released 2.x, and the `kafka-avro` simulations read the schema that it downloads.
+The examples of `gatling-picatinny` need `galaxio` on the `PATH`: `bash scripts/candidate.sh example java-maven "$version"`. Delete `candidate.sbt` to go back to the released version. For the sbt plugin delete `project/candidate.sbt`, or `schema-registry-sbt2/project/candidate.sbt` for a 2.x build. With none of these files, `schema-registry-sbt2/` takes the released 2.x, and the `kafka-avro` simulations read the schema that it downloads, once it is the same as the one that 1.x downloaded.
 
 `galaxio-cli` is checked before its release by the `candidate-cli` workflow, which it calls with its commit: a `galaxio` built from that commit creates a project from every template and runs it.
 

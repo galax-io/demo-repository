@@ -80,6 +80,17 @@ The schema is now in `target/schemas/myTopic.avro-value-1.avsc`: the subject, th
 
 In CI, run `schemaRegistryDownload` before the simulation. The test still needs the registry while it runs, to find the id of the schema.
 
+### With sbt 2: Download with Plugin 2.0
+
+Version 2.0 of the plugin runs on sbt 2 only, and the simulations of the demo project run on sbt 1. So it has a project of its own in [`schema-registry-sbt2/`](../../schema-registry-sbt2/build.sbt). 2.0.0-M1 is a pre-release: it downloads schemas and does not register them yet.
+
+It asks the same registry for the same subject and version, and writes the same file, so the rest of this guide stays as it is. A file that is already there is kept, so remove it to see 2.0 download:
+
+```bash
+docker compose run --rm runner \
+  'umask 000 && rm -rf target/schemas && cd schema-registry-sbt2 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload'
+```
+
 ## Connect to Kafka and the Registry
 
 Create `src/test/scala/org/galaxio/performance/avroorders/avroorders.scala`:

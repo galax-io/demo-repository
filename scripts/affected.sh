@@ -103,7 +103,11 @@ choose() {
       canary=true
       follow setup
       ;;
-    stand/wiremock/* | schema-registry-sbt2/*) canary=true ;;
+    stand/wiremock/*) canary=true ;;
+    schema-registry-sbt2/*)
+      canary=true
+      follow how-to/kafka-avro
+      ;;
     stand/catalog/*) follow limit ;;
     README.md | CONTRIBUTING.md | AGENTS.md | CLAUDE.md | LICENSE | catalog-info.yaml | cliff.toml | renovate.json) ;;
     lefthook.yml | .gitignore | .scala-steward.conf | .scalafmt.conf) ;;
