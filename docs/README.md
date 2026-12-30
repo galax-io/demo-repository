@@ -11,6 +11,7 @@ There are two routes. Pick one by what you want to test.
 You create a project with `galaxio` and need only Docker. Start with the first lesson; the others continue from it.
 
 - [Create a Project and Get Your First Report](tutorials/first-report.md) — create a project with `galaxio`, run it in the runtime image, and learn to read the numbers of its report.
+- [Make Your Team's Own Template](tutorials/own-template.md) — turn your project into a template, and create the project of the next service with one command.
 - [Turn an OpenAPI Description into a Load Test](tutorials/openapi.md) — generate a project from an OpenAPI file, connect its requests, and follow a change of the API.
 - [Turn a Postman Collection into a Load Test](tutorials/postman.md) — generate a project from a collection with one command, connect its requests, and run it.
 - [Add a Browser Recording to a Load Test](tutorials/har.md) — take requests from a HAR file, and keep its tokens out of the repository.

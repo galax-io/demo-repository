@@ -1,0 +1,10 @@
+apiVersion: galaxio.io/v1
+kind: TemplatePack
+name: team
+version: 0.1.0
+description: Load tests of our team
+templates:
+  - name: load-test
+    version: 0.1.0
+    path: load-test
+    description: A Gatling project aimed at our service

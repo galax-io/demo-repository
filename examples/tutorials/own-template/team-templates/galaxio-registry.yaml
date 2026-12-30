@@ -1,0 +1,6 @@
+apiVersion: galaxio.io/v1
+kind: TemplateRegistry
+packs:
+  - name: team
+    source: local:team-templates
+    description: Load tests of our team
