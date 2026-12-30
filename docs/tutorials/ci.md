@@ -69,7 +69,7 @@ docker network create perf-tests
 docker run -d --name orders-api --network perf-tests mccutchen/go-httpbin:2.22.1
 docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 -Dintensity="120 rpm" -DstageDuration="20 seconds" -DtestDuration="1 minute" "Gatling/testOnly org.galaxio.performance.myservice.Stability"'
 ```
 
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: galaxioteam/gatling-sbt-runtime:17-0.11.0
+      image: galaxioteam/gatling-sbt-runtime:17-0.12.0
       options: --user root
     services:
       orders-api:

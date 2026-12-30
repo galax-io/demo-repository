@@ -11,9 +11,9 @@ From `v0.4.0` on, every release of this repository is a set of versions that pas
 | `gatling-kafka-plugin` `2.2.0` | Kafka |
 | `gatling-amqp-plugin` `1.4.0` | RabbitMQ |
 | `sbt-schema-registry-plugin` `1.12.0` | Avro schemas in an `sbt` build |
-| `galaxioteam/gatling-sbt-runtime:17-0.11.0` | image that runs an `sbt` project |
-| `galaxioteam/gatling-maven-runtime:17-0.11.0` | image that runs a Maven project |
-| `galaxioteam/gatling-gradle-runtime:17-0.11.0` | image that runs a Gradle project |
+| `galaxioteam/gatling-sbt-runtime:17-0.12.0` | image that runs an `sbt` project |
+| `galaxioteam/gatling-maven-runtime:17-0.12.0` | image that runs a Maven project |
+| `galaxioteam/gatling-gradle-runtime:17-0.12.0` | image that runs a Gradle project |
 
 | Gatling and build tools | What it is |
 | --- | --- |

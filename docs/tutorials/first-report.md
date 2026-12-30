@@ -75,7 +75,7 @@ orders-api: running
 chmod -R a+rwX .
 docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 "Gatling/testOnly org.galaxio.performance.myservice.Debug"'
 ```
 
@@ -150,7 +150,7 @@ One request says little about a service. `Stability`, another simulation of the 
 ```bash
 docker run --rm --network perf-tests \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
-  galaxioteam/gatling-sbt-runtime:17-0.11.0 \
+  galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://orders-api:8080 -Dintensity="10 rps" -DstageDuration="20 seconds" -DtestDuration="1 minute" "Gatling/testOnly org.galaxio.performance.myservice.Stability"'
 galaxio report gatling
 ```
