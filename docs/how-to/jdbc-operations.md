@@ -33,13 +33,15 @@ package object jdbccases {
     .username(getStringParam("dbUser"))
     .password(getStringParam("dbPassword"))
     .maximumPoolSize(20)
+    .blockingPoolSize(20)
     .connectionTimeout(5.seconds)
     .queryTimeout(2.seconds)
     .protocolBuilder
 }
 ```
 
-- `maximumPoolSize`: how many requests reach the database at the same time. All others wait in a queue of the plugin, and the waiting is part of their response time. The queue has no time limit: an overloaded pool shows as growing response times, not as errors, so [require a response time](../tutorials/requirements.md) if that must fail the test.
+- `maximumPoolSize`: the number of connections, so how many requests reach the database at the same time.
+- `blockingPoolSize`: the number of threads of the plugin that run statements. Without the call it equals `maximumPoolSize`. All other requests wait for a free thread, and the waiting is part of their response time. This queue has no time limit: an overloaded pool shows as growing response times, not as errors, so [require a response time](../tutorials/requirements.md) if that must fail the test. Keep the two numbers equal: with fewer threads some connections stay unused, and with more threads a request can fail while it waits `connectionTimeout` for a connection.
 - `connectionTimeout`: how long a request waits when the pool cannot give it a connection, for example when the database is down or refuses more connections.
 - `queryTimeout`: how long a statement may run before the driver stops it.
 

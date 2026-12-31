@@ -14,6 +14,7 @@ package object jdbccases {
     .username(getStringParam("dbUser"))
     .password(getStringParam("dbPassword"))
     .maximumPoolSize(20)
+    .blockingPoolSize(20)
     .connectionTimeout(5.seconds)
     .queryTimeout(2.seconds)
     .protocolBuilder
