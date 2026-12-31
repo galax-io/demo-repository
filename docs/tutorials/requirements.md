@@ -50,6 +50,8 @@ Notice that the order and the home page have limits of their own. People wait fo
 
 We set no requirement on the time of the transaction `Checkout`, because of the [known defect](checkout.md#3-mix-customers-with-visitors) in Picatinny `1.31.0`.
 
+OpenNFR `0.20.0` also lets a file state a condition of the whole run once, in `spec.guards`. Picatinny `1.31.0` does not read it and says nothing, so a run stays green although the condition was never checked (see [OpenNFR on Gatling](https://github.com/galax-io/opennfr/blob/main/docs/reference/gatling.md)). With `1.31.0`, we write such a condition into `guards` of a requirement with `selector: {}`, here `whole-run`, next to its `criteria`.
+
 ## 2. Let the Test Judge Itself
 
 We connect the file to the simulation. We replace `src/test/scala/org/galaxio/performance/checkout/Stability.scala`:

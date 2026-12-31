@@ -3,7 +3,6 @@
 services:
   runner-maven:
     image: galaxioteam/gatling-maven-runtime:17-0.12.0
-    platform: linux/amd64
     profiles: ["runner"]
     working_dir: /home/nonroot/project
     volumes:
@@ -11,7 +10,6 @@ services:
 
   runner-gradle:
     image: galaxioteam/gatling-gradle-runtime:17-0.12.0
-    platform: linux/amd64
     profiles: ["runner"]
     working_dir: /home/nonroot/project
     volumes:
