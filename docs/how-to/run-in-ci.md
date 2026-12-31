@@ -2,7 +2,7 @@
 
 Use this guide to run your own load test in GitHub Actions or GitLab CI against a service that is already deployed, to read its report there, and to stop the pipeline when a requirement is not met. If you have not done it before, start with the tutorial [Run a Load Test in GitHub Actions](../tutorials/ci.md).
 
-The examples run in the Galaxio image, which has JDK 17, `sbt`, and `galaxio`. [Your own image](#use-your-own-image) works too.
+The examples run in the Galaxio image, which has JDK 17, `sbt`, and `galaxio`. [Your own image](#use-your-own-image) works too. To check the image and pin it, see [Verify a Galaxio Image and Pin It in CI](verify-images.md).
 
 ## 1. Let the Test Decide
 
