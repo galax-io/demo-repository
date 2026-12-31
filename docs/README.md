@@ -34,6 +34,7 @@ You write simulations in this repository, next to its local systems. Start with 
 
 - [Upgrade a Project](how-to/upgrade-project.md) — move your own load test to a tested set of versions and compare the runs.
 - [Run a Load Test in CI](how-to/run-in-ci.md) — run your own test in GitHub Actions or GitLab CI, with parameters, secrets, and a report.
+- [Verify a Galaxio Image and Pin It in CI](how-to/verify-images.md) — check who built the image with `cosign` and pin its digest in the pipeline.
 - [Override Parameters at Runtime](how-to/override-parameters.md) — change target URLs, protocols, and load shape with JVM `-D` flags.
 - [How to Load-Test Typical Database Operations](how-to/jdbc-operations.md) — transactions, checks, large answers, procedures, pool and timeouts with `gatling-jdbc-plugin`.
 - [How to Match Kafka Replies to Requests](how-to/kafka-replies.md) — by key, by value, or by a header, and sending without a reply, with `gatling-kafka-plugin`.
