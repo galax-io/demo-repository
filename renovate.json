@@ -29,6 +29,7 @@
       "managerFilePatterns": [
         "/^docs/reference/[a-z-]+\\.md$/",
         "docs/how-to/kafka-avro.md",
+        "schema-registry-sbt2/project/plugins.sbt",
         "AGENTS.md",
         ".specify/memory/tdd-profile.md"
       ],
@@ -36,8 +37,8 @@
         "`(?<depName>sbt-schema-registry-plugin)` `?(?<currentValue>\\d+\\.\\d+\\.\\d+)",
         "\"(?<depName>sbt-schema-registry-plugin)\" % \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
-      "packageNameTemplate": "org.galaxio:{{{depName}}}_2.12_1.0",
-      "datasourceTemplate": "sbt-plugin",
+      "packageNameTemplate": "org.galaxio:{{{depName}}}_sbt2_3",
+      "datasourceTemplate": "maven",
       "registryUrlTemplate": "https://repo.maven.apache.org/maven2"
     },
     {

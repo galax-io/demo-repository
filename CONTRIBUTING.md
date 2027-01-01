@@ -61,7 +61,7 @@ If you change scenarios, feeders, simulations, configuration, or Compose service
 
 ```bash
 sbt -batch "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
-sbt -batch "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
+(cd schema-registry-sbt2 && sbt -batch schemaRegistryRegister schemaRegistryDownload)
 sbt -batch -Dprotocols=all,kafka-avro "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
 sbt -batch -DpicatinnyStand=true "Gatling/testOnly org.galaxio.performance.demo.showcase.MixedLoad"
 galaxio report gatling

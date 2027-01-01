@@ -230,7 +230,7 @@ repo use-plugin
 have "${plugin}_2.12_1.0"
 CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the build takes the plugin of the build" "$plugin $version" use "$version"
 holds "the plugin is overridden in the meta-build" project/candidate.sbt "\"org.galaxio\" % \"$plugin\" % \"$version\""
-absent "the build itself is not changed" candidate.sbt
+holds "the build gets the settings of the 1.x plugin, which it does not have itself" candidate.sbt "schemaRegistryRegistrations := Seq("
 holds "the classpath of the meta-build is read" docker.log "reload plugins"
 CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/1.12.0/${plugin}_2.12_1.0-1.12.0.jar" call "$plugin" 1 "a released plugin is an error" "takes $plugin 1.12.0" use "$version"
 
@@ -262,6 +262,9 @@ have "${plugin}_2.12_1.0"
 mkdir -p project
 CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/a.jar:x/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the same copy takes a 1.x build next" "$plugin $version" use "$version"
 absent "nothing is left of the 2.x build taken before" schema-registry-sbt2/project/candidate.sbt
+holds "a 1.x build is added to the sbt 1 build, which has no plugin of its own" project/candidate.sbt "addSbtPlugin(\"org.galaxio\" % \"$plugin\" % \"$version\")"
+holds "the sbt 1 build takes the registration of the stand in the keys of 1.x" candidate.sbt 'org.galaxio.avro.RegistryRegistration("myTopic.avro-value"'
+holds "the sbt 1 build takes the version of the subject in the keys of 1.x" candidate.sbt 'org.galaxio.avro.RegistrySubject("myTopic.avro-value", 1)'
 
 # plugin_checkout <directory> <package>: a checkout of the plugin, built with sbt 2, whose sources are in <package>
 plugin_checkout() {
@@ -307,33 +310,33 @@ in_runtime() {
   PATH="$tmp/bin:$PATH" HOME="$tmp/home" SBT_LOG="$PWD/sbt.log" bash scripts/canary.sh in-runtime kafka-avro >/dev/null 2>&1
 }
 
+readonly publishes="schema-registry-sbt2: -batch -Dprotocols=kafka-avro"
+
 schema released
 in_runtime
-holds "the released plugin registers and downloads" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
-lacks "the sbt 2 project is not run without a build of 2.x" sbt.log "schema-registry-sbt2:"
-
-schema candidate
-touch schema-registry-sbt2/project/candidate.sbt
-in_runtime
-holds "the schema is registered for a build of 2.x" sbt.log "Compile / schemaRegistryRegister"
-holds "the sbt 2 project downloads it from the stand" sbt.log "schema-registry-sbt2: -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload"
-lacks "the released plugin does not download over it" sbt.log "Compile / schemaRegistryDownload"
+holds "the released 2.x plugin registers and downloads, in the sbt 2 project" sbt.log "$publishes"
+holds "it registers before it downloads" sbt.log "schemaRegistryRegister schemaRegistryDownload"
+holds "its build is fetched first, as a refused download is tried again there" sbt.log "schema-registry-sbt2: -batch update"
+lacks "the sbt 1 build has no schema task" sbt.log "Compile / schemaRegistry"
 absent "no file of an earlier run stands for the download" target/schemas/stale.avsc
 holds "the simulations run after the download" sbt.log "Gatling/testOnly"
 
-schema no-register
-touch schema-registry-sbt2/project/candidate.sbt
-SBT_FAILS=schemaRegistryRegister in_runtime
-lacks "nothing is downloaded when the registration fails" sbt.log "schema-registry-sbt2:"
-lacks "no simulation runs when the registration fails" sbt.log "Gatling/testOnly"
+schema library
+mkdir -p project && touch candidate.sbt
+in_runtime
+holds "a build of a library takes its schema from the released 2.x" sbt.log "$publishes"
 
-schema no-download
-touch schema-registry-sbt2/project/candidate.sbt
-SBT_FAILS=schemaRegistryDownload in_runtime
-lacks "no simulation runs when the download fails" sbt.log "Gatling/testOnly"
+schema line1-candidate
+mkdir -p project && touch candidate.sbt project/candidate.sbt
+in_runtime
+holds "a 1.x build registers and downloads by its own tasks" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
+lacks "the released 2.x does not run next to a 1.x build" sbt.log "schema-registry-sbt2:"
+
+schema no-schema
+SBT_FAILS=schemaRegistryRegister in_runtime
+lacks "no simulation runs when the schema cannot be published or downloaded" sbt.log "Gatling/testOnly"
 
 schema stuck
-touch schema-registry-sbt2/project/candidate.sbt
 mkdir "$tmp/stuck-bin"
 # shellcheck disable=SC2016 # the stub expands these when it runs
 printf '#!/bin/sh\ncase "$*" in *target/schemas*) exit 1 ;; esac\nexec /bin/rm "$@"\n' >"$tmp/stuck-bin/rm"

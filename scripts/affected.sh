@@ -80,7 +80,9 @@ libraries() {
 choose() {
   local page
   case $1 in
-    project/Dependencies.scala | project/plugins.sbt) libraries "$1" || everything=true ;;
+    project/Dependencies.scala | project/plugins.sbt | schema-registry-sbt2/project/plugins.sbt)
+      libraries "$1" || everything=true
+      ;;
     docs/tutorials/*.md)
       page=$(basename "$1" .md)
       follow "$page" || everything=true
@@ -116,7 +118,10 @@ choose() {
     .github/workflows/trivy.yml | .github/workflows/workflow-lint.yml) ;;
     scripts/*_test.sh | scripts/candidate.sh | scripts/check-*.sh | scripts/install-hooks.sh) ;;
     scripts/lesson-code.sh | scripts/versions.sh) ;;
-    schema-registry-sbt2/*) ;;
+    schema-registry-sbt2/*)
+      canary=true
+      follow how-to/kafka-avro
+      ;;
     *) everything=true ;;
   esac
 }

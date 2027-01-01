@@ -15,7 +15,7 @@ Use this guide when your topics hold Avro and the schemas live in a Schema Regis
 | By hand | With the plugin |
 | --- | --- |
 | you copy the file from the registry or from another team | one command downloads it |
-| nobody can tell which version the copy is | the version is written in `build.sbt` and in the file name |
+| nobody can tell which version the copy is | the version is written in the build and in the file name |
 | schemas that the schema refers to are copied one by one | they are downloaded too |
 | a change that breaks consumers shows after it is registered | [one command checks it before](avro-schema-registry.md#check-that-a-new-schema-breaks-nobody) |
 
@@ -27,21 +27,19 @@ You need the demo project with its systems running: [Set Up the Demo Project](..
 
 ### 1. Add the Plugin
 
-The demo project has it already. In your own project, add these lines:
+Version 2 of the plugin runs on `sbt` 2, and the simulations of the demo project run on `sbt` 1. So the demo project takes the schema with a second, small project of its own, in `schema-registry-sbt2/`, and it has the plugin already. In your own `sbt` 2 project, add the plugin and the repository of Confluent:
 
-Source: [project/plugins.sbt](../../project/plugins.sbt)
-
-```scala
-resolvers ++= Seq(
-  "Confluent" at "https://packages.confluent.io/maven/",
-)
-```
+Source: [schema-registry-sbt2/project/plugins.sbt](../../schema-registry-sbt2/project/plugins.sbt)
 
 ```scala
-addSbtPlugin("org.galaxio"   % "sbt-schema-registry-plugin" % "1.12.0")
+addSbtPlugin("org.galaxio" % "sbt-schema-registry-plugin" % "2.0.0")
+
+resolvers += "Confluent" at "https://packages.confluent.io/maven/"
 ```
 
-Then tell it where the registry is, with the setting `schemaRegistryUrl` in `build.sbt`. The default is `http://localhost:8081`. A registry with a password also needs `schemaRegistryAuth`, see [Connect to a Secured Registry](https://github.com/galax-io/sbt-schema-registry-plugin/blob/main/docs/how-to/connect-secured-registry.md).
+A build on `sbt` 1 needs no move to `sbt` 2: copy `schema-registry-sbt2/` next to it, or stay on [version 1.13.0](https://github.com/galax-io/sbt-schema-registry-plugin/tree/release/1.13.0).
+
+The setting `schemaRegistryUrls` tells the plugin where the registry is. The default is `http://localhost:8081`. A registry with a password also needs `schemaRegistryAuth`, see [Connect to a Secured Registry](https://github.com/galax-io/sbt-schema-registry-plugin/blob/main/docs/how-to/connect-secured-registry.md).
 
 ### 2. Find the Subject
 
@@ -49,7 +47,7 @@ A registry keeps every schema under a subject, usually the name of the topic wit
 
 ```bash
 docker compose run --rm runner \
-  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryRegister" "Compile / schemaRegistryListSubjects"'
+  'umask 000 && cd schema-registry-sbt2 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryRegister schemaRegistryListSubjects'
 ```
 
 ```text
@@ -59,12 +57,10 @@ docker compose run --rm runner \
 
 ### 3. Name the Subject and Its Version
 
-Source: [build.sbt](../../build.sbt)
+Source: [schema-registry-sbt2/build.sbt](../../schema-registry-sbt2/build.sbt)
 
 ```scala
-    schemaRegistrySubjects      := Seq(
-      RegistrySubject("myTopic.avro-value", 1),
-    ),
+schemaRegistrySubjects := Seq(RegistrySubject.pinned("myTopic.avro-value", 1))
 ```
 
 Name a version that your services use. A fixed version keeps two runs comparable.
@@ -73,10 +69,10 @@ Name a version that your services use. A fixed version keeps two runs comparable
 
 ```bash
 docker compose run --rm runner \
-  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryDownload"'
+  'umask 000 && cd schema-registry-sbt2 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryDownload'
 ```
 
-The schema is now in `target/schemas/myTopic.avro-value-1.avsc`: the subject, then the version. The parameter `orderSchema` in `src/test/resources/simulation.conf` points to this file, and the code below reads it. When you move to a new version, change the number in `build.sbt` and in `orderSchema`, and download again.
+The schema is now in `target/schemas/myTopic.avro-value-1.avsc`: the subject, then the version. The parameter `orderSchema` in `src/test/resources/simulation.conf` points to this file, and the code below reads it. The setting `schemaRegistryTargetFolder` puts it there, into the folder that the simulations read. When you move to a new version, change the number in `schema-registry-sbt2/build.sbt` and in `orderSchema`, and download again.
 
 In CI, run `schemaRegistryDownload` before the simulation. The test still needs the registry while it runs, to find the id of the schema.
 

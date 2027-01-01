@@ -24,6 +24,8 @@ mkdir -p "$tmp/repo/scripts" "$tmp/repo/project" "$tmp/repo/docs" "$tmp/repo/exa
 cd "$here/.." || exit 2
 cp scripts/affected.sh scripts/new-project.sh "$tmp/repo/scripts/" 2>/dev/null
 cp project/Dependencies.scala project/plugins.sbt "$tmp/repo/project/"
+mkdir -p "$tmp/repo/schema-registry-sbt2/project"
+cp schema-registry-sbt2/project/plugins.sbt "$tmp/repo/schema-registry-sbt2/project/"
 cp -R docs/tutorials docs/how-to "$tmp/repo/docs/"
 cp -R examples/tutorials examples/how-to "$tmp/repo/examples/"
 cd "$tmp/repo" || exit 2
@@ -82,8 +84,10 @@ everything "a base that cannot be read runs everything"
 choose README.md docs/explanation/anti-patterns.md docs/reference/versions.md AGENTS.md .github/workflows/format.yml scripts/affected_test.sh
 nothing "text and checks that always run choose nothing"
 
-choose schema-registry-sbt2/build.sbt schema-registry-sbt2/project/build.properties
-nothing "the sbt 2 project of the candidate check chooses nothing"
+choose schema-registry-sbt2/build.sbt
+expect "the project that publishes the schema runs the canary and the Avro guide" true false false "setup how-to/kafka-replies how-to/kafka-avro" ""
+choose schema-registry-sbt2/project/build.properties
+expect "its sbt runs the canary and the Avro guide" true false false "setup how-to/kafka-replies how-to/kafka-avro" ""
 
 choose docs/tutorials/kafka.md
 expect "a lesson page runs its lesson" false false false "setup kafka" ""
@@ -125,7 +129,7 @@ bump project/Dependencies.scala gatling-amqp-plugin
 expect "a new AMQP plugin runs its lesson" true true false "setup amqp" ""
 bump project/Dependencies.scala gatling-picatinny
 expect "a new Picatinny runs every lesson of the demo project" true true false "$setup" ""
-bump project/plugins.sbt sbt-schema-registry-plugin
+bump schema-registry-sbt2/project/plugins.sbt sbt-schema-registry-plugin
 expect "a new schema registry plugin runs the Avro guide" true true false "setup how-to/kafka-replies how-to/kafka-avro" ""
 bump project/plugins.sbt gatling-sbt
 everything "a new sbt plugin of another owner runs everything"
@@ -139,7 +143,7 @@ edit() {
 }
 edit project/Dependencies.scala 's/("gatling-kafka-plugin" % "[^"]+")/\1 exclude("org.apache.kafka", "kafka-clients")/'
 everything "a library line with more than a new version runs everything"
-edit project/plugins.sbt '/sbt-schema-registry-plugin/a addSbtPlugin("org.galaxio" % "gatling-picatinny" % "1.0.0")'
+edit schema-registry-sbt2/project/plugins.sbt '/sbt-schema-registry-plugin/a addSbtPlugin("org.galaxio" % "gatling-picatinny" % "1.0.0")'
 everything "a new line of a Galaxio library runs everything"
 
 for file in docker-compose.yml build.sbt project/build.properties src/test/resources/simulation.conf \

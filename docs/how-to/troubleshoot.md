@@ -43,7 +43,7 @@ The runtime image cache is pre-warmed with different `sbt` and `gatling-sbt` ver
 If `-Dprotocols=kafka-avro` fails with `Downloaded Avro schema not found`, register and download the schema first:
 
 ```bash
-sbt "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
+(cd schema-registry-sbt2 && sbt schemaRegistryRegister schemaRegistryDownload)
 ```
 
 See [Register, Download, and Evolve Avro Schemas](avro-schema-registry.md).

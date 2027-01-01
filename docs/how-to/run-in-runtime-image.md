@@ -43,7 +43,7 @@ The `runner` service is on the stand's Compose network, so pass the internal ser
 docker compose --profile all up -d --wait
 chmod -R a+rwX .
 docker compose run --rm runner \
-  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload" && sbt -batch -Dprotocols=all,kafka-avro -DbaseUrl=http://httpbin:8080 -DdbUrl=jdbc:postgresql://postgres:5432/postgres -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://schema-registry:8081 -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling -o stats --overwrite'
+  'umask 000 && (cd schema-registry-sbt2 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryRegister schemaRegistryDownload) && sbt -batch -Dprotocols=all,kafka-avro -DbaseUrl=http://httpbin:8080 -DdbUrl=jdbc:postgresql://postgres:5432/postgres -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://schema-registry:8081 -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling -o stats --overwrite'
 ```
 
 To run without Avro, omit the register/download command and pass `-Dprotocols=all`.

@@ -180,7 +180,7 @@ package object showcase {
         if (!Files.exists(path)) {
           throw new IllegalStateException(
             s"Downloaded Avro schema not found at $orderSchema. Run: " +
-              """sbt "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"""",
+              "(cd schema-registry-sbt2 && sbt schemaRegistryRegister schemaRegistryDownload)",
           )
         }
       },

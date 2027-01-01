@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Keeps the table of docs/reference/versions.md equal to the versions the project is built and tested with.
-# The build files are the source: project/, build.sbt, the compose files and the two projects in examples/.
+# The build files are the source: project/, build.sbt, schema-registry-sbt2/, the compose files and the two projects in
+# examples/.
 #
 #   versions.sh            compare, exit 1 when the table differs, or when an example uses another version
 #   versions.sh --write    rewrite the table between its markers
@@ -42,7 +43,8 @@ picatinny=$(library gatling-picatinny) || exit 2
 jdbc=$(library gatling-jdbc-plugin) || exit 2
 kafka=$(library gatling-kafka-plugin) || exit 2
 amqp=$(library gatling-amqp-plugin) || exit 2
-registry=$(plugin sbt-schema-registry-plugin) || exit 2
+registry=$(find_version sbt-schema-registry-plugin schema-registry-sbt2/project/plugins.sbt \
+  '"sbt-schema-registry-plugin" *% *"([0-9][^"]*)"') || exit 2
 gatling_sbt=$(plugin gatling-sbt) || exit 2
 sbt=$(find_version sbt project/build.properties 'sbt\.version=([0-9.]+)') || exit 2
 scala=$(find_version Scala build.sbt 'scalaVersion *:= *"([0-9.]+)"') || exit 2
@@ -75,7 +77,7 @@ $begin
 | \`gatling-jdbc-plugin\` \`$jdbc\` | databases |
 | \`gatling-kafka-plugin\` \`$kafka\` | Kafka |
 | \`gatling-amqp-plugin\` \`$amqp\` | RabbitMQ |
-| \`sbt-schema-registry-plugin\` \`$registry\` | Avro schemas in an \`sbt\` build |
+| \`sbt-schema-registry-plugin\` \`$registry\` | Avro schemas, in the \`sbt\` 2 build of \`schema-registry-sbt2/\` |
 | \`galaxioteam/gatling-sbt-runtime:$image_sbt\` | image that runs an \`sbt\` project |
 | \`galaxioteam/gatling-maven-runtime:$image_maven\` | image that runs a Maven project |
 | \`galaxioteam/gatling-gradle-runtime:$image_gradle\` | image that runs a Gradle project |
