@@ -1,6 +1,6 @@
 # Reference: AMQP Protocol
 
-The `amqp` protocol uses `gatling-amqp-plugin` `1.5.0` against RabbitMQ `4.1.8-management` (Compose profile `amqp` or `all`).
+The `amqp` protocol uses `gatling-amqp-plugin` `1.5.0` against RabbitMQ `4.4.2-management` (Compose profile `amqp` or `all`).
 
 ## Protocol Definition
 
