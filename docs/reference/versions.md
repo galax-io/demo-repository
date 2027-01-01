@@ -10,7 +10,7 @@ From `v0.4.0` on, every release of this repository is a set of versions that pas
 | `gatling-jdbc-plugin` `1.8.0` | databases |
 | `gatling-kafka-plugin` `2.2.0` | Kafka |
 | `gatling-amqp-plugin` `1.5.0` | RabbitMQ |
-| `sbt-schema-registry-plugin` `2.0.0` | Avro schemas, in the `sbt` 2 build of `schema-registry-sbt2/` |
+| `sbt-schema-registry-plugin` `2.0.0` | Avro schemas |
 | `galaxioteam/gatling-sbt-runtime:17-0.12.0` | image that runs an `sbt` project |
 | `galaxioteam/gatling-maven-runtime:17-0.12.0` | image that runs a Maven project |
 | `galaxioteam/gatling-gradle-runtime:17-0.12.0` | image that runs a Gradle project |
@@ -21,7 +21,7 @@ From `v0.4.0` on, every release of this repository is a set of versions that pas
 | `gatling-sbt` `4.19.1` | Gatling in an `sbt` build |
 | `gatling-maven-plugin` `4.21.10` | Gatling in a Maven build |
 | `io.gatling.gradle` `3.13.5.4` | Gatling in a Gradle build |
-| `sbt` `1.12.15`, Scala `2.13.18` | the build of this project |
+| `sbt` `2.1.4`, Scala `2.13.18` | the build of this project |
 
 <!-- versions: end -->
 

@@ -11,9 +11,7 @@
 #
 # The product is $CANDIDATE_REPOSITORY, gatling-picatinny when it is empty. <version> is 0.0.0-candidate-<commit>, the
 # full commit of the checkout. `use` writes candidate.sbt, or project/candidate.sbt for an sbt plugin: delete it to go
-# back. sbt-schema-registry-plugin 2.x runs on sbt 2 alone, so its build is taken by schema-registry-sbt2/ instead. The
-# build of this repository has no schema registry plugin of its own: a 1.x build is added to it with candidate.sbt, which
-# holds the settings of 1.x.
+# back. Only the sbt 2 line (2.x) of sbt-schema-registry-plugin is checked here.
 # The images run as UID 65532, so this directory and the checkout must be writable: chmod -R a+rwX.
 set -uo pipefail
 
@@ -22,7 +20,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 readonly workspace=/home/nonroot/project
 readonly package=org/galaxio/performance/picatinny
 readonly plugin=sbt-schema-registry-plugin
-readonly sbt2=schema-registry-sbt2
 
 die() {
   echo "candidate: $1" >&2
@@ -35,16 +32,10 @@ case $repository in
     artifact=${repository}_2.13 publish=publishM2
     ;;
   "$plugin")
-    artifact=${plugin}_2.12_1.0 publish=sbtSchemaRegistryPlugin2_12/publishM2
+    artifact=${plugin}_sbt2_3 publish=sbtSchemaRegistryPlugin/publishM2
     ;;
   *) die "not a repository of the candidate check: $repository" 2 ;;
 esac
-
-# The names of a 2.x build of sbt-schema-registry-plugin. A checkout is 2.x when it has the package of 2.x: the 1.x line is
-# built with sbt 2 too, so the version of sbt does not tell them apart.
-takes_sbt2() {
-  artifact=${plugin}_sbt2_3 publish=sbtSchemaRegistryPlugin/publishM2
-}
 
 commit_of() {
   [[ $1 =~ ^0\.0\.0-candidate-([0-9a-f]{40})$ ]] || die "not a candidate version: $1" 2
@@ -73,9 +64,6 @@ build() {
   commit=$(commit_of "$version") || exit
   checkout=$(cd "$1" 2>/dev/null && pwd) || die "no directory $1" 2
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$commit" ] || die "$checkout is not at $commit" 2
-  if [ "$repository" = "$plugin" ] && [ -d "$checkout/plugin/src/main/scala/org/galaxio/schemaregistry" ]; then
-    takes_sbt2
-  fi
   rm -rf candidate
   mkdir -p candidate
   chmod a+rwX candidate
@@ -104,42 +92,20 @@ only_candidate() {
 
 # An sbt plugin is taken by the build of the build, project/, and its classpath is read there.
 use() {
-  local version=$1 classpath="'export Test/dependencyClasspath'" directory=.
+  local version=$1 classpath="'export Test/dependencyClasspath'"
   commit_of "$version" >/dev/null || exit
-  [ "$repository" != "$plugin" ] || [ ! -d "candidate/org/galaxio/${plugin}_sbt2_3" ] || takes_sbt2
   built "$version"
-  rm -f candidate.sbt project/candidate.sbt "$sbt2/project/candidate.sbt"
-  if [ "$artifact" = "${plugin}_sbt2_3" ]; then
-    directory=$sbt2
-    classpath="'reload plugins' 'export Compile/dependencyClasspath'"
-    cat >"$sbt2/project/candidate.sbt" <<SBT
-resolvers += "candidate" at (baseDirectory.value.getParentFile.getParentFile / "candidate").toURI.toString
-addSbtPlugin("org.galaxio" % "$plugin" % "$version")
-dependencyOverrides += Defaults.sbtPluginExtra(
-  "org.galaxio" % "$plugin" % "$version",
-  (pluginCrossBuild / sbtBinaryVersion).value,
-  (update / scalaBinaryVersion).value
-)
-SBT
-  elif [ "$repository" = "$plugin" ]; then
+  rm -f candidate.sbt project/candidate.sbt
+  if [ "$repository" = "$plugin" ]; then
     classpath="'reload plugins' 'export Compile/dependencyClasspath'"
     cat >project/candidate.sbt <<SBT
 resolvers += "candidate" at (baseDirectory.value.getParentFile / "candidate").toURI.toString
-resolvers += "Confluent" at "https://packages.confluent.io/maven/"
 addSbtPlugin("org.galaxio" % "$plugin" % "$version")
 dependencyOverrides += Defaults.sbtPluginExtra(
   "org.galaxio" % "$plugin" % "$version",
   (pluginCrossBuild / sbtBinaryVersion).value,
   (update / scalaBinaryVersion).value
 )
-SBT
-    cat >candidate.sbt <<'SBT'
-schemaRegistryUrl := sys.props.getOrElse("schemaRegistryUrl", "http://localhost:8081")
-schemaRegistryTargetFolder := (Compile / target).value / "schemas"
-schemaRegistryRegistrations := Seq(
-  org.galaxio.avro.RegistryRegistration("myTopic.avro-value", baseDirectory.value / "src/test/resources/avro/order.avsc"),
-)
-schemaRegistrySubjects := Seq(org.galaxio.avro.RegistrySubject("myTopic.avro-value", 1))
 SBT
   else
     cat >candidate.sbt <<SBT
@@ -149,7 +115,7 @@ SBT
   fi
   open_deps
   docker compose run --rm --no-deps runner "$sbt_env
-    cd $directory && again sbt -batch $classpath >$workspace/target/candidate-classpath.txt" || die "the classpath cannot be read"
+    again sbt -batch $classpath >$workspace/target/candidate-classpath.txt" || die "the classpath cannot be read"
   only_candidate "$version" target/candidate-classpath.txt
 }
 

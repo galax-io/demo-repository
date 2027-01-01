@@ -23,9 +23,9 @@ Source: [src/test/resources/avro/order.avsc](../../src/test/resources/avro/order
 
 ## sbt Configuration
 
-Version 2 of the plugin runs on `sbt` 2, and the simulations run on `sbt` 1. So `schema-registry-sbt2/` is a small `sbt` 2 project of its own: it registers `order.avsc` under `myTopic.avro-value`, pins version `1` for the download, and writes the file into `target/schemas/` of the demo project. The address of the registry can be changed with `-DschemaRegistryUrl`.
+The demo build runs on `sbt` 2 with `sbt-schema-registry-plugin` 2.x directly in `build.sbt`: it registers `order.avsc` under `myTopic.avro-value`, pins version `1` for the download, and writes the file into `target/schemas/`. The address of the registry can be changed with `-DschemaRegistryUrl`.
 
-Source: [schema-registry-sbt2/build.sbt](../../schema-registry-sbt2/build.sbt)
+Source: [build.sbt](../../build.sbt)
 
 ```scala
 // The same JVM property as the simulations read, so one build serves the host and the Compose network.
@@ -33,14 +33,14 @@ schemaRegistryUrls := Seq(sys.props.getOrElse("schemaRegistryUrl", "http://local
 
 // Maps a local Avro file to its subject for `schemaRegistryRegister`. Registering the same text again gives the same version.
 schemaRegistryRegistrations := Seq(
-  SchemaRegistration("myTopic.avro-value", baseDirectory.value.getParentFile / "src/test/resources/avro/order.avsc"),
+  SchemaRegistration("myTopic.avro-value", baseDirectory.value / "src/test/resources/avro/order.avsc"),
 )
 
 // An exact version, so a run is reproducible: it is read from the registry once and kept by its file afterwards.
 schemaRegistrySubjects := Seq(RegistrySubject.pinned("myTopic.avro-value", 1))
 
-// The default is a folder under this project's target. The simulations read the one of the repository.
-schemaRegistryTargetFolder := baseDirectory.value.getParentFile / "target" / "schemas"
+// Keep downloaded schemas directly under target/schemas so simulation.conf's orderSchema path stays stable under sbt 2.
+schemaRegistryTargetFolder := baseDirectory.value / "target" / "schemas"
 ```
 
 `auto.register.schemas` is set to `false` in `KafkaAvroActions.scala`, so the simulation relies strictly on the schema registered and downloaded by the sbt plugin.
@@ -49,7 +49,7 @@ schemaRegistryTargetFolder := baseDirectory.value.getParentFile / "target" / "sc
 
 ```bash
 docker compose --profile kafka up -d --wait
-(cd schema-registry-sbt2 && sbt schemaRegistryRegister schemaRegistryDownload)
+sbt schemaRegistryRegister schemaRegistryDownload
 sbt -Dprotocols=kafka-avro "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
 ```
 
@@ -57,11 +57,9 @@ Inside the Compose network (runtime image), add `-DschemaRegistryUrl=http://sche
 
 If `target/schemas/myTopic.avro-value-1.avsc` does not exist when `-Dprotocols=kafka-avro` is selected, the simulation fails immediately and prints the command above.
 
-Run the tasks of the next sections in `schema-registry-sbt2/`.
-
 ## Check That a New Schema Breaks Nobody
 
-A registry checks a new schema by the compatibility level of the subject. The default, `BACKWARD`, only asks whether readers of the new schema can read old messages. It lets you remove `sku`, and consumers that still use the old schema then cannot read new messages. To protect them too, give the subject the level `FULL` in the build of `schema-registry-sbt2/`:
+A registry checks a new schema by the compatibility level of the subject. The default, `BACKWARD`, only asks whether readers of the new schema can read old messages. It lets you remove `sku`, and consumers that still use the old schema then cannot read new messages. To protect them too, give the subject the level `FULL` in `build.sbt`:
 
 ```scala
 schemaRegistryCompatibility := Map("myTopic.avro-value" -> CompatibilityLevel.Full)
@@ -86,7 +84,7 @@ The task fails when the change breaks the level, and the log says why. With `FUL
 When you add a backward-compatible field (for example, a field with a default value) to `src/test/resources/avro/order.avsc` on a running stand:
 
 1. Run `sbt schemaRegistryRegister`. Schema Registry assigns version `2` to `myTopic.avro-value`.
-2. Change the pinned version to `RegistrySubject.pinned("myTopic.avro-value", 2)` in the build of `schema-registry-sbt2/`, and `orderSchema` in `src/test/resources/simulation.conf` (or pass `-DorderSchema=target/schemas/myTopic.avro-value-2.avsc` to the simulation).
+2. Change the pinned version to `RegistrySubject.pinned("myTopic.avro-value", 2)` in `build.sbt`, and `orderSchema` in `src/test/resources/simulation.conf` (or pass `-DorderSchema=target/schemas/myTopic.avro-value-2.avsc` to the simulation).
 3. Run `sbt schemaRegistryDownload` to fetch `target/schemas/myTopic.avro-value-2.avsc`.
 4. To reset back to version `1`, recreate the stand with `docker compose --profile kafka down -v` and start again.
 

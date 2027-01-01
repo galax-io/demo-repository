@@ -73,7 +73,7 @@ Without a profile, `docker compose up -d --wait` starts only `httpbin`. Add a Co
 
 ```bash
 docker compose --profile kafka up -d --wait
-(cd schema-registry-sbt2 && sbt schemaRegistryRegister schemaRegistryDownload)
+sbt schemaRegistryRegister schemaRegistryDownload
 sbt -Dprotocols=kafka-avro "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
 ```
 

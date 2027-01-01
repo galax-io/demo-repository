@@ -16,7 +16,7 @@ Per the repository constitution (Principle III), `demo-repository` may extend th
 | `D-2` | Kafka and AMQP only publish; JDBC only runs `create table` | Full end-to-end delivery checks: written/sent data is read back and asserted | `cases/`, `scenarios/`, `showcase.scala` |
 | `D-3` | `Debug`: zero failed requests and at least 1 successful request overall; limited by `testDuration` | Zero failed requests and at least 1 successful check request per selected protocol; capped at 1 minute | `Debug.scala` |
 | `D-4` | Kafka overlay adds a direct `kafka-streams` dependency | Omitted; not needed by the demo scenarios | `project/Dependencies.scala` |
-| `D-5` | No Avro support; Confluent resolver appears only in `build.sbt` | `kafka-avro` variant adds `io.confluent` Avro serializers, the Confluent resolver, `schemaRegistryUrl`, `orderSchema`, and an `sbt` 2 project with `sbt-schema-registry-plugin` | `build.sbt`, `schema-registry-sbt2/`, `simulation.conf`, `avro/`, `KafkaAvro*` |
+| `D-5` | No Avro support; Confluent resolver appears only in `build.sbt` | `kafka-avro` variant adds `io.confluent` Avro serializers, the Confluent resolver, `schemaRegistryUrl`, `orderSchema`, and `sbt-schema-registry-plugin` 2.x directly in the root `sbt` 2 build | `build.sbt`, `project/plugins.sbt`, `simulation.conf`, `avro/`, `KafkaAvro*` |
 | `D-6` | `gatling.conf` includes the deprecated `graphite` writer and default report indicators | Only `console` and `file` writers; explicit report indicators | `src/test/resources/gatling.conf` |
 | `D-7` | `simulation.conf` includes `baseAuthUrl` and `wsBaseUrl` | Unused parameters removed | `src/test/resources/simulation.conf` |
 | `D-8` | Directories `cases/` and `scenarios/` only | Adds `feeders/` and `data/search-queries.csv` | `feeders/`, `src/test/resources/data/` |
@@ -28,11 +28,11 @@ Per the repository constitution (Principle III), `demo-repository` may extend th
 | `D-14` | `gatling-amqp-plugin` `1.3.0` | `gatling-amqp-plugin` `1.5.0` | `project/Dependencies.scala` |
 | `D-15` | `Debug`, `Stability`, and `MaxPerformance` only | Adds `MixedLoad`, which shows the features of Picatinny together, with a Redis and WireMock profile | `MixedLoad.scala`, `Checkout*`, `StockActions.scala`, `storage/`, `profiles/`, `templates/`, `stand/wiremock/` |
 | `D-16` | No suppression of deprecation warnings at this revision | `@nowarn` in Scala, `@SuppressWarnings` in Java and `@Suppress` in Kotlin around the plugin calls that newer releases mark as deprecated, until the next major releases | `cases/`, `showcase.scala`, `examples/`, `docs/tutorials/`, `docs/how-to/` |
+| `D-17` | `project/build.properties` pins `sbt.version=1.12.15` | Uses `sbt.version=2.1.4` and `.sbtopts` (`--server`) so `sbt-schema-registry-plugin` 2.x runs in the same build; `Gatling / target` stays at `target/gatling`, and `Gatling / javaOptions` is marked `Def.uncached` so sbt 2 does not cache away runtime `-D` overrides | `project/build.properties`, `.sbtopts`, `build.sbt` |
 
 ## Files Kept Aligned with `scala-sbt` @ `f1bb53c`
 
 - `.scalafmt.conf`
-- `project/build.properties` (`sbt.version=1.12.15`)
 - `scalacOptions` in `build.sbt` (including `-Xfatal-warnings`)
 - `janino` (`3.1.12`)
 - `GatlingRunner.scala` (same behavior; carries an educational comment per [teaching-comments.md](teaching-comments.md))

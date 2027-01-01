@@ -53,7 +53,7 @@ sbt -Dintensity="30 rpm" -DrampDuration="5 seconds" -DstageDuration="10 seconds"
 Pass `-DschemaRegistryUrl` to both the schema tasks and `Gatling/testOnly`:
 
 ```bash
-(cd schema-registry-sbt2 && sbt -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryRegister schemaRegistryDownload)
+sbt -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryRegister schemaRegistryDownload
 sbt -Dprotocols=kafka-avro -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://schema-registry:8081 \
   "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug"
 ```

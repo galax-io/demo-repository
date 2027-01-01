@@ -36,14 +36,14 @@ The `sbt` image of the `runner` service runs natively on `arm64` since `17-0.11.
 
 ## First Run Downloads Dependencies
 
-The runtime image cache is pre-warmed with different `sbt` and `gatling-sbt` versions than this repository pins (`sbt 1.12.15`, `gatling-sbt 4.19.1`). On the first run, `sbt` downloads the launcher, plugins, and dependencies from Maven Central and `https://packages.confluent.io/maven/`. Wait for downloads to finish and make sure the container can reach both repositories.
+The runtime image cache is pre-warmed with different `sbt` and `gatling-sbt` versions than this repository pins (`sbt 2.1.4`, `gatling-sbt 4.19.1`). On the first run, `sbt` downloads the launcher, plugins, and dependencies from Maven Central and `https://packages.confluent.io/maven/`. Wait for downloads to finish and make sure the container can reach both repositories.
 
 ## Downloaded Avro Schema Missing
 
 If `-Dprotocols=kafka-avro` fails with `Downloaded Avro schema not found`, register and download the schema first:
 
 ```bash
-(cd schema-registry-sbt2 && sbt schemaRegistryRegister schemaRegistryDownload)
+sbt schemaRegistryRegister schemaRegistryDownload
 ```
 
 See [Register, Download, and Evolve Avro Schemas](avro-schema-registry.md).

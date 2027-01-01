@@ -29,7 +29,7 @@
       "managerFilePatterns": [
         "/^docs/reference/[a-z-]+\\.md$/",
         "docs/how-to/kafka-avro.md",
-        "schema-registry-sbt2/project/plugins.sbt",
+        "project/plugins.sbt",
         "AGENTS.md",
         ".specify/memory/tdd-profile.md"
       ],

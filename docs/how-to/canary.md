@@ -72,7 +72,7 @@ The `candidate` workflow builds a commit of a Galaxio library or sbt plugin unde
 | --- | --- |
 | `gatling-picatinny` | every simulation of every protocol, and the Scala, Java, and Kotlin examples of the library in new projects of the released templates; on its pull requests into `main` only the examples (`examples-only`) |
 | `gatling-kafka-plugin`, `gatling-jdbc-plugin`, `gatling-amqp-plugin` | every simulation of every protocol |
-| `sbt-schema-registry-plugin` | the `kafka-avro` simulations, with the plugin of the build. The sbt 2 project in `schema-registry-sbt2/` registers and downloads the schema that the simulations on sbt 1 read, and it takes a 2.x build. A 1.x build is added to the sbt 1 build with its settings, and registers and downloads there |
+| `sbt-schema-registry-plugin` | the `kafka-avro` simulations, with the 2.x plugin build overridden in `project/candidate.sbt` |
 
 It is red when the build fails, when the simulations or an example take another version of the product, and when a request fails or a simulation does not run. The log of the red job names the simulation and the request. Metrics are not sent.
 
@@ -90,7 +90,7 @@ bash scripts/canary.sh run kafka
 bash scripts/canary.sh verdict kafka
 ```
 
-The examples of `gatling-picatinny` need `galaxio` on the `PATH`: `bash scripts/candidate.sh example java-maven "$version"`. Delete `candidate.sbt` to go back to the released version. For a 1.x build of the sbt plugin delete `project/candidate.sbt` too, and for a 2.x build delete `schema-registry-sbt2/project/candidate.sbt`.
+The examples of `gatling-picatinny` need `galaxio` on the `PATH`: `bash scripts/candidate.sh example java-maven "$version"`. Delete `candidate.sbt` to go back to the released version. For a build of the sbt plugin delete `project/candidate.sbt`.
 
 `galaxio-cli` is checked before its release by the `candidate-cli` workflow, which it calls with its commit: a `galaxio` built from that commit creates a project from every template and runs it.
 
