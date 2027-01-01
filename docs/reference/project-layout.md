@@ -4,7 +4,8 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 
 ```text
 .
-├── build.sbt                          # dependencies, Confluent resolver
+├── .sbtopts                           # keeps sbt 2 in --server mode for CLI flags and multi-task runs
+├── build.sbt                          # dependencies, Confluent resolver, schema registry settings
 ├── catalog-info.yaml                  # Backstage component metadata and galaxio.io/uses.* links
 ├── docker-compose.yml                 # local stand (httpbin default + jdbc/kafka/amqp/picatinny/all profiles)
 ├── docs/                              # English Diátaxis handbook
@@ -14,10 +15,9 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 │   ├── kotlin-gradle/                 # the same scenario in Kotlin with Gradle
 │   └── tutorials/                     # finished code of each lesson in docs/tutorials/
 ├── project/
-│   ├── build.properties               # pinned sbt 1.12.15
+│   ├── build.properties               # pinned sbt 2.1.4
 │   ├── Dependencies.scala             # pinned Gatling, Picatinny, plugins, PostgreSQL, Confluent Avro
-│   └── plugins.sbt                    # gatling-sbt, sbt-scalafmt
-├── schema-registry-sbt2/              # sbt 2 project: registers and downloads the Avro schema
+│   └── plugins.sbt                    # gatling-sbt, sbt-scalafmt, sbt-schema-registry-plugin
 ├── stand/catalog/mappings/             # answer of the service with a known limit
 ├── stand/wiremock/mappings/            # answers of the Vault and invoice service stubs
 ├── src/test/resources/
@@ -66,14 +66,8 @@ Source: [project/plugins.sbt](../../project/plugins.sbt)
 ```scala
 addSbtPlugin("io.gatling"    % "gatling-sbt"  % "4.19.1")
 addSbtPlugin("org.scalameta" % "sbt-scalafmt" % "2.6.2")
-```
 
-The schema registry plugin is in a build of its own, which runs on `sbt` 2:
-
-Source: [schema-registry-sbt2/project/plugins.sbt](../../schema-registry-sbt2/project/plugins.sbt)
-
-```scala
+// sbt-schema-registry-plugin 2.x runs on sbt 2 and brings Confluent's Schema Registry client.
 addSbtPlugin("org.galaxio" % "sbt-schema-registry-plugin" % "2.0.0")
-
 resolvers += "Confluent" at "https://packages.confluent.io/maven/"
 ```

@@ -17,7 +17,6 @@ readonly package=org.galaxio.performance.demo.showcase
 readonly sources=src/test/scala/org/galaxio/performance/demo/showcase
 readonly results=target/canary
 readonly deps=target/deps
-readonly sbt2=schema-registry-sbt2
 readonly series_limit=1000
 
 protocols() {
@@ -78,15 +77,10 @@ resolve() {
 }
 
 # schema <sbt argument>...: register the schema of the stand and download it into target/schemas, which the simulations
-# read. sbt-schema-registry-plugin 2.x runs on sbt 2 alone, so schema-registry-sbt2/ does both, also in the candidate check
-# of a library. A candidate build of the plugin 1.x is added to the sbt 1 build (project/candidate.sbt) and does both there.
+# read. Both the released plugin and candidate builds run directly in the root sbt 2 build.
 schema() {
   rm -rf target/schemas || return 1
-  if [ -e project/candidate.sbt ]; then
-    sbt -batch "$@" "Compile / schemaRegistryRegister" "Compile / schemaRegistryDownload"
-  else
-    resolve "$sbt2" update && (cd "$sbt2" && sbt -batch "$@" schemaRegistryRegister schemaRegistryDownload)
-  fi
+  sbt -batch "$@" schemaRegistryRegister schemaRegistryDownload
 }
 
 in_runtime() {
@@ -105,7 +99,7 @@ in_runtime() {
     -DvaultUrl=http://wiremock:8080
   )
   reuse_downloads
-  resolve . Test/update || return 1
+  resolve . update || return 1
   if [ "$protocol" = kafka-avro ]; then
     schema "${targets[@]}" || return 1
   fi

@@ -32,7 +32,7 @@ replace() {
 }
 
 for file in build.sbt docker-compose.yml project/Dependencies.scala project/plugins.sbt project/build.properties \
-  schema-registry-sbt2/project/plugins.sbt scripts/docker-compose.new-project.yml examples/java-maven/pom.xml examples/kotlin-gradle/build.gradle.kts; do
+  scripts/docker-compose.new-project.yml examples/java-maven/pom.xml examples/kotlin-gradle/build.gradle.kts; do
   mkdir -p "$tmp/$(dirname "$file")"
   cp "$root/$file" "$tmp/$file"
 done
@@ -49,8 +49,8 @@ expect "a new version in the build fails" 1 bash "$script"
 expect "the new version is written" 0 bash "$script" --write
 expect "the new version is in the table" 0 grep -qF '`gatling-sbt` `9.9.9`' "$tmp/docs/reference/versions.md"
 
-replace schema-registry-sbt2/project/plugins.sbt '"sbt-schema-registry-plugin" % "[^"]*"' '"sbt-schema-registry-plugin" % "9.9.8"'
-expect "a new schema registry plugin in the sbt 2 project fails" 1 bash "$script"
+replace project/plugins.sbt '"sbt-schema-registry-plugin" % "[^"]*"' '"sbt-schema-registry-plugin" % "9.9.8"'
+expect "a new schema registry plugin fails" 1 bash "$script"
 expect "its version is written" 0 bash "$script" --write
 expect "its version is in the table" 0 grep -qF '`sbt-schema-registry-plugin` `9.9.8`' "$tmp/docs/reference/versions.md"
 

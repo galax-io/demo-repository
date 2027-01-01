@@ -226,13 +226,15 @@ for name in gatling-picatinny gatling-kafka-plugin gatling-jdbc-plugin gatling-a
 done
 
 readonly plugin=sbt-schema-registry-plugin
-repo use-plugin
-have "${plugin}_2.12_1.0"
-CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the build takes the plugin of the build" "$plugin $version" use "$version"
-holds "the plugin is overridden in the meta-build" project/candidate.sbt "\"org.galaxio\" % \"$plugin\" % \"$version\""
-holds "the build gets the settings of the 1.x plugin, which it does not have itself" candidate.sbt "schemaRegistryRegistrations := Seq("
+readonly plugin2=${plugin}_sbt2_3
+repo use-plugin-sbt2
+have "$plugin2"
+mkdir -p project
+CLASSPATH="x/org/galaxio/$plugin2/$version/$plugin2-$version.jar" call "$plugin" 0 "the root sbt 2 project takes the plugin of the build" "$plugin $version" use "$version"
+holds "the plugin is overridden in the meta-build" project/candidate.sbt "addSbtPlugin(\"org.galaxio\" % \"$plugin\" % \"$version\")"
+holds "a released 2.x in the build does not take over" project/candidate.sbt "dependencyOverrides += Defaults.sbtPluginExtra("
 holds "the classpath of the meta-build is read" docker.log "reload plugins"
-CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/1.12.0/${plugin}_2.12_1.0-1.12.0.jar" call "$plugin" 1 "a released plugin is an error" "takes $plugin 1.12.0" use "$version"
+CLASSPATH="x/org/galaxio/$plugin2/2.0.0/$plugin2-2.0.0.jar" call "$plugin" 1 "a released 2.x plugin is an error" "takes $plugin 2.0.0" use "$version"
 
 for name in gatling-picatinny gatling-amqp-plugin; do
   repo "build-$name"
@@ -242,31 +244,6 @@ done
 if [ -f "$tmp/repo-build-gatling-picatinny/candidate/examples/marker" ]; then ok "the examples of Picatinny are kept"; else bad "the examples of Picatinny are kept" "no candidate/examples"; fi
 absent "a plugin has no examples to keep" "$tmp/repo-build-gatling-amqp-plugin/candidate/examples"
 
-repo build-plugin
-BUILT="${plugin}_2.12_1.0/$built_version" call "$plugin" 0 "the plugin is built" "" build "$library" "$built_version"
-holds "only the sbt 1 build of the plugin is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
-
-# The plugin 2.x runs on sbt 2 alone: its build is published under another name and taken by schema-registry-sbt2/.
-readonly plugin2=${plugin}_sbt2_3
-repo use-plugin-sbt2
-have "$plugin2"
-mkdir -p schema-registry-sbt2/project
-CLASSPATH="x/org/galaxio/$plugin2/$version/$plugin2-$version.jar" call "$plugin" 0 "the sbt 2 project takes the plugin of the build" "$plugin $version" use "$version"
-holds "the plugin is added to the sbt 2 project" schema-registry-sbt2/project/candidate.sbt "addSbtPlugin(\"org.galaxio\" % \"$plugin\" % \"$version\")"
-absent "the sbt 1 build keeps its released plugin" project/candidate.sbt
-holds "the classpath is read in the sbt 2 project" docker.log "cd schema-registry-sbt2"
-CLASSPATH="x/org/galaxio/$plugin2/2.0.0/$plugin2-2.0.0.jar" call "$plugin" 1 "a released 2.x plugin is an error" "takes $plugin 2.0.0" use "$version"
-holds "a released 2.x in the build does not take over" schema-registry-sbt2/project/candidate.sbt "dependencyOverrides += Defaults.sbtPluginExtra("
-rm -r "candidate/org/galaxio/$plugin2"
-have "${plugin}_2.12_1.0"
-mkdir -p project
-CLASSPATH="x/org/galaxio/${plugin}_2.12_1.0/$version/a.jar:x/${plugin}_2.12_1.0-$version.jar" call "$plugin" 0 "the same copy takes a 1.x build next" "$plugin $version" use "$version"
-absent "nothing is left of the 2.x build taken before" schema-registry-sbt2/project/candidate.sbt
-holds "a 1.x build is added to the sbt 1 build, which has no plugin of its own" project/candidate.sbt "addSbtPlugin(\"org.galaxio\" % \"$plugin\" % \"$version\")"
-holds "the sbt 1 build takes the registration of the stand in the keys of 1.x" candidate.sbt 'org.galaxio.avro.RegistryRegistration("myTopic.avro-value"'
-holds "the sbt 1 build takes the version of the subject in the keys of 1.x" candidate.sbt 'org.galaxio.avro.RegistrySubject("myTopic.avro-value", 1)'
-
-# plugin_checkout <directory> <package>: a checkout of the plugin, built with sbt 2, whose sources are in <package>
 plugin_checkout() {
   git init -q "$1"
   mkdir -p "$1/project" "$1/plugin/src/main/scala/org/galaxio/$2"
@@ -275,14 +252,6 @@ plugin_checkout() {
   git -C "$1" add -A
   git -C "$1" -c user.name=t -c user.email=t@t commit -qm library
 }
-
-# The 1.x line is built with sbt 2 as well, and publishes for sbt 1 too.
-library1=$tmp/library1
-plugin_checkout "$library1" avro
-line1_version=0.0.0-candidate-$(git -C "$library1" rev-parse HEAD)
-repo build-plugin-line1
-BUILT="${plugin}_2.12_1.0/$line1_version" call "$plugin" 0 "a 1.x plugin built with sbt 2 is still 1.x" "" build "$library1" "$line1_version"
-holds "its sbt 1 build is published" docker.log "sbtSchemaRegistryPlugin2_12/publishM2"
 
 library2=$tmp/library2
 plugin_checkout "$library2" schemaregistry
@@ -300,7 +269,7 @@ printf '#!/bin/sh\necho "$(basename "$PWD"): $*" >>"$SBT_LOG"\ncase "$*" in *"${
 chmod +x "$tmp/bin/sbt"
 # schema <name>: the run of the kafka-avro simulations of canary.sh, inside the runtime, with what `sbt` was asked
 schema() {
-  cd "$tmp" && mkdir -p "canary-$1/scripts" "canary-$1/schema-registry-sbt2/project" "canary-$1/target/schemas" && cd "canary-$1" || exit 2
+  cd "$tmp" && mkdir -p "canary-$1/scripts" "canary-$1/target/schemas" && cd "canary-$1" || exit 2
   cp "$here/canary.sh" scripts/
   touch target/schemas/stale.avsc
   mkdir -p src/test/scala/org/galaxio/performance/demo/showcase
@@ -310,27 +279,19 @@ in_runtime() {
   PATH="$tmp/bin:$PATH" HOME="$tmp/home" SBT_LOG="$PWD/sbt.log" bash scripts/canary.sh in-runtime kafka-avro >/dev/null 2>&1
 }
 
-readonly publishes="schema-registry-sbt2: -batch -Dprotocols=kafka-avro"
-
 schema released
 in_runtime
-holds "the released 2.x plugin registers and downloads, in the sbt 2 project" sbt.log "$publishes"
+holds "the root sbt 2 project resolves dependencies with update" sbt.log "canary-released: -batch update"
+holds "the root sbt 2 project registers and downloads" sbt.log "canary-released: -batch -Dprotocols=kafka-avro"
 holds "it registers before it downloads" sbt.log "schemaRegistryRegister schemaRegistryDownload"
-holds "its build is fetched first, as a refused download is tried again there" sbt.log "schema-registry-sbt2: -batch update"
-lacks "the sbt 1 build has no schema task" sbt.log "Compile / schemaRegistry"
+lacks "no sbt 1 schema task is used" sbt.log "Compile / schemaRegistry"
 absent "no file of an earlier run stands for the download" target/schemas/stale.avsc
 holds "the simulations run after the download" sbt.log "Gatling/testOnly"
 
 schema library
 mkdir -p project && touch candidate.sbt
 in_runtime
-holds "a build of a library takes its schema from the released 2.x" sbt.log "$publishes"
-
-schema line1-candidate
-mkdir -p project && touch candidate.sbt project/candidate.sbt
-in_runtime
-holds "a 1.x build registers and downloads by its own tasks" sbt.log "Compile / schemaRegistryRegister Compile / schemaRegistryDownload"
-lacks "the released 2.x does not run next to a 1.x build" sbt.log "schema-registry-sbt2:"
+holds "a build of a library takes its schema from the root sbt 2 plugin" sbt.log "schemaRegistryRegister schemaRegistryDownload"
 
 schema no-schema
 SBT_FAILS=schemaRegistryRegister in_runtime
@@ -342,7 +303,7 @@ mkdir "$tmp/stuck-bin"
 printf '#!/bin/sh\ncase "$*" in *target/schemas*) exit 1 ;; esac\nexec /bin/rm "$@"\n' >"$tmp/stuck-bin/rm"
 chmod +x "$tmp/stuck-bin/rm"
 PATH="$tmp/stuck-bin:$PATH" in_runtime
-lacks "no download over files of an earlier run that cannot be removed" sbt.log "schema-registry-sbt2:"
+lacks "no download over files of an earlier run that cannot be removed" sbt.log "schemaRegistryRegister"
 
 repo example-plugin
 have gatling-jdbc-plugin_2.13

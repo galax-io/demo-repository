@@ -10,7 +10,7 @@ The image is not required: see [how to use your own image or `sbt`](../tutorials
 - `galaxio` CLI, in the version that the release of the image ships (`galaxio version` prints it)
 - Non-root user UID `65532`
 - Entrypoint `/bin/bash -c`
-- Pre-warmed `sbt` and Maven/Coursier caches (note: the image cache uses different `sbt` and `gatling-sbt` versions than this repository, so the first run downloads `sbt 1.12.15`, `gatling-sbt 4.19.1`, and any uncached dependencies)
+- Pre-warmed `sbt` and Maven/Coursier caches (note: the image cache uses different `sbt` and `gatling-sbt` versions than this repository, so the first run downloads `sbt 2.1.4`, `gatling-sbt 4.19.1`, and any uncached dependencies)
 - `git`
 - Published for `linux/amd64` and `linux/arm64`
 
@@ -43,11 +43,11 @@ The `runner` service is on the stand's Compose network, so pass the internal ser
 docker compose --profile all up -d --wait
 chmod -R a+rwX .
 docker compose run --rm runner \
-  'umask 000 && (cd schema-registry-sbt2 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryRegister schemaRegistryDownload) && sbt -batch -Dprotocols=all,kafka-avro -DbaseUrl=http://httpbin:8080 -DdbUrl=jdbc:postgresql://postgres:5432/postgres -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://schema-registry:8081 -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling -o stats --overwrite'
+  'umask 000 && sbt -batch -DschemaRegistryUrl=http://schema-registry:8081 schemaRegistryRegister schemaRegistryDownload && sbt -batch -Dprotocols=all,kafka-avro -DbaseUrl=http://httpbin:8080 -DdbUrl=jdbc:postgresql://postgres:5432/postgres -DkafkaUrl=kafka:19092 -DschemaRegistryUrl=http://schema-registry:8081 -DamqpHost=rabbitmq "Gatling/testOnly org.galaxio.performance.demo.showcase.Debug" && galaxio report gatling -o stats --overwrite'
 ```
 
 To run without Avro, omit the register/download command and pass `-Dprotocols=all`.
 
 ## First-Run Download Note
 
-Because the container starts cleanly with `--rm` and this repository pins `sbt 1.12.15` and `gatling-sbt 4.19.1`, the first run downloads those artifacts and plugin dependencies from Maven Central and `https://packages.confluent.io/maven/`. Plan extra time and ensure outbound HTTPS access is available on the first run.
+Because the container starts cleanly with `--rm` and this repository pins `sbt 2.1.4` and `gatling-sbt 4.19.1`, the first run downloads those artifacts and plugin dependencies from Maven Central and `https://packages.confluent.io/maven/`. Plan extra time and ensure outbound HTTPS access is available on the first run.

@@ -13,9 +13,6 @@
 /candidate/
 /candidate.sbt
 /project/candidate.sbt
-/schema-registry-sbt2/**/target/
-/schema-registry-sbt2/.bsp/
-/schema-registry-sbt2/project/candidate.sbt
 .DS_Store
 
 # Spec Kit: Python caches and the CLI state, which the kit does not ship (scripts/check-speckit.sh)

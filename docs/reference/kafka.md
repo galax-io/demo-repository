@@ -57,7 +57,7 @@ Source: [src/test/scala/org/galaxio/performance/demo/showcase/cases/KafkaActions
 
 ## Avro with Schema Registry
 
-The `kafka-avro` variant uses `sbt-schema-registry-plugin` `2.0.0`, in the `sbt` 2 project `schema-registry-sbt2/`, and Confluent Schema Registry `7.9.5` with `auto.register.schemas = false`. See [Register, Download, and Evolve Avro Schemas](../how-to/avro-schema-registry.md).
+The `kafka-avro` variant uses `sbt-schema-registry-plugin` `2.0.0` directly in `build.sbt` and Confluent Schema Registry `7.9.5` with `auto.register.schemas = false`. See [Register, Download, and Evolve Avro Schemas](../how-to/avro-schema-registry.md).
 
 ## Parameters
 
