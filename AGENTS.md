@@ -8,7 +8,7 @@ Maintainer of the public demo stand and Diátaxis reference guide for Galaxio Ga
 
 ## Stack
 
-Scala 2.13.18, sbt 1.12.15, Gatling 3.13.5, `gatling-sbt` 4.19.1, `gatling-picatinny` 1.31.0, `gatling-jdbc-plugin` 1.8.0 (PostgreSQL driver 42.7.13), `gatling-kafka-plugin` 2.2.0, `gatling-amqp-plugin` 1.5.0, `sbt-schema-registry-plugin` 2.0.0, Confluent Avro serializers 7.9.10, Docker Compose (`go-httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ, Redis, WireMock stubs of Vault and an invoice service), the runtime image of the `runner` service in `docker-compose.yml`, `galaxio report gatling`, Scala Steward (`scala-steward.yml`).
+Scala 2.13.18, sbt 1.12.15, Gatling 3.13.5, `gatling-sbt` 4.19.1, `gatling-picatinny` 1.32.0, `gatling-jdbc-plugin` 1.8.0 (PostgreSQL driver 42.7.13), `gatling-kafka-plugin` 2.2.0, `gatling-amqp-plugin` 1.5.0, `sbt-schema-registry-plugin` 2.0.0, Confluent Avro serializers 7.9.10, Docker Compose (`go-httpbin`, PostgreSQL, Apache Kafka, Confluent Schema Registry, RabbitMQ, Redis, WireMock stubs of Vault and an invoice service), the runtime image of the `runner` service in `docker-compose.yml`, `galaxio report gatling`, Scala Steward (`scala-steward.yml`).
 
 ## Structure
 

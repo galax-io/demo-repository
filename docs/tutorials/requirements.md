@@ -48,9 +48,9 @@ The first one matters more than it seems: a run that sent nothing has no slow re
 
 Notice that the order and the home page have limits of their own. People wait for an order, but they leave a slow home page. One limit for all requests would be too strict for the first or too loose for the second.
 
-We set no requirement on the time of the transaction `Checkout`, because of the [known defect](checkout.md#3-mix-customers-with-visitors) in Picatinny `1.31.0`.
+We set no requirement on the time of the transaction `Checkout`, because of the [known defect](checkout.md#3-mix-customers-with-visitors) in Picatinny `1.32.0`.
 
-OpenNFR `0.20.0` also lets a file state a condition of the whole run once, in `spec.guards`. Picatinny `1.31.0` does not read it and says nothing, so a run stays green although the condition was never checked (see [OpenNFR on Gatling](https://github.com/galax-io/opennfr/blob/main/docs/reference/gatling.md)). With `1.31.0`, we write such a condition into `guards` of a requirement with `selector: {}`, here `whole-run`, next to its `criteria`.
+OpenNFR `0.20.0` also lets a file state a condition of the whole run once, in `spec.guards`. Picatinny `1.32.0` does not read it and says nothing, so a run stays green although the condition was never checked (see [OpenNFR on Gatling](https://github.com/galax-io/opennfr/blob/main/docs/reference/gatling.md)). With `1.32.0`, we write such a condition into `guards` of a requirement with `selector: {}`, here `whole-run`, next to its `criteria`.
 
 ## 2. Let the Test Judge Itself
 
@@ -252,4 +252,4 @@ The lines with `false` tell us where to look:
 
 We have requirements in a file of their own, and a load test that passes or fails by them. The finished code is in [`examples/tutorials/requirements`](../../examples/tutorials/requirements): we can compare it with ours.
 
-To change a requirement, we edit `shop.yaml` and leave the code alone. What the format can express is described in the [OpenNFR guide of `gatling-picatinny`](https://github.com/galax-io/gatling-picatinny/blob/v1.31.0/docs/opennfr.md); it is still experimental there. Plain Gatling assertions work as well, see [Assertions](../reference/assertions.md).
+To change a requirement, we edit `shop.yaml` and leave the code alone. What the format can express is described in the [OpenNFR guide of `gatling-picatinny`](https://github.com/galax-io/gatling-picatinny/blob/v1.32.0/docs/how-to/enforce-nfr-assertions-with-opennfr.md); it is still experimental there. Plain Gatling assertions work as well, see [Assertions](../reference/assertions.md).

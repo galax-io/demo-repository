@@ -412,7 +412,7 @@ requests    85 (85 ok, 0 failed)
 
 Notice the shares of the three pages: they are close to the profile, but not equal to it, because each visitor chooses at random.
 
-> **Known defect in `gatling-picatinny` `1.31.0`: the time of overlapping transactions.**
+> **Known defect in `gatling-picatinny` `1.32.0`: the time of overlapping transactions.**
 >
 > - **Works now:** when several customers are in a transaction at once, their times are mixed up. In our check 20 customers spent 2 seconds each in a transaction, and the report showed from 6 ms to 11.5 s.
 > - **Expected:** about 2 s for each of them.

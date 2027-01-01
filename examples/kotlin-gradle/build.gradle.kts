@@ -30,7 +30,7 @@ repositories {
 
 dependencies {
     gatlingImplementation(kotlin("stdlib"))
-    gatlingImplementation("org.galaxio:gatling-picatinny_2.13:1.31.0")
+    gatlingImplementation("org.galaxio:gatling-picatinny_2.13:1.32.0")
     gatlingImplementation("org.galaxio:gatling-jdbc-plugin_2.13:1.8.0")
     // gatling-jdbc-plugin brings no vendor driver, so the one of PostgreSQL is declared next to it.
     gatlingImplementation("org.postgresql:postgresql:42.7.13")

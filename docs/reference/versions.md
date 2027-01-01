@@ -6,7 +6,7 @@ From `v0.4.0` on, every release of this repository is a set of versions that pas
 
 | Galaxio | What it is |
 | --- | --- |
-| `gatling-picatinny` `1.31.0` | feeders, configuration, transactions, load profiles, requirements |
+| `gatling-picatinny` `1.32.0` | feeders, configuration, transactions, load profiles, requirements |
 | `gatling-jdbc-plugin` `1.8.0` | databases |
 | `gatling-kafka-plugin` `2.2.0` | Kafka |
 | `gatling-amqp-plugin` `1.5.0` | RabbitMQ |
