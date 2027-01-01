@@ -7,7 +7,7 @@ object Dependencies {
   ).map(_ % "3.13.5" % Test)
 
   // Picatinny supplies SimulationConfig, Faker/GeneratedFeeder, and the startup load banner.
-  lazy val gatlingPicatinny: Seq[ModuleID] = Seq("org.galaxio" %% "gatling-picatinny" % "1.32.0")
+  lazy val gatlingPicatinny: Seq[ModuleID] = Seq("org.galaxio" %% "gatling-picatinny" % "1.32.1")
 
   // gatling-jdbc-plugin does not bundle vendor drivers, so PostgreSQL is declared explicitly alongside it.
   lazy val gatlingJdbc: Seq[ModuleID] = Seq(
