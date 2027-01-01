@@ -9,7 +9,7 @@ From `v0.4.0` on, every release of this repository is a set of versions that pas
 | `gatling-picatinny` `1.31.0` | feeders, configuration, transactions, load profiles, requirements |
 | `gatling-jdbc-plugin` `1.8.0` | databases |
 | `gatling-kafka-plugin` `2.2.0` | Kafka |
-| `gatling-amqp-plugin` `1.4.0` | RabbitMQ |
+| `gatling-amqp-plugin` `1.5.0` | RabbitMQ |
 | `sbt-schema-registry-plugin` `2.0.0` | Avro schemas, in the `sbt` 2 build of `schema-registry-sbt2/` |
 | `galaxioteam/gatling-sbt-runtime:17-0.12.0` | image that runs an `sbt` project |
 | `galaxioteam/gatling-maven-runtime:17-0.12.0` | image that runs a Maven project |
@@ -26,8 +26,6 @@ From `v0.4.0` on, every release of this repository is a set of versions that pas
 <!-- versions: end -->
 
 All of them need Java 17. The databases and brokers of the stand, with their versions, are in [`docker-compose.yml`](../../docker-compose.yml).
-
-Version 1.4.0 of `gatling-amqp-plugin` needs one more line in the build: without the exclusion of `io.netty` the first HTTPS request ends the run. See `gatlingAmqp` in [`project/Dependencies.scala`](../../project/Dependencies.scala), and the same in [Maven](../../examples/java-maven/pom.xml) and [Gradle](../../examples/kotlin-gradle/build.gradle.kts).
 
 ## The Set of a Release
 

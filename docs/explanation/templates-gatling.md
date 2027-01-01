@@ -25,7 +25,7 @@ Per the repository constitution (Principle III), `demo-repository` may extend th
 | `D-11` | `logback.xml` switches between console, rolling file, and Graylog via `<if>` blocks | Console output and Picatinny diagnostics logger only, no `<if>` blocks or Graylog | `src/test/resources/logback.xml` |
 | `D-12` | No local stand or handbook | Adds `docker-compose.yml` and Diátaxis `docs/` | repository root |
 | `D-13` | No scheduled verification | A `runner` service with the runtime image, `scripts/canary.sh`, and the `canary` workflow | `docker-compose.yml`, `scripts/`, `.github/workflows/canary.yml` |
-| `D-14` | `gatling-amqp-plugin` `1.3.0` | `gatling-amqp-plugin` `1.4.0` without its Netty, until `1.4.1` | `project/Dependencies.scala` |
+| `D-14` | `gatling-amqp-plugin` `1.3.0` | `gatling-amqp-plugin` `1.5.0` | `project/Dependencies.scala` |
 | `D-15` | `Debug`, `Stability`, and `MaxPerformance` only | Adds `MixedLoad`, which shows the features of Picatinny together, with a Redis and WireMock profile | `MixedLoad.scala`, `Checkout*`, `StockActions.scala`, `storage/`, `profiles/`, `templates/`, `stand/wiremock/` |
 | `D-16` | No suppression of deprecation warnings at this revision | `@nowarn` in Scala, `@SuppressWarnings` in Java and `@Suppress` in Kotlin around the plugin calls that newer releases mark as deprecated, until the next major releases | `cases/`, `showcase.scala`, `examples/`, `docs/tutorials/`, `docs/how-to/` |
 
