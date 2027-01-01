@@ -54,7 +54,7 @@ Use `-DkafkaUrl=kafka:19092` inside the `gatling-demo_default` Compose network a
 
 ## Reply Timeout in RabbitMQ
 
-If a run ends with a failed `AMQP order round trip` and the error `Reply timeout after …ms`, the message was most likely delivered: `gatling-amqp-plugin` `1.4.0` sometimes loses a reply that comes back very fast ([fix](https://github.com/galax-io/gatling-amqp-plugin/pull/173), not released yet). Run the simulation again. If every request fails, check that `rabbitmq` is healthy:
+If a run ends with a failed `AMQP order round trip` and the error `Reply timeout after …ms`, no reply came back in time. Check that `rabbitmq` is healthy:
 
 ```bash
 docker compose --profile all ps

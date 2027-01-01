@@ -7,7 +7,7 @@ object Dependencies {
   ).map(_ % "3.13.5" % Test)
 
   // Picatinny supplies SimulationConfig, Faker/GeneratedFeeder, and the startup load banner.
-  lazy val gatlingPicatinny: Seq[ModuleID] = Seq("org.galaxio" %% "gatling-picatinny" % "1.31.0")
+  lazy val gatlingPicatinny: Seq[ModuleID] = Seq("org.galaxio" %% "gatling-picatinny" % "1.32.0")
 
   // gatling-jdbc-plugin does not bundle vendor drivers, so PostgreSQL is declared explicitly alongside it.
   lazy val gatlingJdbc: Seq[ModuleID] = Seq(
@@ -27,10 +27,8 @@ object Dependencies {
     "io.confluent" % "kafka-streams-avro-serde" % "7.9.12" % Test,
   ).map(_.exclude("org.apache.kafka", "kafka-clients"))
 
-  // Temporary: remove the exclusion with gatling-amqp-plugin 1.4.1. The amqp-client of 1.4.0 replaces the Netty of
-  // Gatling, and the first HTTPS request ends the run with NoSuchMethodError.
   lazy val gatlingAmqp: Seq[ModuleID] = Seq(
-    ("org.galaxio" %% "gatling-amqp-plugin" % "1.4.0" % Test).excludeAll(ExclusionRule("io.netty")),
+    "org.galaxio" %% "gatling-amqp-plugin" % "1.5.0" % Test,
   )
 
   lazy val janino: Seq[ModuleID] = Seq("org.codehaus.janino" % "janino" % "3.1.12")

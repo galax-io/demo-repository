@@ -12,10 +12,10 @@
         <maven.compiler.release>17</maven.compiler.release>
         <gatling.version>3.13.5</gatling.version>
         <gatling.maven.plugin.version>4.21.10</gatling.maven.plugin.version>
-        <picatinny.version>1.31.0</picatinny.version>
+        <picatinny.version>1.32.0</picatinny.version>
         <gatling.jdbc.version>1.8.0</gatling.jdbc.version>
         <gatling.kafka.version>2.2.0</gatling.kafka.version>
-        <gatling.amqp.version>1.4.0</gatling.amqp.version>
+        <gatling.amqp.version>1.5.0</gatling.amqp.version>
         <postgresql.version>42.7.13</postgresql.version>
     </properties>
 
@@ -45,19 +45,11 @@
             <version>${gatling.kafka.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- Temporary: remove the exclusion with gatling-amqp-plugin 1.4.1. The amqp-client of 1.4.0 replaces the
-             Netty of Gatling, and the first HTTPS request ends the run with NoSuchMethodError. -->
         <dependency>
             <groupId>org.galaxio</groupId>
             <artifactId>gatling-amqp-plugin_2.13</artifactId>
             <version>${gatling.amqp.version}</version>
             <scope>test</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>io.netty</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.gatling.highcharts</groupId>

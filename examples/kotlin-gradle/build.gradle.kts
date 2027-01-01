@@ -30,16 +30,12 @@ repositories {
 
 dependencies {
     gatlingImplementation(kotlin("stdlib"))
-    gatlingImplementation("org.galaxio:gatling-picatinny_2.13:1.31.0")
+    gatlingImplementation("org.galaxio:gatling-picatinny_2.13:1.32.0")
     gatlingImplementation("org.galaxio:gatling-jdbc-plugin_2.13:1.8.0")
     // gatling-jdbc-plugin brings no vendor driver, so the one of PostgreSQL is declared next to it.
     gatlingImplementation("org.postgresql:postgresql:42.7.13")
     gatlingImplementation("org.galaxio:gatling-kafka-plugin_2.13:2.2.0")
-    // Temporary: remove the exclusion with gatling-amqp-plugin 1.4.1. The amqp-client of 1.4.0 replaces the Netty of
-    // Gatling, and the first HTTPS request ends the run with NoSuchMethodError.
-    gatlingImplementation("org.galaxio:gatling-amqp-plugin_2.13:1.4.0") {
-        exclude(group = "io.netty")
-    }
+    gatlingImplementation("org.galaxio:gatling-amqp-plugin_2.13:1.5.0")
     gatlingImplementation("io.gatling.highcharts:gatling-charts-highcharts:3.13.5")
     gatlingImplementation("io.gatling:gatling-test-framework:3.13.5")
     gatlingImplementation("org.codehaus.janino:janino:3.1.12")

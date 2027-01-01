@@ -218,13 +218,6 @@ Global: count of successful events is greater than or equal to 1.0 : true (actua
 requests    1 (1 ok, 0 failed)
 ```
 
-> **Known defect in `gatling-amqp-plugin` `1.4.0`: a lost reply.**
->
-> - **Works now:** a reply that comes back very fast is sometimes missed, and the request fails with `Reply timeout`, though RabbitMQ delivered the message. In our runs it was one or two of 37 requests, and not in every run.
-> - **Expected:** every reply finds its request.
-> - **What to do:** run the simulation again.
-> - **Fix:** [ready](https://github.com/galax-io/gatling-amqp-plugin/pull/173), comes with version `1.5.0`.
-
 Notice that there is still one request: publishing, waiting, and checking together. If the reply does not come or a check does not hold, the request moves to the last column, and `Debug` fails.
 
 ## 3. Put It Under Load
