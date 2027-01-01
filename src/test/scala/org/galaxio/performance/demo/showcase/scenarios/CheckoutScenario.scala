@@ -23,7 +23,7 @@ object CheckoutScenario {
     * }}}
     *
     * The report shows the transaction `Checkout` as a request of its own. Its time includes the pause, which a Gatling group
-    * leaves out. Picatinny 1.32.0 does not keep the transactions of different users apart, so the time is right only while one
+    * leaves out. Picatinny 1.32.1 does not keep the transactions of different users apart, so the time is right only while one
     * customer is in the checkout; the count and the failures are right in any case.
     *
     * A transaction fails when the user has already failed before it, so `exitHereIfFailed` stops such a user first. The one
