@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.4.10"
+    kotlin("jvm") version "2.5.0"
     id("io.gatling.gradle") version "3.13.5.4"
 }
 
@@ -33,7 +33,7 @@ dependencies {
     gatlingImplementation("org.galaxio:gatling-picatinny_2.13:1.32.1")
     gatlingImplementation("org.galaxio:gatling-jdbc-plugin_2.13:1.8.0")
     // gatling-jdbc-plugin brings no vendor driver, so the one of PostgreSQL is declared next to it.
-    gatlingImplementation("org.postgresql:postgresql:42.7.13")
+    gatlingImplementation("org.postgresql:postgresql:42.7.15")
     gatlingImplementation("org.galaxio:gatling-kafka-plugin_2.13:2.2.0")
     gatlingImplementation("org.galaxio:gatling-amqp-plugin_2.13:1.5.0")
     gatlingImplementation("io.gatling.highcharts:gatling-charts-highcharts:3.13.5")
