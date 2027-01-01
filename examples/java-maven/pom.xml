@@ -11,12 +11,12 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
         <gatling.version>3.13.5</gatling.version>
-        <gatling.maven.plugin.version>4.21.10</gatling.maven.plugin.version>
+        <gatling.maven.plugin.version>4.21.12</gatling.maven.plugin.version>
         <picatinny.version>1.32.1</picatinny.version>
         <gatling.jdbc.version>1.8.0</gatling.jdbc.version>
         <gatling.kafka.version>2.2.0</gatling.kafka.version>
         <gatling.amqp.version>1.5.0</gatling.amqp.version>
-        <postgresql.version>42.7.13</postgresql.version>
+        <postgresql.version>42.7.15</postgresql.version>
     </properties>
 
     <dependencies>
@@ -76,7 +76,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.15.0</version>
+                <version>3.16.0</version>
                 <configuration>
                     <release>${maven.compiler.release}</release>
                     <showWarnings>true</showWarnings>
