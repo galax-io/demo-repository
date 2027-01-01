@@ -114,7 +114,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/deps
-          key: candidate-stack-${{ inputs.repository }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'docker-compose.yml') }}
+          key: candidate-stack-${{ inputs.repository }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/*.scala', 'project/build.properties', 'schema-registry-sbt2/*.sbt', 'schema-registry-sbt2/project/*.sbt', 'schema-registry-sbt2/project/build.properties', 'docker-compose.yml') }}
           restore-keys: candidate-stack-${{ inputs.repository }}-
       - name: Let the runtime image user write the workspace
         run: chmod -R a+rwX .

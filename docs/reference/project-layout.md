@@ -4,7 +4,7 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 
 ```text
 .
-├── build.sbt                          # dependencies, Confluent resolver, Schema Registry settings
+├── build.sbt                          # dependencies, Confluent resolver
 ├── catalog-info.yaml                  # Backstage component metadata and galaxio.io/uses.* links
 ├── docker-compose.yml                 # local stand (httpbin default + jdbc/kafka/amqp/picatinny/all profiles)
 ├── docs/                              # English Diátaxis handbook
@@ -16,7 +16,8 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 ├── project/
 │   ├── build.properties               # pinned sbt 1.12.15
 │   ├── Dependencies.scala             # pinned Gatling, Picatinny, plugins, PostgreSQL, Confluent Avro
-│   └── plugins.sbt                    # gatling-sbt, sbt-scalafmt, sbt-schema-registry-plugin
+│   └── plugins.sbt                    # gatling-sbt, sbt-scalafmt
+├── schema-registry-sbt2/              # sbt 2 project: registers and downloads the Avro schema
 ├── stand/catalog/mappings/             # answer of the service with a known limit
 ├── stand/wiremock/mappings/            # answers of the Vault and invoice service stubs
 ├── src/test/resources/
@@ -63,12 +64,16 @@ The repository preserves the `templates-gatling` (`scala-sbt`) layout and adds `
 Source: [project/plugins.sbt](../../project/plugins.sbt)
 
 ```scala
-// Confluent resolver is required here because sbt-schema-registry-plugin resolves Confluent client artifacts at build time.
-resolvers ++= Seq(
-  "Confluent" at "https://packages.confluent.io/maven/",
-)
+addSbtPlugin("io.gatling"    % "gatling-sbt"  % "4.19.1")
+addSbtPlugin("org.scalameta" % "sbt-scalafmt" % "2.6.2")
+```
 
-addSbtPlugin("io.gatling"    % "gatling-sbt"                % "4.19.1")
-addSbtPlugin("org.scalameta" % "sbt-scalafmt"               % "2.6.2")
-addSbtPlugin("org.galaxio"   % "sbt-schema-registry-plugin" % "1.12.0")
+The schema registry plugin is in a build of its own, which runs on `sbt` 2:
+
+Source: [schema-registry-sbt2/project/plugins.sbt](../../schema-registry-sbt2/project/plugins.sbt)
+
+```scala
+addSbtPlugin("org.galaxio" % "sbt-schema-registry-plugin" % "2.0.0")
+
+resolvers += "Confluent" at "https://packages.confluent.io/maven/"
 ```

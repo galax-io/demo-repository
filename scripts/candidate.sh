@@ -11,7 +11,9 @@
 #
 # The product is $CANDIDATE_REPOSITORY, gatling-picatinny when it is empty. <version> is 0.0.0-candidate-<commit>, the
 # full commit of the checkout. `use` writes candidate.sbt, or project/candidate.sbt for an sbt plugin: delete it to go
-# back. sbt-schema-registry-plugin 2.x runs on sbt 2 alone, so its build is taken by schema-registry-sbt2/ instead.
+# back. sbt-schema-registry-plugin 2.x runs on sbt 2 alone, so its build is taken by schema-registry-sbt2/ instead. The
+# build of this repository has no schema registry plugin of its own: a 1.x build is added to it with candidate.sbt, which
+# holds the settings of 1.x.
 # The images run as UID 65532, so this directory and the checkout must be writable: chmod -R a+rwX.
 set -uo pipefail
 
@@ -123,11 +125,21 @@ SBT
     classpath="'reload plugins' 'export Compile/dependencyClasspath'"
     cat >project/candidate.sbt <<SBT
 resolvers += "candidate" at (baseDirectory.value.getParentFile / "candidate").toURI.toString
+resolvers += "Confluent" at "https://packages.confluent.io/maven/"
+addSbtPlugin("org.galaxio" % "$plugin" % "$version")
 dependencyOverrides += Defaults.sbtPluginExtra(
   "org.galaxio" % "$plugin" % "$version",
   (pluginCrossBuild / sbtBinaryVersion).value,
   (update / scalaBinaryVersion).value
 )
+SBT
+    cat >candidate.sbt <<'SBT'
+schemaRegistryUrl := sys.props.getOrElse("schemaRegistryUrl", "http://localhost:8081")
+schemaRegistryTargetFolder := (Compile / target).value / "schemas"
+schemaRegistryRegistrations := Seq(
+  org.galaxio.avro.RegistryRegistration("myTopic.avro-value", baseDirectory.value / "src/test/resources/avro/order.avsc"),
+)
+schemaRegistrySubjects := Seq(org.galaxio.avro.RegistrySubject("myTopic.avro-value", 1))
 SBT
   else
     cat >candidate.sbt <<SBT

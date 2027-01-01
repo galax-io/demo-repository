@@ -4,7 +4,7 @@ Three files under `src/test/resources/` configure simulations, Gatling writers, 
 
 ## `simulation.conf`
 
-Every key is read by `SimulationConfig` in `showcase.scala`, `build.sbt` (`schemaRegistryUrl`), or Picatinny itself (`picatinny.*`).
+Every key is read by `SimulationConfig` in `showcase.scala`, `schema-registry-sbt2/build.sbt` (`schemaRegistryUrl`), or Picatinny itself (`picatinny.*`).
 
 Source: [src/test/resources/simulation.conf](../../src/test/resources/simulation.conf)
 
@@ -25,7 +25,7 @@ dbUrl = "jdbc:postgresql://localhost:5432/postgres"
 dbUser = "postgres"
 dbPassword = "postgres"
 
-# schemaRegistryUrl is read by both build.sbt (register/download tasks) and KafkaAvroActions.
+# schemaRegistryUrl is read by both schema-registry-sbt2/build.sbt (register/download tasks) and KafkaAvroActions.
 kafkaUrl = "localhost:9092"
 kafkaTopic = "myTopic"
 schemaRegistryUrl = "http://localhost:8081"
