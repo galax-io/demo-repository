@@ -78,7 +78,7 @@ grep -c Authorization shop.har
 2
 ```
 
-Some browsers leave tokens and cookies out unless you ask for them. Passwords in the body of a request may still be there. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the address is copied as it is. Read what you take from the generated files before you commit it.
+Some browsers leave tokens and cookies out unless you ask for them. Passwords in the body of a request may still be there. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the path of an address is copied as it is. Read what you take from the generated files before you commit it.
 
 ## 2. Generate the Requests
 
@@ -123,7 +123,7 @@ cat ../recorded/cases/AuthActions.scala
   )
 ```
 
-If we wrote a token into the code and committed it, everybody with access to the repository could use the account. `getStringParam` reads the parameter `token` of the configuration instead, so the token comes from outside. The warning names what the configuration needs, because we generated into a directory that is not a project.
+If we wrote a token into the code and committed it, everybody with access to the repository could use the account. `getStringParam` reads the parameter `token` of the configuration instead, so the token comes from outside. We generated without `--init`, so `galaxio` warns us what the project needs.
 
 ## 3. Pass the Token
 
