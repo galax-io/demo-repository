@@ -52,7 +52,7 @@ suite_seconds: 2
 
 ### Scala / Gatling (`src/test/scala/`)
 
-- `demo-repository` targets Scala `2.13.18`, sbt `2.1.4`, Gatling `3.13.5`, `gatling-sbt` `4.19.1`, and `gatling-picatinny` `1.32.1`, plus `gatling-jdbc-plugin` `1.8.0` (`postgresql` `42.7.13`), `gatling-kafka-plugin` `2.2.0`, `gatling-amqp-plugin` `1.5.0`, `sbt-schema-registry-plugin` `2.0.0`, and Confluent Avro serializers `7.9.10`.
+- `demo-repository` targets Scala `2.13.18`, sbt `2.1.4`, Gatling `3.13.5`, `gatling-sbt` `4.19.1`, and `gatling-picatinny` `1.32.1`, plus `gatling-jdbc-plugin` `1.9.0` (`postgresql` `42.7.13`), `gatling-kafka-plugin` `2.3.0`, `gatling-amqp-plugin` `1.5.0`, `sbt-schema-registry-plugin` `2.0.0`, and Confluent Avro serializers `7.9.10`.
 - There is no unit test framework (`src/test/scala/` holds Gatling E2E simulations only). Verification runs `sbt -batch scalafmtCheckAll scalafmtSbtCheck Test/compile` and executes simulations against the local Docker Compose stand (`httpbin` and profiles `jdbc`, `kafka`, `amqp`, `all`), then inspects `simulation.log` with `galaxio report gatling`.
 - `Debug` asserts zero failed requests and at least one successful check request for every selected protocol. `Stability` and `MaxPerformance` emit Picatinny's load banner through `src/test/resources/logback.xml`.
 - Exemplar: `src/test/scala/org/galaxio/performance/demo/showcase/Debug.scala`.
