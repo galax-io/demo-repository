@@ -2,7 +2,7 @@
 
 In this tutorial we will take a recording of a browser, a HAR file, and add what it shows to our load test: customers who sign in. A recording also holds things that must not get into a repository, and we will keep them out.
 
-We continue where [Turn a Postman Collection into a Load Test](postman.md) ended: we are in the directory `postman-tests`. The test runs in the Galaxio runtime image; [your own image](first-report.md#4-run-the-test) works as well.
+We continue where [Turn a Postman Collection into a Load Test](postman.md) ended: we are in the directory `postman-tests`. This lesson needs `galaxio` `0.27.0` or newer; `galaxio update` installs the latest. The test runs in the Galaxio runtime image; [your own image](first-report.md#4-run-the-test) works as well.
 
 ## 1. Take a Recording
 
@@ -71,14 +71,16 @@ Every browser can make one: open the developer tools, choose **Network**, use th
 A recording shows what really happens, and this is its danger too: the browser wrote down the token of whoever made it. We look before we do anything else:
 
 ```bash
-grep -c Authorization shop.har
+grep -ci authorization shop.har
 ```
 
 ```text
 2
 ```
 
-Some browsers leave tokens and cookies out unless you ask for them. Passwords in the body of a request may still be there. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the address is copied as it is. Read what you take from the generated files before you commit it.
+We search without regard to case, because over HTTP/2 a browser writes `authorization` in lower case.
+
+Chrome 130 and newer leave the `Authorization` and `Cookie` headers out of a HAR unless you ask for them. From such a file `galaxio` cannot know that the site signs in: it writes no `AuthActions`, and the service rejects the requests of the test. To keep the headers, turn on **Settings > Preferences > Network > Allow to generate HAR with sensitive data** in the developer tools, then hold the export button of the **Network** panel and choose **Export HAR (with sensitive data)**. A plain click still leaves them out. Passwords in the body of a request are there either way. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the path of an address is copied as it is. Read what you take from the generated files before you commit it.
 
 ## 2. Generate the Requests
 
@@ -90,51 +92,77 @@ cat ../recorded/cases/ShopActions.scala
 ```
 
 ```text
+warning: the authorization needs gatling-picatinny and these lines in simulation.conf: token = ${?TOKEN}; picatinny.redaction.additionalSensitiveKeys = ${?picatinny.redaction.additionalSensitiveKeys} ["token"]
   val getBearer = http("GET /bearer")
     .get("/bearer")
     .header("Accept", "#{accept}")
-    .header("Authorization", "#{authorization}")
+    .header("Authorization", "Bearer #{token}")
     .check(status is 200)
 
   val postAnythingOrders = http("POST /anything/orders")
     .post("/anything/orders")
     .header("Content-Type", "application/json")
-    .header("Authorization", "#{authorization}")
+    .header("Authorization", "Bearer #{token}")
     .body(ElFileBody("bodies/postAnythingOrders.json"))
     .asJson
     .check(status is 200)
 ```
 
-Notice two things. The picture is not here: `galaxio` leaves out images, styles, scripts, and fonts, unless we add `--include-static`. And the token is not here either. `galaxio` left a variable in its place, and tells us so next to the other values:
+Notice two things. The picture is not here: `galaxio` leaves out images, styles, scripts, and fonts, unless we add `--include-static`. And the token is not here either. `galaxio` left a variable in its place, and wrote a file that gives the variable its value:
 
 ```bash
-grep -A 2 TODO ../recorded/feeders/ShopFeeder.scala
+cat ../recorded/cases/AuthActions.scala
 ```
 
 ```text
-      // TODO GET /bearer, header "Authorization": a secret, put your own
-      // POST /anything/orders, header "Authorization"
-      // "authorization" -> "",
+  private val token = getStringParam("token")
+
+  // Put your own way of getting a token here.
+  val authorize = exec(
+    _.setAll(
+      "token" -> token,
+    ),
+  )
 ```
 
-If we wrote a token there and committed the file, everybody with access to the repository could use the account. So we pass it from outside.
+If we wrote a token into the code and committed it, everybody with access to the repository could use the account. `getStringParam` reads the parameter `token` of the configuration instead, so the token comes from outside. We generated without `--init`, so `galaxio` warns us what the project needs.
 
 ## 3. Pass the Token
 
-The request for signing in is new for us. We take it over, with a parameter for the token. We create `src/test/scala/org/galaxio/performance/shop/cases/AccountActions.scala`:
+We take `AuthActions` over as it is. It is the one place of the project where authorization comes in: a test that has to get a token from a sign-in service does it there. We create `src/test/scala/org/galaxio/performance/shop/cases/AuthActions.scala`:
+
+```scala
+package org.galaxio.performance.shop.cases
+
+import io.gatling.core.Predef._
+import org.galaxio.gatling.config.SimulationConfig.getStringParam
+
+object AuthActions {
+
+  private val token = getStringParam("token")
+
+  // Put your own way of getting a token here.
+  val authorize = exec(
+    _.setAll(
+      "token" -> token,
+    ),
+  )
+}
+```
+
+The request for signing in is new for us, so we take it over too. We create `src/test/scala/org/galaxio/performance/shop/cases/AccountActions.scala`:
 
 ```scala
 package org.galaxio.performance.shop.cases
 
 import io.gatling.core.Predef._
 import io.gatling.http.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
 
 object AccountActions {
 
   val signIn = http("GET /bearer")
     .get("/bearer")
-    .header("Authorization", s"Bearer ${getStringParam("shopToken")}")
+    .header("Authorization", "Bearer #{token}")
     .check(
       status.is(200),
       jsonPath("$.authenticated").is("true"),
@@ -142,7 +170,7 @@ object AccountActions {
 }
 ```
 
-The parameter gets its value from the environment. We replace `src/test/resources/simulation.conf`:
+The parameter `token` gets its value from the environment. We add the two lines that the warning named; the second has Picatinny treat the value as a secret when it prints the configuration. We replace `src/test/resources/simulation.conf`:
 
 ```hocon
 # Default values. Override with JVM args, for example: -DbaseUrl="http://your-host.example.com"
@@ -158,7 +186,8 @@ pacing = 1 second
 scenarioName = "Synthetic business flow"
 
 # The token comes from the environment and has no default: without it the test does not start.
-shopToken = ${?SHOP_TOKEN}
+token = ${?TOKEN}
+picatinny.redaction.additionalSensitiveKeys = ${?picatinny.redaction.additionalSensitiveKeys} ["token"]
 
 picatinny.startup.banner.enabled = true
 picatinny.diagnostics.enabled = false
@@ -171,7 +200,6 @@ package org.galaxio.performance.shop.cases
 
 import io.gatling.core.Predef._
 import io.gatling.http.Predef._
-import org.galaxio.gatling.config.SimulationConfig._
 
 object OrdersActions {
 
@@ -192,7 +220,7 @@ object OrdersActions {
 
   val createOrder = http("POST /anything/orders")
     .post("/anything/orders")
-    .header("Authorization", s"Bearer ${getStringParam("shopToken")}")
+    .header("Authorization", "Bearer #{token}")
     .body(ElFileBody("bodies/createOrder.json"))
     .asJson
     .check(
@@ -202,7 +230,7 @@ object OrdersActions {
 }
 ```
 
-And the customer signs in first. We replace `src/test/scala/org/galaxio/performance/shop/scenarios/OrdersScenario.scala`:
+And the customer gets the token and signs in first. We replace `src/test/scala/org/galaxio/performance/shop/scenarios/OrdersScenario.scala`:
 
 ```scala
 package org.galaxio.performance.shop.scenarios
@@ -215,6 +243,7 @@ import org.galaxio.performance.shop.feeders._
 object OrdersScenario {
   def apply(): ScenarioBuilder = scenario("Orders Scenario")
     .feed(OrdersFeeder.orders)
+    .exec(AuthActions.authorize)
     .exec(AccountActions.signIn)
     .exec(OrdersActions.searchProducts)
     .exec(OrdersActions.getOrderNumber)
@@ -248,8 +277,8 @@ shop: running
 We give the test a token of its own, not the one of a person:
 
 ```bash
-export SHOP_TOKEN=token-of-the-load-test
-docker run --rm --network shop -e SHOP_TOKEN \
+export TOKEN=token-of-the-load-test
+docker run --rm --network shop -e TOKEN \
   -v "$PWD":/home/nonroot/project -w /home/nonroot/project \
   galaxioteam/gatling-sbt-runtime:17-0.12.0 \
   'umask 000 && sbt -batch -DbaseUrl=http://shop:8080 "Gatling/testOnly org.galaxio.performance.shop.Debug"'
@@ -264,7 +293,7 @@ Global: count of failed events is less than or equal to 0.0 : true (actual : 0.0
 [info] Simulation Debug successful.
 ```
 
-`-e SHOP_TOKEN` passes the variable to the container without writing its value into the command.
+`-e TOKEN` passes the variable to the container without writing its value into the command.
 
 ## 5. Clean Up
 

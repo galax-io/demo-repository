@@ -66,6 +66,7 @@ docker compose --profile all ps
 
 | What you see | Why | What to do |
 | --- | --- | --- |
+| `Missing required simulation config value: token`, and no request is sent | A project from a recording or a collection sends the authorization of its source, and the run has no value for it | Set the variable that `simulation.conf` reads the named setting from, here `TOKEN`, as in [Add a Browser Recording to a Load Test](../tutorials/har.md#3-pass-the-token) |
 | `No attribute named 'orderId' is defined`, and fewer successful requests than `Debug` asks for | The description has no value for `orderId`, so the request was not sent | Fill in the lines marked `TODO` in `feeders/`, or save the value from an earlier answer, as in [Turn an OpenAPI Description into a Load Test](../tutorials/openapi.md#3-connect-the-requests) |
 | A request fails with `400`, `404`, or `422` | Its value is `made up from the type`, and the service refuses it | Replace the value in `feeders/`, or add an `example` to the description before you generate |
 | Fewer successful requests than `Debug` asks for, and no other error | `Debug` stopped after `testDuration`, 5 seconds in a new project | Add `-DtestDuration="1 minute"` to the `sbt` command |
