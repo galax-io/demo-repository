@@ -2,7 +2,7 @@
 
 This repository starts from the `templates-gatling` `scala-sbt` template pinned at revision `f1bb53c` (the template files for `scala-sbt` did not change since `667508b`).
 
-Readers coming from `galaxio template init gatling/scala-sbt` recognize the package layout (`cases/`, `scenarios/`), simulation classes (`Debug`, `Stability`, `MaxPerformance`, `GatlingRunner`), `showcase.scala`, `.scalafmt.conf`, `scalacOptions`, `janino`, and baseline versions (`Scala 2.13.18`, `sbt 1.12.15`, `Gatling 3.13.5`, `gatling-sbt 4.19.1`, `gatling-picatinny 1.32.1`, `gatling-jdbc-plugin 1.8.0`, `postgresql 42.7.13`, `gatling-kafka-plugin 2.2.0`).
+Readers coming from `galaxio template init gatling/scala-sbt` recognize the package layout (`cases/`, `scenarios/`), simulation classes (`Debug`, `Stability`, `MaxPerformance`, `GatlingRunner`), `showcase.scala`, `.scalafmt.conf`, `scalacOptions`, `janino`, and baseline versions (`Scala 2.13.18`, `Gatling 3.13.5`, `gatling-sbt 4.19.1`, `gatling-picatinny 1.32.1`, `gatling-jdbc-plugin 1.8.0`, `postgresql 42.7.13`, `gatling-kafka-plugin 2.2.0`).
 
 The versions of the Galaxio libraries go the other way: a release comes to this repository first, and `templates-gatling` takes it from a commit whose [canary](../how-to/canary.md) is green.
 
