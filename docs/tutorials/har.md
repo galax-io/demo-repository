@@ -80,7 +80,7 @@ grep -ci authorization shop.har
 
 We search without regard to case, because over HTTP/2 a browser writes `authorization` in lower case.
 
-Chrome 130 and newer leave the `Authorization` and `Cookie` headers out of a HAR unless you ask for them. From such a file `galaxio` cannot know that the site signs in: it writes no `AuthActions`, and the service rejects the requests of the test. To keep the headers, turn on **Settings > Preferences > Network > Allow to generate HAR with sensitive data** in the developer tools, and choose **Export HAR (with sensitive data)**. Passwords in the body of a request are there either way. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the path of an address is copied as it is. Read what you take from the generated files before you commit it.
+Chrome 130 and newer leave the `Authorization` and `Cookie` headers out of a HAR unless you ask for them. From such a file `galaxio` cannot know that the site signs in: it writes no `AuthActions`, and the service rejects the requests of the test. To keep the headers, turn on **Settings > Preferences > Network > Allow to generate HAR with sensitive data** in the developer tools, then hold the export button of the **Network** panel and choose **Export HAR (with sensitive data)**. A plain click still leaves them out. Passwords in the body of a request are there either way. `galaxio` keeps the secrets it recognizes out of the code, but not all of them: a password in a plain text or XML body, a one-time code, or a token in the path of an address is copied as it is. Read what you take from the generated files before you commit it.
 
 ## 2. Generate the Requests
 
