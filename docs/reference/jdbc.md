@@ -1,6 +1,6 @@
 # Reference: JDBC Protocol
 
-The `jdbc` protocol uses `gatling-jdbc-plugin` `1.8.0` and PostgreSQL driver `42.7.13` against `postgres:17.12` (Compose profile `jdbc` or `all`).
+The `jdbc` protocol uses `gatling-jdbc-plugin` `1.9.0` and PostgreSQL driver `42.7.13` against `postgres:17.12` (Compose profile `jdbc` or `all`).
 
 ## Protocol Definition
 

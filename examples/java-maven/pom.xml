@@ -13,8 +13,8 @@
         <gatling.version>3.13.5</gatling.version>
         <gatling.maven.plugin.version>4.21.10</gatling.maven.plugin.version>
         <picatinny.version>1.32.1</picatinny.version>
-        <gatling.jdbc.version>1.8.0</gatling.jdbc.version>
-        <gatling.kafka.version>2.2.0</gatling.kafka.version>
+        <gatling.jdbc.version>1.9.0</gatling.jdbc.version>
+        <gatling.kafka.version>2.3.0</gatling.kafka.version>
         <gatling.amqp.version>1.5.0</gatling.amqp.version>
         <postgresql.version>42.7.13</postgresql.version>
     </properties>

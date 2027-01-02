@@ -1,6 +1,6 @@
 # Reference: Kafka Protocol
 
-The `kafka` and `kafka-avro` protocols use `gatling-kafka-plugin` `2.2.0` against Apache Kafka `3.9.2` in KRaft mode (Compose profile `kafka` or `all`).
+The `kafka` and `kafka-avro` protocols use `gatling-kafka-plugin` `2.3.0` against Apache Kafka `3.9.2` in KRaft mode (Compose profile `kafka` or `all`).
 
 ## Dual Listeners
 

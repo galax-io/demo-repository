@@ -11,13 +11,13 @@ object Dependencies {
 
   // gatling-jdbc-plugin does not bundle vendor drivers, so PostgreSQL is declared explicitly alongside it.
   lazy val gatlingJdbc: Seq[ModuleID] = Seq(
-    "org.galaxio"   %% "gatling-jdbc-plugin" % "1.8.0"   % Test,
+    "org.galaxio"   %% "gatling-jdbc-plugin" % "1.9.0"   % Test,
     "org.postgresql" % "postgresql"          % "42.7.15" % Test,
   )
 
   // kafka-streams is intentionally omitted: these request-reply scenarios do not run a streams topology.
   lazy val gatlingKafka: Seq[ModuleID] = Seq(
-    "org.galaxio" %% "gatling-kafka-plugin" % "2.2.0" % Test,
+    "org.galaxio" %% "gatling-kafka-plugin" % "2.3.0" % Test,
   )
 
   // Confluent Avro serializers are optional for plain Kafka and excluded from transitive kafka-clients
